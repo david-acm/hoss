@@ -39,6 +39,7 @@ public sealed partial record Words
   public required TableWords Table { get; init; }
   public required CoachWords Coach { get; init; }
   public required ErrorWords Errors { get; init; }
+  public required WaitingWords Waiting { get; init; }
   public required RulesWords Rules { get; init; }
   public required HowToPlayWords HowToPlay { get; init; }
 
@@ -101,6 +102,21 @@ public sealed record SupportWords
   /// <summary>The game-won screen's support button, beside PLAY AGAIN: short, so it keeps the buttons' height.</summary>
   public required string GameWonButton { get; init; }
   public required string WebSupport { get; init; }
+}
+
+/// <summary>
+/// What a player reads while the server wakes or is slow to answer (Components/WaitingCard, and the web's reconnect card):
+/// one line at a time, each with its own little scene (Components/WaitingArt). Friendly, and never a promise of how long.
+/// </summary>
+public sealed record WaitingWords
+{
+  /// <summary>For a screen reader, once, in place of the lines that change.</summary>
+  public required string ReadOut { get; init; }
+
+  public required Func<WaitingScene, string> Line { get; init; }
+
+  /// <summary>Beside the Support Hoss button. It must not say that a tip shortens this wait: it doesn't.</summary>
+  public required string Support { get; init; }
 }
 
 /// <summary>The feedback dialog (Layout/FeedbackButton).</summary>

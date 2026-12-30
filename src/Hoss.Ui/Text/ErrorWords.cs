@@ -27,7 +27,6 @@ public sealed record ErrorWords
   // The upfront connection status (Layout/ConnectionBanner, issue 332).
   /// <summary>The device has no network, or the server can't be reached.</summary>
   public required string Offline { get; init; }
-  public required string TryingToConnect { get; init; }
   /// <summary>The network is back and the server is being reached again.</summary>
   public required string ReconnectingNow { get; init; }
   public required string CreateFailed { get; init; }

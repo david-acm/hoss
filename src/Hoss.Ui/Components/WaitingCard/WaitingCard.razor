@@ -1,0 +1,15 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  /// <summary>How long each line stays.</summary>
+  public static readonly TimeSpan LineFor = TimeSpan.FromSeconds(3);
+
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter]
+  public bool Compact { get; set; }
+
+  [Parameter]
+  public EventCallback OnSupport { get; set; }
+}

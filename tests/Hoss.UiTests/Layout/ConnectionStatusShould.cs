@@ -1,4 +1,5 @@
 using System.Net;
+using Hoss.Features.GetFeatures;
 using Hoss.Ui;
 using Hoss.Ui.Layout;
 using Hoss.Ui.Text;
@@ -58,18 +59,111 @@ public sealed class ConnectionStatusShould : UiTest
     cut.WaitForAssertion(() => NoticeOf(cut).Should().Be("You're offline — Hoss will be ready to play once you're back online"));
   }
 
+  /// <summary>The server is asleep, most likely (docs/deploy.md): the wait is told as the table being set.</summary>
   [Fact]
-  public void SayItIsTryingWhileTheServerIsSlowToAnswer()
+  public void SayTheTableIsBeingSetWhileTheServerIsSlowToAnswer()
   {
     var gate = Api.HoldBeforeArrival(Get, Live, 1);
     Api.Reply(Get, Live, HttpStatusCode.OK);
     var cut = Render<ConnectionBanner>();
 
     Clock.Advance(TimeSpan.FromSeconds(3));
-    cut.WaitForAssertion(() => NoticeOf(cut).Should().Be("Trying to connect..."));
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=waiting-line]")).Should().Be("We're setting up the table..."));
 
     gate.SetResult();
     cut.WaitForAssertion(() => NoticeOf(cut).Should().BeNull("the server answered: nothing is waiting any more"));
+    cut.FindAll("[data-testid=waiting-card]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void SayTheTableIsBeingSetWhileACallOfThePageWaits()
+  {
+    var cut = Banner();
+    cut.WaitForAssertion(() => Checks().Should().Be(1));
+
+    var call = Status.Calling();
+    Clock.Advance(TimeSpan.FromSeconds(2));
+    cut.FindAll("[data-testid=waiting-card]").Should().BeEmpty("most calls are answered at once");
+    Clock.Advance(TimeSpan.FromSeconds(1));
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=waiting-card]").Should().ContainSingle());
+
+    call.Dispose();
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=waiting-card]").Should().BeEmpty());
+  }
+
+  [Fact]
+  public void WaitForEveryCallThatIsStillOnItsWay()
+  {
+    var cut = Banner();
+    cut.WaitForAssertion(() => Checks().Should().Be(1));
+    var first = Status.Calling();
+    var second = Status.Calling();
+    Clock.Advance(TimeSpan.FromSeconds(3));
+
+    first.Dispose();
+    first.Dispose();   // disposed twice counts once
+    Status.Notice.Should().Be(ConnectionNotice.Trying);
+
+    second.Dispose();
+    Status.Notice.Should().Be(ConnectionNotice.None);
+  }
+
+  [Fact]
+  public void SayNothingOfACallThatWasAnsweredInTime()
+  {
+    var changes = 0;
+    Status.Changed += () => changes++;
+
+    Status.Calling().Dispose();
+    Clock.Advance(TimeSpan.FromMinutes(1));
+
+    Status.Notice.Should().Be(ConnectionNotice.None);
+    changes.Should().Be(0);
+  }
+
+  /// <summary>Hidden from the eye, and the one thing a screen reader hears: not a new line every three seconds.</summary>
+  [Fact]
+  public void ReadTheWaitOutOnce()
+  {
+    var gate = Api.HoldBeforeArrival(Get, Live, 1);
+    var cut = Render<ConnectionBanner>();
+    Clock.Advance(TimeSpan.FromSeconds(3));
+
+    cut.WaitForAssertion(() => TextOf(cut.Find(".connection-text")).Should().Be("Getting Hoss ready. One moment."));
+    cut.Find("[data-testid=waiting-line]").Closest("[aria-hidden=true]").Should().NotBeNull();
+    gate.SetResult();
+  }
+
+  /// <summary>At the table the hand and the bid pad need the room: the line alone, no way to tip.</summary>
+  [Fact]
+  public void KeepItToOneLineAtTheTable()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    Navigation.NavigateTo("/games/4242/play?playerId=1");
+    var gate = Api.HoldBeforeArrival(Get, Live, 1);
+    var cut = Render<ConnectionBanner>();
+    Clock.Advance(TimeSpan.FromSeconds(3));
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=waiting-line]").Should().ContainSingle());
+    cut.FindAll("[data-testid=waiting-support]").Should().BeEmpty();
+    gate.SetResult();
+  }
+
+  [Fact]
+  public void KeepTheWaysToTipOpenOnceTheServerAnswers()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    var gate = Api.HoldBeforeArrival(Get, Live, 1);
+    Api.Reply(Get, Live, HttpStatusCode.OK);
+    var cut = Render<ConnectionBanner>();
+    Clock.Advance(TimeSpan.FromSeconds(3));
+    cut.WaitForElement("[data-testid=waiting-support]").Click();
+    cut.FindAll("[data-testid=support-sheet]").Should().ContainSingle();
+
+    gate.SetResult();
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=waiting-card]").Should().BeEmpty());
+    cut.FindAll("[data-testid=support-sheet]").Should().ContainSingle("the player opened it and closes it");
   }
 
   [Fact]

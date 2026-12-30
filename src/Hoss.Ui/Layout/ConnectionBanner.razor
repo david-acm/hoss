@@ -35,7 +35,7 @@
   {
     ConnectionNotice.Offline => W.Errors.Offline,
     ConnectionNotice.Reconnecting => W.Errors.ReconnectingNow,
-    _ => W.Errors.TryingToConnect,
+    _ => W.Waiting.ReadOut,
   };
 
   /// <summary>The table (/games/{id}/play): its bottom is the hand and the bid pad.</summary>

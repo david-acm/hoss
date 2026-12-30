@@ -98,6 +98,13 @@ public sealed class ConnectionStatus : IDisposable
       _ = CheckAsync();
   }
 
+  /// <summary>
+  /// One of the page's calls is on its way to the server (<see cref="WaitingCalls"/>); disposed once it is answered or
+  /// failed. Still waiting after <see cref="SlowAfter"/>, it counts as a slow connection like a check does: the server may
+  /// have gone to sleep since the page opened (docs/deploy.md), and the player has tapped something.
+  /// </summary>
+  public IDisposable Calling() => throw new NotImplementedException();
+
   /// <summary>Asks the server once whether it is there, unless a check is already on its way.</summary>
   public async Task CheckAsync(CancellationToken ct = default)
   {

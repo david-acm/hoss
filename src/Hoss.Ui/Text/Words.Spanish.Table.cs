@@ -374,7 +374,6 @@ public sealed partial record Words
     AnswerLost = "Se cortó la conexión antes de la respuesta. La mesa muestra cómo quedó todo.",
     Unreachable = "No se puede llegar a la mesa ahora. Revisa tu conexión.",
     Offline = "Estás sin conexión — Hoss estará listo para jugar cuando vuelvas a conectarte",
-    TryingToConnect = "Intentando conectar...",
     ReconnectingNow = "Reconectando...",
     CreateFailed = "No se pudo crear la partida. Inténtalo de nuevo.",
     NoSuchGame = game => $"No existe la partida {game}.",
