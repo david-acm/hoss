@@ -30,6 +30,7 @@ public class FeatureFlagsShould
       ["PushPayload"] = false,
       ["RateLimits"] = true,
       ["FamilyInvite"] = false,
+      ["WaitingMessages"] = false,
     });
   }
 

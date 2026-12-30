@@ -24,7 +24,8 @@ public enum ConnectionNotice
 /// <c>GET /health/live</c> (the host's liveness probe: it answers while the process does, wakes no database and is no
 /// part of the app's API contract) when the page opens, and again while the server is unreachable, every
 /// <see cref="RetryEvery"/>, and the moment the network comes back, so the notice clears by itself. A healthy
-/// connection is never polled. A check still waiting after <see cref="SlowAfter"/> is a slow connection.
+/// connection is never polled. A check, or any call of the page's (<see cref="Calling"/>), still waiting after
+/// <see cref="SlowAfter"/> is a slow connection: most often a server that was asleep (docs/waiting.md).
 /// </summary>
 public sealed class ConnectionStatus : IDisposable
 {
@@ -45,6 +46,7 @@ public sealed class ConnectionStatus : IDisposable
   private bool _deviceOffline;
   private bool _unreachable;
   private bool _slow;
+  private int _slowCalls;
   private bool _reconnecting;
   private bool _checking;
   private ITimer? _slowTimer;
@@ -67,7 +69,7 @@ public sealed class ConnectionStatus : IDisposable
           return ConnectionNotice.Offline;
         if (_reconnecting)
           return ConnectionNotice.Reconnecting;
-        return _slow ? ConnectionNotice.Trying : ConnectionNotice.None;
+        return _slow || _slowCalls > 0 ? ConnectionNotice.Trying : ConnectionNotice.None;
       }
     }
   }
@@ -97,6 +99,13 @@ public sealed class ConnectionStatus : IDisposable
     if (checkNow)
       _ = CheckAsync();
   }
+
+  /// <summary>
+  /// One of the page's calls is on its way to the server (<see cref="WaitingCalls"/>); disposed once it is answered or
+  /// failed. Still waiting after <see cref="SlowAfter"/>, it counts as a slow connection like a check does: the server may
+  /// have gone to sleep since the page opened (docs/waiting.md), and the player has tapped something.
+  /// </summary>
+  public IDisposable Calling() => new Call(this);
 
   /// <summary>Asks the server once whether it is there, unless a check is already on its way.</summary>
   public async Task CheckAsync(CancellationToken ct = default)
@@ -161,6 +170,52 @@ public sealed class ConnectionStatus : IDisposable
   }
 
   private void Notify() => Changed?.Invoke();
+
+  /// <summary>One call: slow once <see cref="SlowAfter"/> has gone by, until it is disposed.</summary>
+  private sealed class Call : IDisposable
+  {
+    private readonly ConnectionStatus _status;
+    private readonly ITimer _timer;
+    private bool _slow;
+    private bool _over;
+
+    public Call(ConnectionStatus status)
+    {
+      _status = status;
+      _timer = status._clock.CreateTimer(_ => Slow(), null, SlowAfter, Timeout.InfiniteTimeSpan);
+    }
+
+    private void Slow()
+    {
+      lock (_status._gate)
+      {
+        if (_over)
+          return;
+        _slow = true;
+        _status._slowCalls++;
+      }
+
+      _status.Notify();
+    }
+
+    public void Dispose()
+    {
+      bool wasSlow;
+      lock (_status._gate)
+      {
+        if (_over)
+          return;
+        _over = true;
+        wasSlow = _slow;
+        if (wasSlow)
+          _status._slowCalls--;
+      }
+
+      _timer.Dispose();
+      if (wasSlow)
+        _status.Notify();
+    }
+  }
 
   public void Dispose()
   {
