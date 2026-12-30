@@ -56,6 +56,14 @@ test('starts over for the next wait', async () => {
   assert.equal(page.clock.timers.size, 1);
 });
 
+test('leaves a card without lines as it was', async () => {   // the WaitingMessages flag is off
+  const { page, start, modal } = await waiting(0);
+  start(modal);
+  page.clock.advance(10000);
+  assert.equal('waiting' in modal.dataset, false);
+  assert.equal(page.clock.timers.size, 0);
+});
+
 test('says nothing of a table being set on a device with no network', async () => {
   const { page, start, modal } = await waiting();
   navigator.onLine = false;

@@ -17,6 +17,12 @@ public sealed class ConnectionStatusShould : UiTest
   private static readonly HttpMethod Get = HttpMethod.Get;
   private const string Live = "/health/live";
 
+  /// <summary>The friendly wait is switched on, as it is once the owner turns it on (docs/waiting.md); off has its own tests.</summary>
+  public ConnectionStatusShould() => WaitingMessages(on: true);
+
+  private void WaitingMessages(bool on, bool tipJar = false) =>
+    Flags.Set(new Dictionary<string, bool> { ["WaitingMessages"] = on, [HossFeatures.TipJar] = tipJar });
+
   private ConnectionStatus Status => Services.GetRequiredService<ConnectionStatus>();
 
   private int Checks() => Api.Requests.Count(r => r.PathAndQuery == Live);
@@ -73,6 +79,24 @@ public sealed class ConnectionStatusShould : UiTest
     gate.SetResult();
     cut.WaitForAssertion(() => NoticeOf(cut).Should().BeNull("the server answered: nothing is waiting any more"));
     cut.FindAll("[data-testid=waiting-card]").Should().BeEmpty();
+  }
+
+  /// <summary>With the flag off the notice is the one it was: a small pill, no card and no way to tip.</summary>
+  [Fact]
+  public void SayItIsTryingWithTheWaitingMessagesOff()
+  {
+    WaitingMessages(on: false, tipJar: true);
+    var gate = Api.HoldBeforeArrival(Get, Live, 1);
+    Api.Reply(Get, Live, HttpStatusCode.OK);
+    var cut = Render<ConnectionBanner>();
+
+    Clock.Advance(TimeSpan.FromSeconds(3));
+
+    cut.WaitForAssertion(() => NoticeOf(cut).Should().Be("Trying to connect..."));
+    cut.FindAll("[data-testid=waiting-card]").Should().BeEmpty();
+    cut.Find("[data-testid=connection-status]").ClassList.Should().NotContain("telling", "the card's own place and size are not the pill's");
+    gate.SetResult();
+    cut.WaitForAssertion(() => NoticeOf(cut).Should().BeNull());
   }
 
   [Fact]
@@ -138,7 +162,7 @@ public sealed class ConnectionStatusShould : UiTest
   [Fact]
   public void KeepItToOneLineAtTheTable()
   {
-    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    WaitingMessages(on: true, tipJar: true);
     Navigation.NavigateTo("/games/4242/play?playerId=1");
     var gate = Api.HoldBeforeArrival(Get, Live, 1);
     var cut = Render<ConnectionBanner>();
@@ -152,7 +176,7 @@ public sealed class ConnectionStatusShould : UiTest
   [Fact]
   public void KeepTheWaysToTipOpenOnceTheServerAnswers()
   {
-    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    WaitingMessages(on: true, tipJar: true);
     var gate = Api.HoldBeforeArrival(Get, Live, 1);
     Api.Reply(Get, Live, HttpStatusCode.OK);
     var cut = Render<ConnectionBanner>();
