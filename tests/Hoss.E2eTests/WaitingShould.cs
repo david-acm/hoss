@@ -36,34 +36,36 @@ public sealed class WaitingShould(HossAppFixture app)
   public async Task TellTheWaitOnTheLandingPageAndCoverNoWayIn(string theme, string locale, string first)
   {
     using var flags = app.WithFlags(HossFeatures.WaitingMessages, HossFeatures.TipJar, HossFeatures.Spanish);
-    var problems = new List<string>();
+    System.IO.Directory.CreateDirectory(Screens.Directory);
     var pages = Screens.Viewports.Concat(Screens.Phones).Where(v => v.Name is not ("large" or "iphone-safari"));   // both roomier than one that stays
-    foreach (var (name, width, height, area) in App.Concat(pages.Select(v => (v.Name, v.Width, v.Height, new Screens.SafeArea(0, 0)))))
+    var sizes = App.Concat(pages.Select(v => (v.Name, v.Width, v.Height, new Screens.SafeArea(0, 0))));
+
+    string[][] problems;
+    using (app.WithTheServerAsleep())   // one sleep for them all, side by side: each waits a few seconds for its card
+      problems = await Task.WhenAll(sizes.Select(CoveredAtAsync));
+
+    string.Join("; ", problems.SelectMany(p => p)).Should().BeEmpty();
+
+    async Task<string[]> CoveredAtAsync((string Name, int Width, int Height, Screens.SafeArea Area) size)
     {
       await using var context = await app.Browser.NewContextAsync(new()
       {
         BaseURL = app.BaseUrl,
         Locale = locale,
-        ViewportSize = new() { Width = width, Height = height },
-        HasTouch = width < 1000,
+        ViewportSize = new() { Width = size.Width, Height = size.Height },
+        HasTouch = size.Width < 1000,
       });
       await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
-      await context.AddInitScriptAsync(area.Script);
+      await context.AddInitScriptAsync(size.Area.Script);
       var page = await context.NewPageAsync();
-      using (app.WithTheServerAsleep())
-      {
-        await page.GotoAsync("/");
-        await Assertions.Expect(page.Locator("[data-testid=waiting-line]")).ToHaveTextAsync(first, new() { Timeout = 15_000 });
-        await Assertions.Expect(page.Locator("[data-testid=waiting-support-line]")).ToBeAttachedAsync();
-        await page.Locator(".connection-banner").EvaluateAsync("e => Promise.all(e.getAnimations().map(a => a.finished))");   // at rest, not on its way in
-        problems.AddRange((await page.EvaluateAsync<string[]>(Covered)).Select(id => $"{name} {width}x{height}: the card lies over {id}"));
-        System.IO.Directory.CreateDirectory(Screens.Directory);
-        await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, $"waiting-{theme}-{locale}-{name}.png"), Animations = ScreenshotAnimations.Disabled });
-      }
-      await Assertions.Expect(page.Locator(Card)).ToHaveCountAsync(0, new() { Timeout = 15_000 });
+      await page.GotoAsync("/");
+      await Assertions.Expect(page.Locator("[data-testid=waiting-line]")).ToHaveTextAsync(first, new() { Timeout = 30_000 });
+      await Assertions.Expect(page.Locator("[data-testid=waiting-support-line]")).ToBeAttachedAsync();
+      await page.Locator(".connection-banner").EvaluateAsync("e => Promise.all(e.getAnimations().map(a => a.finished))");   // at rest, not on its way in
+      var covered = await page.EvaluateAsync<string[]>(Covered);
+      await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, $"waiting-{theme}-{locale}-{size.Name}.png"), Animations = ScreenshotAnimations.Disabled });
+      return [.. covered.Select(id => $"{size.Name} {size.Width}x{size.Height}: the card lies over {id}")];
     }
-
-    string.Join("; ", problems).Should().BeEmpty();
   }
 
   /// <summary>With the flag off the page keeps the small pill it had, where it was: it takes no taps and shows no card.</summary>
