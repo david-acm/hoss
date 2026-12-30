@@ -89,7 +89,7 @@
                     <ellipse class="shine" cx="-7" cy="-11" rx="8" ry="5" />
                     @if (marble.Card is { } card)
                     {
-                      @Label(CardText.Rank(card.Rank), "card", -1, 7, "end")
+                      @Label(CardText.Rank(card.Rank), card.Rank == Rank.Ten ? "card ten" : "card", -1, 7, "end")
                       <g transform="translate(-1 -8)"><SuitIcon Suit="card.Suit" Size="16" /></g>
                     }
                     else if (marble.Suit is { } suit)

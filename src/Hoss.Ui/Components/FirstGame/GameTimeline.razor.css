@@ -170,6 +170,11 @@
   letter-spacing: -.04em;
 }
 
+.time ::deep text.ten {
+  font-size: 17px;
+  letter-spacing: -.08em;
+}
+
 .time ::deep text.first {
   fill: var(--hoss-text-muted);
   font-size: 11px;

@@ -256,7 +256,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
         if (looking && !shown.length) found.push(`no arrow goes to ${layer.dataset.looks}`);
         for (const arrow of shown) {
           const [x, y] = arrow.dataset.tip.split(' ').map(n => own.left + n * k);
-          const near = [...rings.children].map(box).some(r => x > r.left - 16 * k && x < r.right + 16 * k && y > r.top - 16 * k && y < r.bottom + 16 * k);
+          const near = [...rings.children].map(box).some(r => x > r.left - 16 * k && x < r.right + 16 * k && y > r.top - 32 * k && y < r.bottom + 32 * k);   // past the label it may wear
           if (!near) found.push(`an arrow points at ${Math.round(x)},${Math.round(y)}, not at ${layer.dataset.looks}`);
           const l = box(arrow);
           if (l.left < -1 || l.top < -1 || l.right > innerWidth + 1 || l.bottom > innerHeight + 1) found.push(`an arrow leaves the screen: ${layer.dataset.looks}`);

@@ -189,15 +189,16 @@ test('two things each get an arrow, and with less motion they are there at once'
 test('only what stands out of a box is left of a label', () => {
   const box = { x: 100, y: 200, w: 60, h: 84 };
 
-  assert.deepEqual(outOf({ x: 110, y: 186, w: 40, h: 16 }, box), { x: 110, y: 186, w: 40, h: 14 }, 'WON, over its top edge');
-  assert.deepEqual(outOf({ x: 80, y: 289, w: 100, h: 18 }, box), { x: 80, y: 289, w: 100, h: 18 }, 'a seat\'s bid, below it');
+  assert.deepEqual(outOf({ x: 110, y: 186, w: 40, h: 16 }, box), { x: 110, y: 186, w: 40, h: 14, r: [8, 0] }, 'WON, over its top edge');
+  assert.deepEqual(outOf({ x: 80, y: 289, w: 100, h: 18 }, box), { x: 80, y: 289, w: 100, h: 18, r: [9, 9] }, 'a seat\'s bid, below it');
+  assert.deepEqual(outOf({ x: 110, y: 276, w: 40, h: 16 }, box), { x: 110, y: 284, w: 40, h: 8, r: [0, 8] }, 'one over its foot');
   assert.equal(outOf({ x: 140, y: 203, w: 14, h: 14 }, box), null, 'a bar\'s letter, inside');
 });
 
 test('a ring opens where a label stands, and only there', () => {
   assert.equal(openAt([], { x: 100, y: 200, w: 60, h: 84 }), '');
   assert.equal(openAt([{ x: 110, y: 186, w: 40, h: 16 }], { x: 100, y: 200, w: 60, h: 84 }),
-    'path(evenodd, "M-60.0 -60.0h180.0v204.0h-180.0zM10.0 -14.0h40.0v16.0h-40.0z")');
+    'path(evenodd, "M-60.0 -60.0h180.0v204.0h-180.0zM18 -14h24a8 8 0 0 1 8 8v0a8 8 0 0 1 -8 8h-24a8 8 0 0 1 -8 -8v0a8 8 0 0 1 8 -8z")', 'as round as the label');
 });
 
 test('the winning card keeps its label in the light, over the ring', () => {
@@ -207,8 +208,19 @@ test('the winning card keeps its label in the light, over the ring', () => {
 
   point(p.root, ['.a'], false);
 
-  assert.equal(p.rings.children[0].style.clipPath, 'path(evenodd, "M-60.0 -60.0h184.0v208.0h-184.0zM11.0 -13.0h42.0v18.0h-42.0z")');
-  assert.match(p.dim.style.clipPath, /M116 186h28/, 'the darkening is open over the label too');
+  assert.equal(p.rings.children[0].style.clipPath, 'path(evenodd, "M-60.0 -60.0h184.0v208.0h-184.0zM20 -13h24a9 9 0 0 1 9 9v0a9 9 0 0 1 -9 9h-24a9 9 0 0 1 -9 -9v0a9 9 0 0 1 9 -9z")');
+  assert.match(p.dim.style.clipPath, /M118 186h24a8 8 0 0 1 8 8v4h-40v-4a8 8 0 0 1 8 -8z/, 'the darkening is open over the label too, and its hole meets the card\'s');
+  point(null, [], false);
+});
+
+test('the arrow comes to the label a card wears, never onto it', () => {
+  const labels = (...on) => on.flatMap(o => ['.tag', '.bar', '.note', '.seat-tag'].map(l => o + l)).join(', ');
+  const above = { ...WORDS, '[data-words]': [at(10, 20, 370, 100)], '[data-words] > button': [at(20, 90, 60, 30)], '[data-from]': [at(150, 40, 40, 24)] };
+  const p = page({ ...above, '.a': [at(140, 200, 60, 84)], [labels('.a ', '.a ~ ')]: [at(150, 186, 40, 16)] }, { still: true });
+
+  point(p.root, ['.a'], false);
+
+  assert.deepEqual(tipOf(p.arrows.children[0]), [170, 177], 'over WON, not on it');
   point(null, [], false);
 });
 
