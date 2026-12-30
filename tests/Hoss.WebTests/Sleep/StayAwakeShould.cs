@@ -84,7 +84,20 @@ public sealed class StayAwakeShould : IAsyncLifetime
     _asked.Addresses.Should().BeEmpty();
   }
 
-  /// <summary>Two are lost, or late, and the server is still up: the shortest sleep setting is dev's 5 minutes.</summary>
+  /// <summary>A setting that is no web address costs the sleep, not the server: this service failing would stop it.</summary>
+  [Theory]
+  [InlineData("hoss.example.test")]
+  [InlineData("ftp://hoss.example.test/")]
+  public async Task Leave_the_server_running_with_an_address_it_cannot_ask(string address)
+  {
+    await StartAsync(address);
+
+    await _service!.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+    _asked.Addresses.Should().BeEmpty();
+  }
+
+  /// <summary>One is lost, or late, and the server is still up: the shortest sleep setting is dev's 5 minutes.</summary>
   [Fact]
   public void Ask_well_inside_the_shortest_sleep_setting() =>
     (StayAwake.Every * 2).Should().BeLessThan(TimeSpan.FromMinutes(5));
