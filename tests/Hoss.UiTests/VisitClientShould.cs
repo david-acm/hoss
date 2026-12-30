@@ -78,6 +78,7 @@ public sealed class VisitClientShould
 
     await page.ServiceProvider.GetRequiredService<VisitUsage>().SendUsageAsync(UsageEvent.TipSheetOpened);
     await page.ServiceProvider.GetRequiredService<FeedbackClient>().SendFeedbackAsync(new SubmitFeedback("Hi"));
+    await page.ServiceProvider.GetRequiredService<FeedbackClient>().ReadFeedbackInboxAsync("the-inbox-key", page: 1, category: null);
     await settings.ReadFeaturesAsync();
     await settings.ReadAppVersionAsync();
     await session.ReadyAsync();
@@ -86,6 +87,7 @@ public sealed class VisitClientShould
       ("/api/games/123456?playerId=1", "the-seats-token"),
       ("/api/usage", null),
       ("/api/feedback", null),
+      ("/api/feedback?page=1", null),
       ("/api/features", null),
       ("/api/app-version", null),
       ("/api/games/123456/players/1/ready", "the-seats-token"),

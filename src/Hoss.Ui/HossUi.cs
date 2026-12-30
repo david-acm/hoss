@@ -47,7 +47,7 @@ public static class HossUi
     // One connection pool for every session of the process, as IHttpClientFactory gave the web host; that package needs
     // the ASP.NET Core shared framework, which an iOS app doesn't have. HttpClientHandler is each platform's own stack.
     services.TryAddSingleton<HttpMessageHandler>(_ => new HttpClientHandler());
-    services.AddScoped(sp => new VisitClient(Http(sp)));   // one for all of a visit's calls: it carries the visit, device and seat headers
+    services.AddScoped(sp => new VisitClient(Http(sp)));   // one for all of a visit's calls: it carries the visit and device headers
     services.AddScoped<VisitUsage>();
     services.AddScoped<FeedbackClient>();
     services.AddScoped<ServerSettingsClient>();
