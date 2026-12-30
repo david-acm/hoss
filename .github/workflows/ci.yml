@@ -632,7 +632,7 @@ jobs:
           - shard: 3   # ~341 s
             e2e_classes: PhoneFitShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould WordsFitShould
           - shard: 4   # ~390 s
-            e2e_classes: LearnToPlayShould SpanishTableShould DevicesShould QuickReactionsShould WaitingShould
+            e2e_classes: LearnToPlayShould SpanishTableShould DevicesShould QuickReactionsShould WaitingShould HostFlagsShould
           - shard: 5   # ~346 s, + DealPacingShould (~18 s) when it isn't quarantined
             e2e_classes: GreetingShould FamilyInviteShould CelebrationsShould TablesFullShould FeedbackShould WhatsNewShould SeriesAndHandsShould DesktopShould BiddingShould TrumpShould HossSwapShould MusicShould EarlyPickShould DealPacingShould
     env:

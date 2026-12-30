@@ -85,6 +85,14 @@ public sealed class HossAppFixture : IAsyncLifetime
     });
   }
 
+  /// <summary>Reads the flags from the host's configuration, as its own refresh does every 30 s.</summary>
+  public async Task<FeatureFlags> RefreshFlagsAsync()
+  {
+    var services = _factory?.Services ?? throw new InvalidOperationException("Only the local host's flags can be read again.");
+    await ReadFlagsAsync(services);
+    return services.GetRequiredService<FeatureFlags>();
+  }
+
   private static async Task ReadFlagsAsync(IServiceProvider services) =>
     services.GetRequiredService<FeatureFlags>().Set(await FeatureFlagsSetup.ReadAsync(
       services.GetRequiredService<IFeatureManager>(), services.GetRequiredService<IFeatureDefinitionProvider>()));
