@@ -11,7 +11,7 @@
    is here in each language (lang="en" / lang="es"), and the CSS shows the one the page's lang attribute names
    (LanguageProvider keeps it in step while the game runs). A wait long enough to notice is most often a server waking up:
    then the card tells the table being set, as the app does (Components/WaitingCard), with the website's tip link under it
-   (hoss-waiting.js, docs/waiting.md). *@
+   (hoss-waiting.js, docs/waiting.md); not with the WaitingMessages flag off. *@
 <script type="module" src="_content/Hoss.Ui/Layout/ReconnectModal.razor.js"></script>
 
 <dialog id="components-reconnect-modal" class="hoss-reconnect" data-nosnippet aria-live="polite">
@@ -19,22 +19,25 @@
     <div class="reconnect-pulse" aria-hidden="true"><span></span><span></span></div>
     <p class="headline first-attempt-visible retrying-visible" data-testid="reconnecting">@Say(w => w.Reconnecting)</p>
     <p class="detail first-attempt-visible plain">@Say(w => w.HoldOn)</p>
-    <div class="waiting" data-testid="reconnect-waiting">
-      @foreach (var scene in Enum.GetValues<WaitingScene>())
-      {
-        <div class="waiting-line" data-waiting-line hidden aria-hidden="true">
-          <WaitingArt Scene="scene" />
-          <span>@InEach(w => w.Waiting.Line(scene))</span>
-        </div>
-      }
-      @if (TipLink is { } tips)
-      {
-        <div class="waiting-support">
-          <span class="support-line">@InEach(w => w.Waiting.Support)</span>
-          <a class="support-link" href="@tips" target="_blank" rel="noopener noreferrer" data-testid="reconnect-support"><SupportHeart /><span>@InEach(w => w.Settings.SupportHoss)</span></a>
-        </div>
-      }
-    </div>
+    @if (Flags.IsOn(HossFeatures.WaitingMessages))
+    {
+      <div class="waiting" data-testid="reconnect-waiting">
+        @foreach (var scene in Enum.GetValues<WaitingScene>())
+        {
+          <div class="waiting-line" data-waiting-line hidden aria-hidden="true">
+            <WaitingArt Scene="scene" />
+            <span>@InEach(w => w.Waiting.Line(scene))</span>
+          </div>
+        }
+        @if (TipLink is { } tips)
+        {
+          <div class="waiting-support">
+            <span class="support-line">@InEach(w => w.Waiting.Support)</span>
+            <a class="support-link" href="@tips" target="_blank" rel="noopener noreferrer" data-testid="reconnect-support"><SupportHeart /><span>@InEach(w => w.Settings.SupportHoss)</span></a>
+          </div>
+        }
+      </div>
+    }
     <p class="detail retrying-visible">@Say(w => w.TryingAgainIn) <span id="components-seconds-to-next-attempt"></span> s.</p>
     <p class="headline failed-visible" data-testid="reconnect-failed">@Say(w => w.CantReach)</p>
     <p class="detail failed-visible">@Say(w => w.StillTrying)</p>

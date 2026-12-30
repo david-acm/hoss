@@ -47,7 +47,7 @@ public sealed class SpanishReconnectShould : UiTest
   [Fact]
   public void Carry_every_waiting_line_in_both_languages_hidden_until_the_wait_is_long()
   {
-    Flags.Set(new Dictionary<string, bool> { ["WaitingMessages"] = true });
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.WaitingMessages] = true });
     var cut = Render<ReconnectModal>();
 
     var lines = cut.FindAll("[data-testid=reconnect-waiting] [data-waiting-line]");
@@ -60,7 +60,7 @@ public sealed class SpanishReconnectShould : UiTest
   [Fact]
   public void Offer_the_websites_way_to_support_hoss_with_the_tip_jar_on()
   {
-    Flags.Set(new Dictionary<string, bool> { ["WaitingMessages"] = true, [HossFeatures.TipJar] = true });
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.WaitingMessages] = true, [HossFeatures.TipJar] = true });
 
     var cut = Render<ReconnectModal>();
 
@@ -71,7 +71,7 @@ public sealed class SpanishReconnectShould : UiTest
   [Fact]
   public void Offer_no_way_to_tip_with_the_tip_jar_off()
   {
-    Flags.Set(new Dictionary<string, bool> { ["WaitingMessages"] = true });
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.WaitingMessages] = true });
 
     Render<ReconnectModal>().FindAll("[data-testid=reconnect-support]").Should().BeEmpty();
   }
@@ -91,7 +91,7 @@ public sealed class SpanishReconnectShould : UiTest
   [Fact]
   public void Offer_no_way_to_tip_on_a_page_the_app_opened()
   {
-    Flags.Set(new Dictionary<string, bool> { ["WaitingMessages"] = true, [HossFeatures.TipJar] = true });
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.WaitingMessages] = true, [HossFeatures.TipJar] = true });
     Navigation.NavigateTo("/privacy?from=ios");
 
     Render<ReconnectModal>().FindAll("[data-testid=reconnect-support]").Should().BeEmpty();

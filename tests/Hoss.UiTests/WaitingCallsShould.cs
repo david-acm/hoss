@@ -1,4 +1,5 @@
 using System.Net;
+using Hoss.Features.GetFeatures;
 using Hoss.Ui;
 using Hoss.UiTests.Harness;
 
@@ -8,15 +9,17 @@ namespace Hoss.UiTests;
 public sealed class WaitingCallsShould : IDisposable
 {
   private readonly FakeClock _clock = new();
+  private readonly FeatureFlags _flags = new();
   private readonly ConnectionStatus _status;
   private readonly TaskCompletionSource<HttpResponseMessage> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
   private readonly HttpClient _http;
 
   public WaitingCallsShould()
   {
+    _flags.Set(new Dictionary<string, bool> { [HossFeatures.WaitingMessages] = true });
     var server = new Server(_answer.Task);
     _status = new ConnectionStatus(server, new ApiAddress(new Uri("http://localhost/")), _clock);
-    _http = new HttpClient(new WaitingCalls(_status, server)) { BaseAddress = new Uri("http://localhost/") };
+    _http = new HttpClient(new WaitingCalls(_status, _flags, server)) { BaseAddress = new Uri("http://localhost/") };
   }
 
   public void Dispose()
@@ -37,6 +40,20 @@ public sealed class WaitingCallsShould : IDisposable
     await call;
 
     _status.Notice.Should().Be(ConnectionNotice.None);
+  }
+
+  [Fact]
+  public async Task Say_nothing_of_a_slow_call_with_the_waiting_messages_off()
+  {
+    _flags.Set(new Dictionary<string, bool> { [HossFeatures.WaitingMessages] = false });
+    var call = _http.GetAsync("api/games/1");
+    _clock.Advance(ConnectionStatus.SlowAfter);
+
+    _status.Notice.Should().Be(ConnectionNotice.None, "as before the messages");
+
+    using var ok = new HttpResponseMessage(HttpStatusCode.OK);
+    _answer.SetResult(ok);
+    await call;
   }
 
   [Fact]

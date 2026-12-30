@@ -4,6 +4,9 @@ With no one playing, Azure puts the server to sleep ([deploy.md](deploy.md#datab
 player after that waits about 20 seconds. The owner asked for friendly words in that wait, each with its own little
 animation, and a word on what keeps Hoss fast (December 29, 2026).
 
+**Behind the `WaitingMessages` flag, off until the owner turns it on** ([feature-flags.md](feature-flags.md)). Off, a player
+sees what they did before: "Trying to connect..." and the plain RECONNECTING card.
+
 ## What a player sees
 
 | Where | What shows |

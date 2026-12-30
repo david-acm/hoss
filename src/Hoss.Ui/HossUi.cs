@@ -91,7 +91,7 @@ public static class HossUi
   /// </summary>
   private static HttpClient Http(IServiceProvider sp)
   {
-    var http = new HttpClient(new WaitingCalls(sp.GetRequiredService<ConnectionStatus>(), sp.GetRequiredService<HttpMessageHandler>()), disposeHandler: false)
+    var http = new HttpClient(new WaitingCalls(sp.GetRequiredService<ConnectionStatus>(), sp.GetRequiredService<FeatureFlags>(), sp.GetRequiredService<HttpMessageHandler>()), disposeHandler: false)
     {
       BaseAddress = sp.GetRequiredService<ApiAddress>().Base,
     };

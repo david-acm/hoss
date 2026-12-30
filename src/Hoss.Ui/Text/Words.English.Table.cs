@@ -345,6 +345,7 @@ public sealed partial record Words
     Resume = "RESUME",
     Unreachable = GameSession.Unreachable,
     Offline = "You're offline — Hoss will be ready to play once you're back online",
+    TryingToConnect = "Trying to connect...",
     ReconnectingNow = "Reconnecting...",
     CreateFailed = "Couldn't create a game. Try again.",
     NoSuchGame = game => $"There's no game {game}.",

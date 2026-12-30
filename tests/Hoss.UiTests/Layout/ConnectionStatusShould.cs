@@ -21,7 +21,7 @@ public sealed class ConnectionStatusShould : UiTest
   public ConnectionStatusShould() => WaitingMessages(on: true);
 
   private void WaitingMessages(bool on, bool tipJar = false) =>
-    Flags.Set(new Dictionary<string, bool> { ["WaitingMessages"] = on, [HossFeatures.TipJar] = tipJar });
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.WaitingMessages] = on, [HossFeatures.TipJar] = tipJar });
 
   private ConnectionStatus Status => Services.GetRequiredService<ConnectionStatus>();
 

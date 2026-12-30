@@ -11,8 +11,8 @@ let card = null;
 let timer = 0;
 
 function show(at) {
-  if (navigator.onLine === false) return stop();
   const lines = [...card.querySelectorAll('[data-waiting-line]')];
+  if (navigator.onLine === false || !lines.length) return stop();   // no lines: the WaitingMessages flag is off
   lines.forEach((line, i) => { line.hidden = i !== at; });
   card.dataset.waiting = '';
   timer = at + 1 < lines.length ? setTimeout(() => show(at + 1), lineFor) : 0;

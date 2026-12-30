@@ -35,7 +35,7 @@ public sealed class WaitingShould(HossAppFixture app)
   [InlineData("wood", "es-MX", "Estamos poniendo la mesa...")]
   public async Task TellTheWaitOnTheLandingPageAndCoverNoWayIn(string theme, string locale, string first)
   {
-    using var flags = app.WithFlags(HossFeatures.TipJar, HossFeatures.Spanish);
+    using var flags = app.WithFlags(HossFeatures.WaitingMessages, HossFeatures.TipJar, HossFeatures.Spanish);
     var problems = new List<string>();
     var pages = Screens.Viewports.Concat(Screens.Phones).Where(v => v.Name is not ("large" or "iphone-safari"));   // both roomier than one that stays
     foreach (var (name, width, height, area) in App.Concat(pages.Select(v => (v.Name, v.Width, v.Height, new Screens.SafeArea(0, 0)))))
@@ -66,10 +66,29 @@ public sealed class WaitingShould(HossAppFixture app)
     string.Join("; ", problems).Should().BeEmpty();
   }
 
+  /// <summary>With the flag off the page keeps the small pill it had, where it was: it takes no taps and shows no card.</summary>
+  [Fact]
+  public async Task KeepTheSmallPillWithTheFlagOff()
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 1280, Height = 800 } });
+    var page = await context.NewPageAsync();
+    using (app.WithTheServerAsleep())
+    {
+      await page.GotoAsync("/");
+      await Assertions.Expect(page.Locator("[data-testid=connection-status]")).ToHaveTextAsync("Trying to connect...", new() { Timeout = 15_000 });
+      await Assertions.Expect(page.Locator(Card)).ToHaveCountAsync(0);
+      await page.Locator(".connection-banner").EvaluateAsync("e => Promise.all(e.getAnimations().map(a => a.finished))");
+      var pill = await page.Locator(".connection-banner").BoundingBoxAsync();
+      (pill!.X + pill.Width / 2).Should().BeApproximately(640, 2, "the pill is centred, as before");
+      pill.Height.Should().BeLessThan(60);
+    }
+  }
+
   /// <summary>Every scene stands still for a player who asked for less motion: read in the reconnect card, which carries them all.</summary>
   [Fact]
   public async Task StandStillWithReducedMotion()
   {
+    using var flags = app.WithFlags(HossFeatures.WaitingMessages);
     (await MovingAsync(ReducedMotion.NoPreference)).Should().NotBeEmpty("the scenes move for everyone else");
     (await MovingAsync(ReducedMotion.Reduce)).Should().BeEmpty();
   }
@@ -96,7 +115,7 @@ public sealed class WaitingShould(HossAppFixture app)
   [Fact]
   public async Task LieUnderTheFeedbackDialog()
   {
-    using var flags = app.WithFlags(HossFeatures.TipJar);
+    using var flags = app.WithFlags(HossFeatures.WaitingMessages, HossFeatures.TipJar);
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 360, Height = 640 }, HasTouch = true });
     var page = await context.NewPageAsync();
     using (app.WithTheServerAsleep())
@@ -118,6 +137,7 @@ public sealed class WaitingShould(HossAppFixture app)
   [Fact]
   public async Task KeepClearOfTheHandAtTheTable()
   {
+    using var flags = app.WithFlags(HossFeatures.WaitingMessages);
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true });
     var page = await context.NewPageAsync();
     await page.GotoAsync("/");
@@ -145,7 +165,7 @@ public sealed class WaitingShould(HossAppFixture app)
   [Fact]
   public async Task TellTheWaitOnAPageWhoseServerWentToSleep()
   {
-    using var flags = app.WithFlags(HossFeatures.TipJar);
+    using var flags = app.WithFlags(HossFeatures.WaitingMessages, HossFeatures.TipJar);
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true });
     var page = await OpenPageAsync(context);
     var awake = new TaskCompletionSource();
@@ -173,6 +193,7 @@ public sealed class WaitingShould(HossAppFixture app)
   [Fact]
   public async Task TellTheWaitWhenALaterTryIsTheOneHeld()
   {
+    using var flags = app.WithFlags(HossFeatures.WaitingMessages);
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
     var page = await OpenPageAsync(context);
     var awake = new TaskCompletionSource();
@@ -199,6 +220,7 @@ public sealed class WaitingShould(HossAppFixture app)
   [Fact]
   public async Task ReconnectWithoutTheLinesScript()
   {
+    using var flags = app.WithFlags(HossFeatures.WaitingMessages);
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
     await context.RouteAsync("**/hoss-waiting*.js", route => route.AbortAsync());
     var page = await OpenPageAsync(context);
