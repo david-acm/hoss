@@ -10,7 +10,6 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
-using Microsoft.Extensions.Configuration.Memory;
 using Hoss.Tables;
 using Hoss.Ui.Theme;
 using Hoss.Web;
@@ -80,7 +79,7 @@ public sealed class HossAppFixture : IAsyncLifetime
     await ReadFlagsAsync(services);
     return new Restore(() =>
     {
-      _flags.Clear();
+      _flags.Off(names);
       ReadFlagsAsync(services).GetAwaiter().GetResult();
     });
   }
@@ -96,6 +95,7 @@ public sealed class HossAppFixture : IAsyncLifetime
   private static async Task ReadFlagsAsync(IServiceProvider services) =>
     services.GetRequiredService<FeatureFlags>().Set(await FeatureFlagsSetup.ReadAsync(
       services.GetRequiredService<IFeatureManager>(), services.GetRequiredService<IFeatureDefinitionProvider>()));
+
   /// <summary>
   /// Pages opened until the result is disposed see the feature flags <paramref name="on"/> switched on (the local host
   /// only), as the owner would switch them in App Configuration (docs/feature-flags.md): set in the host's configuration
@@ -103,25 +103,12 @@ public sealed class HossAppFixture : IAsyncLifetime
   /// </summary>
   public IDisposable WithFlags(params string[] on)
   {
-    var services = _factory?.Services ?? throw new InvalidOperationException("Flags can only be switched on the local host.");
-    var config = (IConfigurationRoot)services.GetRequiredService<IConfiguration>();
-    var flags = services.GetRequiredService<FeatureFlags>();
-    var memory = config.Providers.OfType<MemoryConfigurationProvider>().Last();
-
-    void Switch(IEnumerable<string> names, string? value)
-    {
-      foreach (var name in names)
-        memory.Set($"FeatureManagement:{name}", value);
-      config.Reload();   // Microsoft.FeatureManagement reads the section afresh
-      flags.Set(HostDefaults.ToDictionary(d => d.Key, d => d.Value || (value is not null && names.Contains(d.Key))));
-    }
-
-    Switch(on, "true");
+    var flags = _factory?.Services.GetRequiredService<FeatureFlags>() ?? throw new InvalidOperationException("Flags can only be switched on the local host.");
+    _flags.On(on);
+    flags.Set(HostDefaults.ToDictionary(d => d.Key, d => d.Value || on.Contains(d.Key)));
     return new Restore(() =>
     {
-      foreach (var name in on)
-        memory.Set($"FeatureManagement:{name}", null);
-      config.Reload();
+      _flags.Off(on);
       flags.Set(HostDefaults);
     });
   }
@@ -133,17 +120,16 @@ public sealed class HossAppFixture : IAsyncLifetime
   /// </summary>
   public IDisposable WithFeature(string name)
   {
-    if (_factory is null)
-      throw new InvalidOperationException("A feature flag can only be switched on the local host.");
-    Switch(name, true);
-    return new Restore(() => Switch(name, false));
-  }
+    var flags = _factory?.Services.GetRequiredService<FeatureFlags>() ?? throw new InvalidOperationException("A feature flag can only be switched on the local host.");
+    _flags.On([name]);
+    Set(true);
+    return new Restore(() =>
+    {
+      _flags.Off([name]);
+      Set(HostDefaults[name]);
+    });
 
-  private void Switch(string name, bool on)
-  {
-    _factory!.Switches.Set(name, on);
-    var flags = _factory.Services.GetRequiredService<FeatureFlags>();
-    flags.Set(flags.All.ToDictionary(f => f.Key, f => f.Key == name ? on : f.Value));
+    void Set(bool on) => flags.Set(flags.All.ToDictionary(f => f.Key, f => f.Key == name ? on : f.Value));
   }
 
   /// <summary>
@@ -238,7 +224,6 @@ public sealed class HossAppFixture : IAsyncLifetime
 
   private sealed class HostFactory(string connectionString, E2eFlags flags) : WebApplicationFactory<Program>
   {
-    public FlagSwitches Switches { get; } = new();
 
     public SleepingServer Sleeper { get; } = new();
 
@@ -254,10 +239,7 @@ public sealed class HossAppFixture : IAsyncLifetime
           [Hoss.Features.PlaceBid.HossAnswerTime.Key] = "0",   // no limit: the captures of an answer take longer
           [Hoss.Features.LeaveGame.AwayTime.Key] = "0",   // a test closes pages as it likes; AwayShould switches it on
         }));
-      builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
-      builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
-      // Last, so it wins: where WithFlags switches flags on for a test.
-      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection());
+      builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlags, WithFeature)
       builder.ConfigureServices(services =>
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
@@ -299,18 +281,6 @@ public sealed class SleepingServer() : DelegatingHandler(new HttpClientHandler()
     var awake = new TaskCompletionSource();
     awake.SetResult();
     return awake;
-  }
-}
-
-/// <summary>The E2E host's <c>FeatureManagement</c> switches (<see cref="HossAppFixture.WithFeature"/>), last of its configuration.</summary>
-public sealed class FlagSwitches : ConfigurationProvider, IConfigurationSource
-{
-  public IConfigurationProvider Build(IConfigurationBuilder builder) => this;
-
-  public void Set(string name, bool on)
-  {
-    Data[$"FeatureManagement:{name}"] = on ? "true" : "false";
-    OnReload();
   }
 }
 
