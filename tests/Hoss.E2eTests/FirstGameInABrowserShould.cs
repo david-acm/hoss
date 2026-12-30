@@ -251,7 +251,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
         if (looking) for (const look of layer.dataset.looks.split('|'))
           for (const tag of document.querySelectorAll(`${look} .tag, ${look} ~ .seat-tag`)) {
             const l = box(tag);
-            if (drawnAt(layer.children[0].style.clipPath, (l.left + l.width / 2 - own.left) / k, (l.top + l.height / 2 - own.top) / k)) found.push(`the label ${tag.textContent.trim()} is in the dark`);
+            if ([layer.children[0], layer.children[0].children[0]].every(d => drawnAt(d.style.clipPath, (l.left + l.width / 2 - own.left) / k, (l.top + l.height / 2 - own.top) / k))) found.push(`the label ${tag.textContent.trim()} is in the dark`);
           }
         if (looking && !shown.length) found.push(`no arrow goes to ${layer.dataset.looks}`);
         for (const arrow of shown) {

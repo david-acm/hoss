@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh } from './fresh.mjs';
 
-const { allBut, around, arrow, bringIntoView, focusTarget, openAt, outOf, point, route, tipOn } = await fresh('hoss-first-game.js');
+const { allBut, around, arrow, bringIntoView, focusTarget, openAt, point, route, tipOn } = await fresh('hoss-first-game.js');
 
 const askForLessMotion = less => { globalThis.window = { matchMedia: () => ({ matches: less }) }; };
 
@@ -186,15 +186,6 @@ test('two things each get an arrow, and with less motion they are there at once'
   point(null, [], false);
 });
 
-test('only what stands out of a box is left of a label', () => {
-  const box = { x: 100, y: 200, w: 60, h: 84 };
-
-  assert.deepEqual(outOf({ x: 110, y: 186, w: 40, h: 16 }, box), { x: 110, y: 186, w: 40, h: 14, r: [8, 0] }, 'WON, over its top edge');
-  assert.deepEqual(outOf({ x: 80, y: 289, w: 100, h: 18 }, box), { x: 80, y: 289, w: 100, h: 18, r: [9, 9] }, 'a seat\'s bid, below it');
-  assert.deepEqual(outOf({ x: 110, y: 276, w: 40, h: 16 }, box), { x: 110, y: 284, w: 40, h: 8, r: [0, 8] }, 'one over its foot');
-  assert.equal(outOf({ x: 140, y: 203, w: 14, h: 14 }, box), null, 'a bar\'s letter, inside');
-});
-
 test('a ring opens where a label stands, and only there', () => {
   assert.equal(openAt([], { x: 100, y: 200, w: 60, h: 84 }), '');
   assert.equal(openAt([{ x: 110, y: 186, w: 40, h: 16 }], { x: 100, y: 200, w: 60, h: 84 }),
@@ -209,7 +200,7 @@ test('the winning card keeps its label in the light, over the ring', () => {
   point(p.root, ['.a'], false);
 
   assert.equal(p.rings.children[0].style.clipPath, 'path(evenodd, "M-60.0 -60.0h184.0v208.0h-184.0zM20 -13h24a9 9 0 0 1 9 9v0a9 9 0 0 1 -9 9h-24a9 9 0 0 1 -9 -9v0a9 9 0 0 1 9 -9z")');
-  assert.match(p.dim.style.clipPath, /M118 186h24a8 8 0 0 1 8 8v4h-40v-4a8 8 0 0 1 8 -8z/, 'the darkening is open over the label too, and its hole meets the card\'s');
+  assert.match(p.dim.children[0].style.clipPath, /M118 186h24a8 8 0 0 1 8 8/, 'the darkening is open over the label too, on the layer that has no hole for the card');
   point(null, [], false);
 });
 

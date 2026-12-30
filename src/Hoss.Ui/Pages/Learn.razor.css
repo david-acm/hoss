@@ -374,7 +374,7 @@
 
 .pointing:not([data-on="look"], [data-on="tap"]) { visibility: hidden; }
 
-/* Two layers, each with holes of its own: NEXT's lies across the edge of the words'. */
+/* Two layers, each with holes of its own: NEXT's lies across the edge of the words', a label's across its card's. */
 .dim,
 .dim > span {
   position: absolute;

@@ -41,7 +41,7 @@ const rounded = ({ x, y, w, h }, r) =>
 
 /** The whole screen but the boxes, as a path: what is darkened. */
 export const allBut = (boxes, width, height) =>
-  `path(evenodd, "M0 0h${width}v${height}h${-width}z${boxes.map(b => b.r ? pill(b) : rounded(b, Math.min(8, b.w / 2, b.h / 2))).join('')}")`;
+  `path(evenodd, "M0 0h${width}v${height}h${-width}z${boxes.map(b => rounded(b, b.r ?? Math.min(8, b.w / 2, b.h / 2))).join('')}")`;
 
 const wider = (b, by) => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by });
 
@@ -111,25 +111,14 @@ const LABELS = ['.tag', '.bar', '.note', '.seat-tag'];
 
 const meet = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-/** The part of a label that stands out of its box, above or below it: the darkening leaves that clear, the box's own hole the rest. It is round but where the box cuts it. */
-export function outOf(label, box) {
-  const top = box.y, foot = box.y + box.h, end = label.y + label.h, r = label.h / 2;
-  if (label.y < top) return { ...label, h: Math.min(end, top) - label.y, r: [r, end > top ? 0 : r] };
-  return end > foot ? { ...label, y: Math.max(label.y, foot), h: end - Math.max(label.y, foot), r: [label.y < foot ? 0 : r, r] } : null;
-}
-
-/** A label's shape as a path: round at the ends as the label is, square where `r` (its top's and its foot's) says 0. */
-function pill({ x, y, w, h, r: [top, foot] }) {
-  const most = Math.min(w / 2, h / (top && foot ? 2 : 1)), [t, f] = [Math.min(top, most), Math.min(foot, most)];
-  const n = v => +v.toFixed(1), arc = (r, dx, dy) => r ? `a${n(r)} ${n(r)} 0 0 1 ${n(dx)} ${n(dy)}` : '';
-  return `M${n(x + t)} ${n(y)}h${n(w - 2 * t)}${arc(t, t, t)}v${n(h - t - f)}${arc(f, -f, f)}h${n(2 * f - w)}${arc(f, -f, -f)}v${n(t + f - h)}${arc(t, t, -t)}z`;
-}
+/** A label, as round at its ends as it is drawn. */
+const pill = label => ({ ...label, r: Math.min(label.w, label.h) / 2 });
 
 /** A ring's shape round `box`, open where `labels` stand, its glow with it: a clip in the ring's own pixels. */
 export function openAt(labels, box) {
   if (!labels.length) return '';
   const far = 60, rect = (x, y, w, h) => `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}z`;
-  return `path(evenodd, "${rect(-far, -far, box.w + 2 * far, box.h + 2 * far)}${labels.map(l => pill({ ...l, x: l.x - box.x, y: l.y - box.y, r: [l.h / 2, l.h / 2] })).join('')}")`;
+  return `path(evenodd, "${rect(-far, -far, box.w + 2 * far, box.h + 2 * far)}${labels.map(l => rounded({ ...l, x: l.x - box.x, y: l.y - box.y }, pill(l).r)).join('')}")`;
 }
 
 let letGo = () => {};
@@ -181,12 +170,12 @@ export function point(root, looks, tap) {
       if (!box) return;
       const round = wider(box, 2), near = labels.filter(l => meet(l, wider(round, 6)));
       Object.assign(ring.style, { left: `${round.x}px`, top: `${round.y}px`, width: `${round.w}px`, height: `${round.h}px`, clipPath: openAt(near.map(l => wider(l, 1)), round) });
-      worn[i] = labelsOf(`${looks[i]} `, `${looks[i]} ~ `).map(l => outOf(l, round)).filter(Boolean);
+      worn[i] = labelsOf(`${looks[i]} `, `${looks[i]} ~ `);
     });
     if (!tap) {
-      dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), ...worn.flat(), panel && wider(panel, 3)].filter(Boolean), width, height);
-      // NEXT stands across the words' edge: in the same path the two holes would cancel out where they meet, and darken it.
-      dim.children[0].style.clipPath = allBut(next ? [wider(next, 6)] : [], width, height);
+      dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), panel && wider(panel, 3)].filter(Boolean), width, height);
+      // NEXT stands across the words' edge, and a label across its card's: in the same path the two holes would cancel out where they meet, and darken it.
+      dim.children[0].style.clipPath = allBut([...next ? [wider(next, 6)] : [], ...worn.flat().map(pill)], width, height);
     }
 
     const scale = panel ? clamp(panel.w / 416, .85, 1.6) : 1, cards = each(root, '.felt .playing-card').map(b => here(around([b]))).filter(Boolean);
