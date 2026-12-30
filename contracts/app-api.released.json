@@ -1,5 +1,5 @@
 {
-  "release": "App Store 1.0.1 (build 132, ddd9cb7)",
+  "release": "App Store 1.0.2 (build 171, 15475c1)",
   "requests": [
     {
       "calls": [
@@ -135,6 +135,7 @@
       "calls": [
         "AddBotAsync",
         "AskPartnerCardAsync",
+        "ChangeBotLevelAsync",
         "DealAsync",
         "GivePartnerCardAsync",
         "JoinAsync",
@@ -204,6 +205,22 @@
       ],
       "body": {
         "bid": "enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss)"
+      }
+    },
+    {
+      "calls": [
+        "ChangeBotLevelAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/bot-level",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
+      ],
+      "body": {
+        "seat": "integer",
+        "level": "enum(Easy|Medium|Hard)"
       }
     },
     {
@@ -453,6 +470,8 @@
         "handNumber": "integer",
         "dealer": "integer?",
         "currentSeat": "integer?",
+        "askedSeats": "array(integer)",
+        "answerSeconds": "integer?",
         "bids": "array(object)",
         "bids[].playerId": "integer",
         "bids[].seat": "integer",
@@ -531,6 +550,7 @@
         "lastDeal.swap.ask.suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
         "lastDeal.swap.given": "card?",
         "legalPlays": "array(card)",
+        "nextPlays": "array(card)",
         "legalBids": "array(enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss))",
         "winningSeat": "integer?",
         "advice": "object?",
@@ -615,6 +635,8 @@
         "handNumber": "integer",
         "dealer": "integer?",
         "currentSeat": "integer?",
+        "askedSeats": "array(integer)",
+        "answerSeconds": "integer?",
         "bids": "array(object)",
         "bids[].playerId": "integer",
         "bids[].seat": "integer",
@@ -693,6 +715,7 @@
         "lastDeal.swap.ask.suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
         "lastDeal.swap.given": "card?",
         "legalPlays": "array(card)",
+        "nextPlays": "array(card)",
         "legalBids": "array(enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss))",
         "winningSeat": "integer?",
         "advice": "object?",
