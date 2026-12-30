@@ -1,0 +1,442 @@
+/* One small stage, the same size for every scene, so the line beside it never moves. Each scene repeats in one breath of
+   the theme (--turn): slow on wood, quick on neon. The still picture under it all is the finished one: the keyframes
+   start away from it, and reduced motion simply takes them off. */
+.art {
+  --turn: calc(var(--hoss-motion-breathe) * 1.15);
+  position: relative;
+  display: block;
+  flex: none;
+  width: 76px;
+  height: 60px;
+  color: var(--hoss-banner-text);
+}
+
+.mini {
+  position: absolute;
+  left: 26px;
+  top: 13px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 34px;
+  border: 1.5px solid var(--hoss-card-edge);
+  border-radius: calc(var(--hoss-radius-card) / 2);
+  background: var(--hoss-card-stock);
+}
+
+.mini.back {
+  border-color: var(--hoss-card-back-edge);
+  background: var(--hoss-card-back);
+}
+
+/* We're setting up the table: the felt lands, four seats round it, the deck in the middle. */
+.felt {
+  position: absolute;
+  inset: 12px 8px;
+  border: 3px solid var(--hoss-table-rim);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-table);
+  animation: art-land var(--turn) var(--hoss-motion-ease-spring) infinite;
+}
+
+.stool {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-team-us);
+  animation: art-pop var(--turn) var(--hoss-motion-ease-spring) calc(var(--i) * var(--turn) / 12) infinite both;
+}
+
+.s0 { left: 31px; top: 0; }
+.s1 { left: 63px; top: 23px; }
+.s2 { left: 31px; top: 47px; }
+.s3 { left: 0; top: 23px; }
+
+.stool.s1,
+.stool.s3 {
+  background: var(--hoss-team-them);
+}
+
+.table .deck {
+  left: 31px;
+  top: 20px;
+  width: 13px;
+  height: 18px;
+  border-width: 1px;
+  animation: art-pop var(--turn) var(--hoss-motion-ease-spring) calc(var(--turn) / 3) infinite both;
+}
+
+/* Shuffling the cards: two halves of the deck fall into each other. */
+.riffle {
+  --lift: calc(var(--i) * -1.6px);
+  transform: translateY(calc(4px + var(--lift)));
+}
+
+.riffle.left {
+  animation: art-riffle-left var(--turn) var(--hoss-motion-ease-out) calc(var(--i) * var(--turn) / 24) infinite;
+}
+
+.riffle.right {
+  animation: art-riffle-right var(--turn) var(--hoss-motion-ease-out) calc(var(--i) * var(--turn) / 24) infinite;
+}
+
+/* Waking the bots: eyes shut and two z's, then awake with the lamp on. */
+.robot {
+  position: absolute;
+  left: 12px;
+  top: 6px;
+  width: 52px;
+  height: 52px;
+}
+
+.robot .shut {
+  opacity: 0;
+}
+
+.robot .lamp {
+  fill: var(--hoss-primary);
+  stroke-width: 1;
+}
+
+.bots .robot {
+  animation: art-start-up var(--turn) var(--hoss-motion-ease-out) infinite;
+}
+
+.bots .shut {
+  animation: art-eyes-shut var(--turn) linear infinite;
+}
+
+.bots .open {
+  animation: art-eyes-open var(--turn) linear infinite;
+}
+
+.bots .lamp {
+  animation: art-lamp var(--turn) linear infinite;
+}
+
+.zed {
+  position: absolute;
+  right: calc(4px - var(--i) * 6px);
+  top: calc(14px - var(--i) * 9px);
+  font-family: var(--hoss-font-label);
+  font-size: calc(18px + var(--i) * 5px);
+  line-height: 1;
+  opacity: 0;
+  animation: art-zed var(--turn) var(--hoss-motion-ease-out) calc(var(--i) * var(--turn) / 10) infinite;
+}
+
+/* Polishing the jacks: a shine runs over the right bar, with the left bar behind it. */
+.jack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 32px;
+  height: 45px;
+  color: var(--hoss-suit-red);
+  font-family: var(--hoss-font-rank);
+  font-size: 18px;
+  font-weight: var(--hoss-rank-weight);
+  line-height: 1;
+  overflow: hidden;
+}
+
+.jack.behind {
+  left: 12px;
+  top: 8px;
+  transform: rotate(-12deg);
+}
+
+.jack.front {
+  left: 30px;
+  top: 7px;
+  transform: rotate(7deg);
+  animation: art-buff var(--turn) var(--hoss-motion-ease-out) infinite;
+}
+
+.shine {
+  position: absolute;
+  inset: 0;
+  background: var(--hoss-trick-sheen);
+  transform: translateX(120%);
+  animation: art-shine var(--turn) var(--hoss-motion-ease-out) infinite;
+}
+
+.glint {
+  position: absolute;
+  right: 4px;
+  top: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--hoss-sparkle);
+  animation: art-glint var(--turn) var(--hoss-motion-ease-spring) infinite;
+}
+
+/* Saving you a good seat: a chair is pulled out from the table, with a heart on it. */
+.edge {
+  position: absolute;
+  left: 0;
+  top: 25px;
+  width: 30px;
+  height: 9px;
+  border-radius: 0 var(--hoss-radius-pill) var(--hoss-radius-pill) 0;
+  background: var(--hoss-table-rim);
+}
+
+.edge::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 9px;
+  width: 6px;
+  height: 22px;
+  background: var(--hoss-table-rim);
+}
+
+.chair {
+  position: absolute;
+  left: 34px;
+  top: 14px;
+  width: 34px;
+  height: 43px;
+  animation: art-pull-out var(--turn) var(--hoss-motion-ease-spring) infinite;
+}
+
+.saved {
+  position: absolute;
+  left: 39px;
+  top: 14px;
+  animation: art-pop-late var(--turn) var(--hoss-motion-ease-spring) infinite;
+}
+
+/* Reminding the bots to follow suit: a bot thinks its way through the four. */
+.robot.small {
+  left: 0;
+  top: 18px;
+  width: 42px;
+  height: 42px;
+  animation: art-nod var(--turn) var(--hoss-motion-ease-out) infinite;
+}
+
+.bubble {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 34px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-card-stock);
+}
+
+.thought {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hoss-suit-black);
+  font-size: 19px;
+  opacity: 0;
+  animation: art-thought var(--turn) linear calc(var(--i) * var(--turn) / 4) infinite;
+}
+
+.thought.warm {
+  color: var(--hoss-suit-red);
+}
+
+.thought:first-child {
+  opacity: 1;
+}
+
+/* Practicing counting to 31: the score that wins the game, over and over. */
+.tally {
+  position: absolute;
+  inset: 5px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--hoss-brass-edge);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-brass-face);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(28px * var(--hoss-display-scale)));
+  line-height: 1;
+}
+
+.tally::after {
+  --hoss-count: 31;
+  content: counter(hoss-count);
+  counter-reset: hoss-count var(--hoss-count);
+  animation: art-count var(--turn) var(--hoss-motion-ease-out) infinite;
+}
+
+/* Someone feels a Hoss coming: a crown drops onto the ace. */
+.jack.ace {
+  left: 22px;
+  top: 15px;
+  color: var(--hoss-suit-black);
+}
+
+.crowning {
+  position: absolute;
+  left: 23px;
+  top: 0;
+  width: 30px;
+  height: 24px;
+  color: var(--hoss-primary);
+  stroke: var(--hoss-banner-text);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  animation: art-crown var(--turn) var(--hoss-motion-ease-spring) infinite;
+}
+
+/* Still dealing with it: the deck deals to four sides, again and again. */
+.still .mini {
+  left: 29px;
+  top: 17px;
+  width: 18px;
+  height: 25px;
+}
+
+.dealt {
+  transform: translate(var(--x), var(--y)) rotate(var(--r));
+  animation: art-dealt var(--turn) var(--hoss-motion-ease-out) calc(var(--i) * var(--turn) / 8) infinite both;
+}
+
+.d0 { --x: -27px; --y: 4px; --r: -14deg; }
+.d1 { --x: -9px; --y: -14px; --r: -5deg; }
+.d2 { --x: 12px; --y: -13px; --r: 8deg; }
+.d3 { --x: 27px; --y: 5px; --r: 16deg; }
+
+@keyframes art-land {
+  from { transform: scale(.3); opacity: 0; }
+  18%, 94% { transform: none; opacity: 1; }
+  to { transform: scale(.96); opacity: 0; }
+}
+
+@keyframes art-pop {
+  from, 8% { transform: scale(0); opacity: 0; }
+  22%, 64% { transform: none; opacity: 1; }
+  to { transform: scale(.6); opacity: 0; }
+}
+
+@keyframes art-pop-late {
+  from, 40% { transform: scale(0); }
+  55%, 92% { transform: none; }
+  to { transform: scale(0); }
+}
+
+@keyframes art-riffle-left {
+  from, 12% { transform: translate(-19px, calc(4px + var(--lift))) rotate(-9deg); }
+  50%, 78% { transform: translateY(calc(4px + var(--lift))); }
+  to { transform: translate(-19px, calc(4px + var(--lift))) rotate(-9deg); }
+}
+
+@keyframes art-riffle-right {
+  from, 12% { transform: translate(19px, calc(4px + var(--lift))) rotate(9deg); }
+  50%, 78% { transform: translateY(calc(4px + var(--lift))); }
+  to { transform: translate(19px, calc(4px + var(--lift))) rotate(9deg); }
+}
+
+@keyframes art-start-up {
+  from, 50% { transform: translateY(3px) rotate(-7deg); }
+  58% { transform: translateY(-4px) rotate(3deg); }
+  68%, to { transform: none; }
+}
+
+@keyframes art-eyes-shut {
+  from, 50% { opacity: 1; }
+  52%, 74% { opacity: 0; }
+  75%, 78% { opacity: 1; }
+  79%, to { opacity: 0; }
+}
+
+@keyframes art-eyes-open {
+  from, 50% { opacity: 0; }
+  52%, 74% { opacity: 1; }
+  75%, 78% { opacity: 0; }
+  79%, to { opacity: 1; }
+}
+
+@keyframes art-lamp {
+  from, 50% { fill-opacity: 0; }
+  52%, to { fill-opacity: 1; }
+}
+
+@keyframes art-zed {
+  from { transform: translate(-6px, 8px) scale(.5); opacity: 0; }
+  14% { opacity: 1; }
+  40%, to { transform: translate(4px, -6px); opacity: 0; }
+}
+
+@keyframes art-buff {
+  from, 60%, to { transform: rotate(7deg); }
+  15%, 45% { transform: rotate(4deg); }
+  30% { transform: rotate(10deg); }
+}
+
+@keyframes art-shine {
+  from, 10% { transform: translateX(-120%); }
+  60%, to { transform: translateX(120%); }
+}
+
+@keyframes art-glint {
+  from, 48% { transform: scale(0) rotate(-40deg); }
+  64% { transform: scale(1.15); }
+  84% { transform: none; }
+  to { transform: scale(0) rotate(40deg); }
+}
+
+@keyframes art-pull-out {
+  from { transform: translateX(-13px); }
+  32%, 90% { transform: none; }
+  to { transform: translateX(-13px); }
+}
+
+@keyframes art-nod {
+  from, 50%, to { transform: none; }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+
+@keyframes art-thought {
+  from { transform: scale(.4); opacity: 0; }
+  6%, 21% { transform: none; opacity: 1; }
+  25%, to { transform: scale(.7); opacity: 0; }
+}
+
+@keyframes art-count {
+  from { --hoss-count: 0; }
+  70%, to { --hoss-count: 31; }
+}
+
+@keyframes art-crown {
+  from { transform: translateY(-14px) rotate(-16deg); opacity: 0; }
+  26% { transform: none; opacity: 1; }
+  44% { transform: translateY(-4px) rotate(5deg); }
+  58%, 92% { transform: none; opacity: 1; }
+  to { transform: translateY(-6px); opacity: 0; }
+}
+
+@keyframes art-dealt {
+  from { transform: none; }
+  26%, 88% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 1; }
+  to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art,
+  .art *,
+  .tally::after {
+    animation: none;
+  }
+
+  .shine {
+    display: none;
+  }
+}

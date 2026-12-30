@@ -58,6 +58,33 @@
   }
 }
 
+/* While the server wakes the waiting card is the notice, and the plain words are for a screen reader. The state decides,
+   not the class: offline, the page's script shows the plain notice in the same element (hoss-connection.js). */
+.connection-banner[data-state="trying"] {
+  padding: 14px 16px;
+}
+
+.connection-banner[data-state="trying"].on-table {
+  padding: 6px 14px;
+}
+
+.connection-banner[data-state="trying"] .connection-dot {
+  display: none;
+}
+
+.connection-banner[data-state="trying"] .connection-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.connection-banner:not([data-state="trying"]) ::deep .waiting-card {
+  display: none;
+}
+
 /* Always rendered, hidden while there is nothing to say (the display above would override the hidden attribute). */
 .connection-banner[hidden] {
   display: none;

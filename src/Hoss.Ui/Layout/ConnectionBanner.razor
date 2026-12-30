@@ -6,9 +6,11 @@
 @inject IJSRuntime JS
 @* The upfront connection status for issue 332, in MainLayout so it is on every screen: when the device has no network or the
    server can't be reached, "You're offline — Hoss will be ready to play once you're back online"; while the server is
-   slow to answer, "Trying to connect..."; when the network comes back, "Reconnecting...". It clears by itself once the
+   slow to answer, most often because it was asleep, the table being set, line by line (Components/WaitingCard); when the
+   network comes back, "Reconnecting...". It clears by itself once the
    server answers again (ConnectionStatus). A pill fixed above the bottom edge, centred, so it adds no scroll and moves
-   nothing; it lets taps through to the page under it.
+   nothing; it lets taps through to the page under it, all but the waiting card's Support Hoss, whose sheet stays open for
+   as long as the player wants it.
    The element is always rendered, hidden while there is nothing to say, because on the web the page runs on the server
    (Blazor Server): while the browser is offline the circuit cannot send a render, so hoss-connection.js shows and hides
    this same element by itself, from the same words, and hands it back to Blazor once the browser is online again. *@
@@ -20,12 +22,19 @@
      data-reconnecting-en="@Words.English.Errors.ReconnectingNow" data-reconnecting-es="@Words.Spanish.Errors.ReconnectingNow">
   <span class="connection-dot" aria-hidden="true"></span>
   <span class="connection-text">@Text</span>
+  @if (Status.Notice == ConnectionNotice.Trying)
+  {
+    <WaitingCard Compact="OnTable" OnSupport="() => _support.OpenAndReport()" />
+  }
 </div>
+
+<SupportSheet @ref="_support" />
 
 @code {
   private IJSObjectReference? _module;
   private DotNetObjectReference<ConnectionBanner>? _self;
   private ElementReference _banner;
+  private SupportSheet _support = null!;
 
   /// <summary>The page's words.</summary>
   [CascadingParameter]

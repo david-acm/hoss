@@ -6,9 +6,9 @@ namespace Hoss.Ui;
 /// </summary>
 public sealed class WaitingCalls(ConnectionStatus status, HttpMessageHandler inner) : DelegatingHandler(inner)
 {
-  protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+  protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
   {
-    _ = status;
-    return base.SendAsync(request, ct);
+    using var call = status.Calling();
+    return await base.SendAsync(request, ct);
   }
 }
