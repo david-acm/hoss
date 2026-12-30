@@ -16,9 +16,30 @@ public sealed class StayAwake(OpenPages pages, IConfiguration configuration, Htt
   /// <summary>How often it asks: well inside the shortest sleep setting (dev's 5 minutes), so one lost request changes nothing.</summary>
   public static readonly TimeSpan Every = TimeSpan.FromMinutes(2);
 
-  protected override Task ExecuteAsync(CancellationToken stopping)
+  protected override async Task ExecuteAsync(CancellationToken stopping)
   {
-    _ = (pages, configuration, handler, clock, logger);
-    return Task.CompletedTask;
+    // Only Azure sets the address (infra/modules/workload.bicep), and only there does anything put the server to sleep.
+    if (configuration[HostApiAddress.Setting] is not { Length: > 0 } address)
+      return;
+
+    using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri(address), Timeout = TimeSpan.FromSeconds(30) };
+    while (!stopping.IsCancellationRequested)
+    {
+      await Task.Delay(Every, clock, stopping).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+      if (!stopping.IsCancellationRequested && pages.AnyoneThere)
+        await AskAsync(http, stopping);
+    }
+  }
+
+  private async Task AskAsync(HttpClient http, CancellationToken stopping)
+  {
+    try
+    {
+      using var answer = await http.GetAsync(Health.LivePath, stopping);
+    }
+    catch (Exception e) when (e is HttpRequestException or OperationCanceledException)
+    {
+      logger.LogInformation("The server could not reach its own address to stay awake: {Reason}", e.Message);
+    }
   }
 }

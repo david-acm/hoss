@@ -13,7 +13,7 @@ public sealed class OpenPages
   private readonly ConcurrentDictionary<string, bool> _onScreen = [];
 
   /// <summary>Whether anyone has a game in front of them now, however quiet it is there.</summary>
-  public bool AnyoneThere => throw new NotImplementedException();
+  public bool AnyoneThere => _onScreen.Values.Any(shown => shown);
 
   /// <summary>The page on <paramref name="connection"/> opened a game.</summary>
   public void Opened(string connection) => _onScreen.TryAdd(connection, true);
