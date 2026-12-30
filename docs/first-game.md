@@ -14,6 +14,10 @@ and one with every card face up.
 
 The how-to-play page has the long timeline, behind WATCH.
 
+Both timelines name the hand's phases over the board (DEAL, BID, TRUMP, PLAY, POINTS) and light the one the marbles are in. While the
+words wait, a tap on a winning card says why it won ("9♥ won: trump beats ♠"); a second tap, or NEXT, brings the words back.
+In a real game Guided mode says the same about the trick just taken, with the `TrickHint` flag on ([feature-flags.md](feature-flags.md)).
+
 ## Rules it keeps
 
 - **One tap per step.** The one control glows gold: its border pulses three times, then stays lit, with an arrow over it.
@@ -25,6 +29,10 @@ The how-to-play page has the long timeline, behind WATCH.
   glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way
   (two, one on each end, when it means the whole hand).
   On a step with something to tap the finger goes to that, and another card that the words name gets an arrow.
+- **A label is never covered.** The ring opens where a card's or a seat's label stands (WON, HIGH BID, a bar's R or L, a seat's
+  bid), and what is pointed at keeps its own label in the light.
+- **The words say why, and what follows.** A line that comes of the one before it says so ("because", "so", "but", "then"), so the
+  hand reads as one story and not as a list.
 - **The words wear the colour of what they mean**: red suits red, our team and theirs in their colours, a card by its name and
   sign on a small card ("Ace of ♦"), a suit's sign beside its name. A black suit's name keeps the panel's light ink, where black can't be read.
 - **The words are short**, three rows on a small phone at most.
@@ -43,6 +51,7 @@ The how-to-play page has the long timeline, behind WATCH.
 | The arrows, the finger and the rings | `wwwroot/hoss-first-game.js` (`point`), `Components/FirstGame/PointingHand.razor` |
 | The marks in the words (`{9C=}`, `{u:Ada}`, `[TRICK]`) | `Text/LessonText.cs`, `Components/FirstGame/LessonWords.razor` |
 | The timeline | `TimelineScript.cs`, `Components/FirstGame/GameTimeline.razor` |
+| Why a card won | `Table/WhyItWon.cs`, for the timeline and Guided mode's hint |
 | The words | `Text/Words.English.FirstGame.cs`, `Text/Words.Spanish.FirstGame.cs` |
 | The page | `Pages/Learn.razor` |
 

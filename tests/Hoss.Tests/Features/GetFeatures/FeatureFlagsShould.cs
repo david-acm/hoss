@@ -19,6 +19,7 @@ public class FeatureFlagsShould
       ["LearnMode"] = false,
       ["TapAndSee"] = false,
       ["BidHint"] = false,
+      ["TrickHint"] = false,
       ["QuickReactions"] = false,
       ["Series"] = false,
       ["Records"] = false,

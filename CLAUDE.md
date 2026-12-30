@@ -538,7 +538,8 @@ instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers 
 shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug.
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`, from the
 server's `Advice`); with the `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump"
-(`Table/BidHint`, the advice's estimate: your side's tricks with its best trump, worded as an estimate). The coach's
+(`Table/BidHint`, the advice's estimate: your side's tricks with its best trump, worded as an estimate), and with the `TrickHint`
+flag on the line above the hand says why the trick just taken was won (`Table/WhyItWon`; who won is the server's word). The coach's
 suggested bid, trump and card are the advice too, worded from its reason code in the view's language (`Text/CoachWords`, English and Spanish); the app works
 none of them out (`ServerResultsShould` guards it). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
 quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer

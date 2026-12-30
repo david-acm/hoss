@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Ui.FirstGame;
+using Hoss.Ui.Table;
 using Hoss.Ui.Text;
 
 namespace Hoss.Tests.FirstGame;
@@ -53,14 +54,16 @@ public sealed class FirstGameScriptShould
   public void Say_little_at_a_time(string language)
   {
     var words = In(language).FirstGame;
-    foreach (var line in Steps.Where(s => s.Line is not null).Select(s => Plain(s.Line!(words))))
+    foreach (var line in Steps.Where(s => s.Line is not null).Select(s => Plain(s.Line!(words), In(language).Table)))
     {
       line.Should().NotContain("\n");
       line.Length.Should().BeLessThanOrEqualTo(76, "three rows on a small phone: {0}", line);
     }
   }
 
-  private static string Plain(string line) => string.Concat(LessonText.Parts(line).Select(p => p.Text));
+  /// <summary>The line as it reads, each card by its name: "Tap your Ace of ♦."</summary>
+  private static string Plain(string line, TableWords words) =>
+    string.Concat(LessonText.Parts(line).Select(p => p.Card is { } card ? CardText.NameWithSign(card, words).TrimEnd('\ufe0e') : p.Text));
 
   /// <summary>Nothing to read goes by itself: words come with a tap, a card's or NEXT's.</summary>
   [Fact]

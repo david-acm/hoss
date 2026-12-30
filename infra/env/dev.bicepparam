@@ -34,9 +34,11 @@ param appConfigLabel = 'dev'
 // A `RateLimits` flag with the `dev` label in the store would win over this.
 //
 // TapAndSee: on here before its release, so the new first game can be tried (docs/first-game.md). Same rule: the store wins.
+// TrickHint: on here for the same reason: Guided mode's "why that card won".
 param appSettings = {
   FeatureManagement__RateLimits: 'false'
   FeatureManagement__TapAndSee: 'true'
+  FeatureManagement__TrickHint: 'true'
 }
 
 // Uptime and error alerts: prod only (dev holds whatever branch was deployed last, and its free database must be left

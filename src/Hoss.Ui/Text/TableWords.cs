@@ -252,6 +252,14 @@ public sealed record TableWords
   /// <summary>Who took the last trick (name, you, card): "Ben won with A♣".</summary>
   public required Func<string, bool, string, string> TookWith { get; init; }
 
+  // Why a card won its trick (Table/WhyItWon): (the card, the suit or the other card), "9♥", "♠".
+  public required Func<string, string, string> WonAsHighest { get; init; }
+  public required Func<string, string, string> WonAlone { get; init; }
+  public required Func<string, string, string> WonAsTrump { get; init; }
+  public required Func<string, string> WonAsHighestTrump { get; init; }
+  public required Func<string, string> WonAsRightBar { get; init; }
+  public required Func<string, string, string> WonAsLeftBar { get; init; }
+
   public required string NoneYet { get; init; }
 
   /// <summary>The PLAY button, with the selected card after it when there is one: "PLAY K♠".</summary>

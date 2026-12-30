@@ -176,7 +176,7 @@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove && !BiddingHeld" Arrived="_staging.MoveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
                 Text="@(Session.ErrorIn(W) ?? _swap.StatusOf(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status.Line))"
-                Detail="@(BiddingHeld ? null : view.Status.Detail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
+                Detail="@(BiddingHeld ? null : view.Status.Detail ?? (view.Stage == GameStage.Playing ? TrickHintOf(view) : null))" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
                 Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_fanPeek.State"
                 Arranged="@(view.Hand.Count > 0 && !DealHeld && !HandOrder.IsAutomatic(view.Hand, view.Trump, OrderOf(view)))" OnResetOrder="ResetOrder" />
     <IdleReminder @ref="_reminder" Move="@MoveOf(view)" OnNudge="NudgeAsync" />
@@ -265,10 +265,10 @@
       {
         <div class="coach-row" data-testid="coach-row"><CoachBubble Line="coach" OnOk="CoachOk" OnSkip="CoachSkip" /></div>
       }
-      <div class="info"><TableInfo View="view" Motion="_staging.Motion" AfterTrick="_handEnd.CountsAfterTrick" /></div>
+      <div class="info"><TableInfo View="view" Why="@TrickHintOf(view)" Motion="_staging.Motion" AfterTrick="_handEnd.CountsAfterTrick" /></div>
     </aside>
 
-    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
+    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" Why="@TrickHintOf(view)" />
     <LeaveConfirm Open="_confirmLeave && CanLeave" Busy="_busy" OnStay="StayAtTheTable" OnLeave="LeaveAsync" />
 
     @if (_handEnd is { SummaryShows: true, Summary: { } summary })
@@ -1097,6 +1097,10 @@
   /// </summary>
   private string? BidHintOf(TableView view) =>
     view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Advice, W) : null;
+
+  /// <summary>Guided mode's reason for the trick just taken ("9♥ won: trump beats ♠"), only with the TrickHint flag on; otherwise null.</summary>
+  private string? TrickHintOf(TableView view) =>
+    Settings.Guided && Flags.IsOn(HossFeatures.TrickHint) ? view.WhyLastTrickWon : null;
 
   private Task OnGameChangedAsync(GameResponse? pushed) => InvokeAsync(() =>
   {

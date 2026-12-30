@@ -99,7 +99,9 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       {
         // The recap: its marbles, then the ring.
         await GoOnToFrameAsync(page, 10);
+        await SettledAsync(page);
         await SaveAsync(page, $"71-first-game-hand{hand}-{taps:00}-marbles", what);
+        await AskWhyEachCardWonAsync(page, $"71-first-game-hand{hand}-{taps:00}-why", what);
         await GoOnToFrameAsync(page, 12);
         await page.Locator("[data-testid=timeline-done]").WaitForAsync(new() { Timeout = 60_000 });
         await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}-ring", what);
@@ -114,6 +116,34 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       await page.Locator(Tap).ClickAsync();
       await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
     }
+  }
+
+  /// <summary>With all six tricks on the board, a tap on each winning card says why it won; nothing scrolls, and NEXT stays where it was.</summary>
+  private static async Task AskWhyEachCardWonAsync(IPage page, string step, string viewport)
+  {
+    var words = page.Locator("[data-testid=timeline-words]");
+    var said = new HashSet<string> { await words.InnerTextAsync() };
+    var winners = await page.Locator("[data-testid^=timeline-why-]").AllAsync();
+    winners.Should().HaveCount(6, "every trick's winner is on the board at {0}", viewport);
+    foreach (var winner in winners)
+    {
+      var box = (await winner.BoundingBoxAsync())!;
+      box.Height.Should().BeGreaterThanOrEqualTo(43.5f, "a finger's size at {0}", viewport);
+      await winner.ClickAsync(new() { Timeout = 10_000 });
+      await Assertions.Expect(winner).ToHaveAttributeAsync("aria-pressed", "true");
+      said.Add(await words.InnerTextAsync()).Should().BeTrue("each has its own reason at {0}", viewport);
+      (await page.EvaluateAsync<string>("""
+        () => {
+          const page = document.scrollingElement, box = s => document.querySelector(s).getBoundingClientRect();
+          const [words, next, board] = [box('[data-testid=timeline-words]'), box('[data-testid=timeline-next]'), box('[data-testid=game-timeline] .board')];
+          return page.scrollHeight > innerHeight + 1 || page.scrollWidth > innerWidth + 1 ? `the page scrolls: ${page.scrollWidth}x${page.scrollHeight}`
+            : next.bottom > innerHeight + .5 ? 'NEXT is off the screen'
+            : words.bottom > next.top + 1 ? 'the words run into NEXT'
+            : board.bottom > words.top + 1 ? 'the board runs into the words' : '';
+        }
+        """)).Should().BeEmpty("at {0}", viewport);
+    }
+    await SaveAsync(page, step, viewport);
   }
 
   /// <summary>NEXT until the timeline is at <paramref name="frame"/>: its words wait, its marbles don't.</summary>
@@ -207,11 +237,22 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       const layer = document.querySelector('[data-testid=learn-pointing]');
       if (layer?.dataset.on) {
         const [, rings, arrows, finger] = layer.children, own = box(layer), k = own.width / layer.offsetWidth;
+        const drawnAt = (clip, x, y) => !clip || document.createElement('canvas').getContext('2d').isPointInPath(new Path2D(/"(.*)"/.exec(clip)[1]), x, y, 'evenodd');
         for (const ring of rings.children) {
           const g = box(ring);
+          for (const label of document.querySelectorAll('.felt .tag, .felt .seat-tag')) {
+            const l = box(label), [x, y] = [(l.left + l.width / 2 - g.left) / k, (l.top + l.height / 2 - g.top) / k];
+            const over = l.left < g.right + 6 && l.right > g.left - 6 && l.top < g.bottom + 6 && l.bottom > g.top - 6;
+            if (over && l.width && drawnAt(ring.style.clipPath, x, y)) found.push(`the border lies over the label ${label.textContent.trim()}`);
+          }
           if (ring.hidden || g.top < -1 || g.left < -1 || g.bottom > innerHeight + 1 || g.right > innerWidth + 1) found.push(`a ring is off the screen, or round nothing: ${layer.dataset.looks}`);
         }
         const looking = layer.dataset.on === 'look', shown = [...arrows.children].filter(a => !a.hasAttribute('hidden'));
+        if (looking) for (const look of layer.dataset.looks.split('|'))
+          for (const tag of document.querySelectorAll(`${look} .tag, ${look} ~ .seat-tag`)) {
+            const l = box(tag);
+            if (drawnAt(layer.children[0].style.clipPath, (l.left + l.width / 2 - own.left) / k, (l.top + l.height / 2 - own.top) / k)) found.push(`the label ${tag.textContent.trim()} is in the dark`);
+          }
         if (looking && !shown.length) found.push(`no arrow goes to ${layer.dataset.looks}`);
         for (const arrow of shown) {
           const [x, y] = arrow.dataset.tip.split(' ').map(n => own.left + n * k);

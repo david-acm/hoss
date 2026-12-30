@@ -7,6 +7,8 @@
 @* The game as marbles on a timeline: a lane a player, a marble a move, left to right; under the lanes, what comes of each
    column; and at the end the line bends into a ring, a lap a hand (FirstGame/TimelineScript). Short: the recap after the first
    game's first hand, which ends on HAND 2. Whole (the how-to-play page): it starts on WATCH.
+   Over the board stand the hand's phases (deal, bid, trump, play, points), the one the marbles are in lit. While the words
+   wait, a tap on a winning marble says why that card won, in the words' place; NEXT goes on (Table/WhyItWon).
    The marbles play by themselves, the words wait for NEXT. With reduced motion NEXT goes from still picture to still picture. *@
 
 <div class="timeline @(Short ? "short" : "")" data-testid="game-timeline" data-frame="@_at" role="group" aria-label="@T.Title" @ref="_board">
@@ -20,10 +22,16 @@
   else
   {
     var frame = Frames[at];
-    <div class="board" aria-hidden="true">
+    <ol class="phases" data-testid="timeline-phases">
+      @foreach (var (name, i) in T.Phases.Select((n, i) => (n, i)))
+      {
+        <li class="@(frame.Phase is not { } now ? (frame.Ring is null ? "" : "done") : (int)now == i ? "now" : (int)now > i ? "done" : "")" aria-current="@((int?)frame.Phase == i ? "step" : null)">@name</li>
+      }
+    </ol>
+    <div class="board">
       @if (frame.Ring is { } ring)
       {
-        <div class="ring-side" @key="@("ring")">
+        <div class="ring-side" aria-hidden="true" @key="@("ring")">
           <svg class="ring" viewBox="0 0 240 240">
             <circle class="track" cx="120" cy="120" r="96" />
             @foreach (var (marble, i) in Results.Select((m, i) => (m, i)))
@@ -61,10 +69,14 @@
         <div class="lanes" @key="@("lanes")">
           @foreach (var lane in Lanes)
           {
-            <span class="name" style="@($"--row: {(int)lane}")">@(lane == TimelineLane.Result ? T.Result : lane == TimelineLane.You ? T.You : lane.ToString())</span>
+            <span class="name" aria-hidden="true" style="@($"--row: {(int)lane}")">@(lane == TimelineLane.Result ? T.Result : lane == TimelineLane.You ? T.You : lane.ToString())</span>
           }
           <div class="window">
-            <svg class="time" viewBox="0 0 640 356" style="@($"--pan: {Pan(frame)}")">
+            <svg class="time" viewBox="0 0 640 356" style="@($"--pan: {Pan(frame)}")" aria-hidden="true">
+              @foreach (var column in PhaseStarts)
+              {
+                <line class="phase" x1="@(X(column) - Step / 2)" x2="@(X(column) - Step / 2)" y1="8" y2="348" />
+              }
               @foreach (var lane in Lanes)
               {
                 <line class="@(lane == TimelineLane.Result ? "result" : "")" x1="0" x2="640" y1="@Y(lane)" y2="@Y(lane)" />
@@ -72,8 +84,8 @@
               @foreach (var (marble, i) in TimelineScript.Marbles.Take(frame.Marbles).Select((m, i) => (m, i)))
               {
                 <g transform="translate(@X(marble.Column) @Y(marble.Lane))" @key="i">
-                  <g class="marble @ClassOf(marble, frame)" style="@($"--i: {Math.Max(0, i - _shown)}")">
-                    <circle r="@(marble.Column == 9 ? 27 : 22)" />
+                  <g class="marble @ClassOf(marble, frame) @(_asked is not null && marble.Card == _asked ? "asked" : "")" style="@($"--i: {Math.Max(0, i - _shown)}")">
+                    <circle r="@(marble.Column == 9 ? 26 : 21)" />
                     <ellipse class="shine" cx="-7" cy="-11" rx="8" ry="5" />
                     @if (marble.Card is { } card)
                     {
@@ -101,18 +113,25 @@
               }
               @if (frame.Broken)
               {
-                <g transform="translate(@(X(9) + 62) @Y(TimelineLane.Result))"><g class="marble broken"><circle r="27" />@Label("−3", null, 0, 8)</g></g>
+                <g transform="translate(@(X(9) + 58) @Y(TimelineLane.Result))"><g class="marble broken"><circle r="26" />@Label("−3", null, 0, 8)</g></g>
               }
             </svg>
+            <div class="taps" style="@($"--pan: {Pan(frame)}")">
+              @foreach (var marble in WinnersIn(frame))
+              {
+                <button type="button" class="tap" style="@($"--x: {X(marble.Column)}; --y: {Y(marble.Lane)}")" data-testid="@($"timeline-why-{marble.Card}")" disabled="@(!_waiting)"
+                        aria-label="@T.WhyDid(CardText.Name(marble.Card!, W.Table))" aria-pressed="@(marble.Card == _asked ? "true" : "false")" @onclick="() => Ask(marble)" @key="marble.Card"></button>
+              }
+            </div>
           </div>
           @if (frame.Operator is { } by)
           {
-            <span class="operator">@(by == TimelineOperator.HighestPromise ? T.HighestPromise : T.BestCardWins)</span>
+            <span class="operator" aria-hidden="true">@(by == TimelineOperator.HighestPromise ? T.HighestPromise : T.BestCardWins)</span>
           }
         </div>
       }
     </div>
-    <div class="says" role="status" aria-live="polite" data-testid="timeline-words"><LessonWords Text="@_words" /></div>
+    <div class="says" role="status" aria-live="polite" data-testid="timeline-words"><LessonWords Text="@(_why ?? _words)" /></div>
     @if (Over)
     {
       <button type="button" class="main" data-testid="timeline-done" data-coach="focus" disabled="@(!_waiting)" @ref="_go" @onclick="DoneAsync">@(Short ? T.SecondHand : T.Again)</button>
@@ -147,6 +166,8 @@
   private bool _waiting;   // for NEXT: the marbles are out
   private bool _live;   // the how-to-play page is rendered ahead of its circuit: WATCH waits for it, so no tap is lost
   private string _words = "";
+  private Card? _asked;   // the winning card that was tapped, and why it won, in the words' place
+  private string? _why;
   private IJSObjectReference? _script;
 
   /// <summary>The page's words.</summary>
@@ -226,9 +247,28 @@
   {
     _shown = _at is { } before && at > before ? Frames[before].Marbles : 0;
     _at = at;
+    (_asked, _why) = (null, null);
     if (Frames[at].Line is { } line)
       _words = line(T);
   }
+
+  /// <summary>The cards that won the tricks on the board and are in its window: each can be asked why.</summary>
+  private static IEnumerable<TimelineMarble> WinnersIn(TimelineFrame frame) =>
+    TimelineScript.Marbles.Take(frame.Marbles).Where(m => m is { Card: not null, Best: true } && Settled(m, frame) && m.Column >= PanOf(frame) - .4);
+
+  /// <summary>Why the tapped card won, in the lesson's own marks; tapped again, the words come back.</summary>
+  private void Ask(TimelineMarble marble)
+  {
+    if (!_waiting)
+      return;
+    var card = marble.Card!;
+    (_asked, _why) = _asked == card ? (null, null)
+      : (card, WhyItWon.Say(TimelineScript.TrickAt(marble.Column), card, TimelineScript.Trump, W.Table, c => $"{{{c}}}", MarkedSuit) + ".");
+  }
+
+  /// <summary>"♦ {r:diamonds}": a suit as the lesson writes one, its sign before its name.</summary>
+  private string MarkedSuit(Suit suit) =>
+    $"{CardText.Symbol(suit)[0]} {{{(CardText.IsRed(suit) ? "r" : "p")}:{W.Table.SuitName(suit).ToLowerInvariant()}}}";
 
   private Task DoneAsync() => Short ? OnDone.InvokeAsync() : StartAsync();
 
@@ -259,19 +299,30 @@
     }
   }
 
-  private static int X(int column) => 34 + column * 62;
+  /// <summary>One column's width in the drawing: all six tricks fit in the window, so each winning card can be tapped.</summary>
+  private const int Step = 48;
+
+  /// <summary>The columns a new phase starts in: a dashed line stands before each.</summary>
+  private static readonly IReadOnlyList<int> PhaseStarts = [.. Enumerable.Range(1, 9).Where(c => TimelineMarble.PhaseAt(c) != TimelineMarble.PhaseAt(c - 1))];
+
+  private static int X(int column) => 34 + column * Step;
 
   private static int Y(TimelineLane lane) => lane == TimelineLane.Result ? 318 : 42 + (int)lane * 63;
 
   /// <summary>How far the time has moved on, so the newest column is in the window with a few before it.</summary>
-  private static string Pan(TimelineFrame frame) =>
-    (frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1 : 0) + TimelineScript.Marbles.Take(frame.Marbles).Max(m => m.Column) - 3.7))
-      .ToString(System.Globalization.CultureInfo.InvariantCulture);   // CSS: a point in every language
+  private static double PanOf(TimelineFrame frame) =>
+    frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1.2 : 0) + TimelineScript.Marbles.Take(frame.Marbles).Max(m => m.Column) - 4.8);
+
+  private static string Pan(TimelineFrame frame) => N(PanOf(frame));   // CSS: a point in every language
+
+  /// <summary>The result of the marble's column is out.</summary>
+  private static bool Settled(TimelineMarble marble, TimelineFrame frame) =>
+    TimelineScript.Marbles.Take(frame.Marbles).Any(m => m.Lane == TimelineLane.Result && m.Column == marble.Column);
 
   private static string ClassOf(TimelineMarble marble, TimelineFrame frame)
   {
     // The best of a column is lit, and the other cards of its trick fade, once its result is out.
-    var settled = TimelineScript.Marbles.Take(frame.Marbles).Any(m => m.Lane == TimelineLane.Result && m.Column == marble.Column);
+    var settled = Settled(marble, frame);
     return string.Join(' ', new[]
     {
       marble.Lane == TimelineLane.Result ? (marble.Ours == true ? "us" : "them") : marble.Column == 0 ? "dealt" : null,

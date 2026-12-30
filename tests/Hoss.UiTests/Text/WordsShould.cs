@@ -102,7 +102,7 @@ public sealed class WordsShould
     "Support.Pizza",
     "Table.PairingVs",
     // Hoss is a name and trump is kept in English (docs/spanish-glossary.md); a Hoss bid's tag is the bid alone.
-    "Table.Bid(Hoss)", "Table.BidCard(Hoss)", "Table.Trump", "Table.IsTrump",
+    "Table.Bid(Hoss)", "Table.BidCard(Hoss)", "Table.Trump", "Table.IsTrump", "FirstGame.Timeline.Phases[2]",
     "Table.BidRowTag(Maximiliana Fernández, True)", "Table.BidRowTag(Al, True)",
     "Table.WonTheBid(Maximiliana Fernández, Maximiliana Fernández, True)", "Table.WonTheBid(Maximiliana Fernández, Al, True)",
     "Table.WonTheBid(Al, Maximiliana Fernández, True)", "Table.WonTheBid(Al, Al, True)",

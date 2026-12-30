@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh } from './fresh.mjs';
 
-const { allBut, around, arrow, bringIntoView, focusTarget, point, route, tipOn } = await fresh('hoss-first-game.js');
+const { allBut, around, arrow, bringIntoView, focusTarget, openAt, outOf, point, route, tipOn } = await fresh('hoss-first-game.js');
 
 const askForLessMotion = less => { globalThis.window = { matchMedia: () => ({ matches: less }) }; };
 
@@ -183,6 +183,32 @@ test('two things each get an arrow, and with less motion they are there at once'
   point(p.root, ['.a', '.b'], false);
 
   assert.deepEqual(p.arrows.children.map(a => tipOf(a)[0]), [45, 101]);
+  point(null, [], false);
+});
+
+test('only what stands out of a box is left of a label', () => {
+  const box = { x: 100, y: 200, w: 60, h: 84 };
+
+  assert.deepEqual(outOf({ x: 110, y: 186, w: 40, h: 16 }, box), { x: 110, y: 186, w: 40, h: 14 }, 'WON, over its top edge');
+  assert.deepEqual(outOf({ x: 80, y: 289, w: 100, h: 18 }, box), { x: 80, y: 289, w: 100, h: 18 }, 'a seat\'s bid, below it');
+  assert.equal(outOf({ x: 140, y: 203, w: 14, h: 14 }, box), null, 'a bar\'s letter, inside');
+});
+
+test('a ring opens where a label stands, and only there', () => {
+  assert.equal(openAt([], { x: 100, y: 200, w: 60, h: 84 }), '');
+  assert.equal(openAt([{ x: 110, y: 186, w: 40, h: 16 }], { x: 100, y: 200, w: 60, h: 84 }),
+    'path(evenodd, "M-60.0 -60.0h180.0v204.0h-180.0zM10.0 -14.0h40.0v16.0h-40.0z")');
+});
+
+test('the winning card keeps its label in the light, over the ring', () => {
+  const labels = (...on) => on.flatMap(o => ['.tag', '.bar', '.note', '.seat-tag'].map(l => o + l)).join(', ');
+  const won = at(110, 186, 40, 16), far = at(300, 186, 40, 16);
+  const p = page({ ...WORDS, '.a': [at(100, 200, 60, 84)], [labels('')]: [won, far], [labels('.a ', '.a ~ ')]: [won] }, { still: true });
+
+  point(p.root, ['.a'], false);
+
+  assert.equal(p.rings.children[0].style.clipPath, 'path(evenodd, "M-60.0 -60.0h184.0v208.0h-184.0zM11.0 -13.0h42.0v18.0h-42.0z")');
+  assert.match(p.dim.style.clipPath, /M116 186h28/, 'the darkening is open over the label too');
   point(null, [], false);
 });
 

@@ -104,6 +104,27 @@ function arrowPieces() {
 /** Eased from 0 to 1 between two times. */
 const between = (now, from, to) => { const t = clamp((now - from) / (to - from), 0, 1); return t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2; };
 
+// ---- The labels ----
+
+/** What a card or a seat wears: WON, HIGH BID, a bar's R or L, PARTNER HAS IT, a seat's bid. */
+const LABELS = ['.tag', '.bar', '.note', '.seat-tag'];
+
+const meet = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** The part of a label that stands out of its box, above or below it: the darkening leaves that clear, the box's own hole the rest. */
+export function outOf(label, box) {
+  const top = box.y, foot = box.y + box.h, end = label.y + label.h;
+  if (label.y < top) return { ...label, h: Math.min(end, top) - label.y };
+  return end > foot ? { ...label, y: Math.max(label.y, foot), h: end - Math.max(label.y, foot) } : null;
+}
+
+/** A ring's shape round `box`, open where `labels` stand, its glow with it: a clip in the ring's own pixels. */
+export function openAt(labels, box) {
+  if (!labels.length) return '';
+  const far = 60, rect = (x, y, w, h) => `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}z`;
+  return `path(evenodd, "${rect(-far, -far, box.w + 2 * far, box.h + 2 * far)}${labels.map(l => rect(l.x - box.x, l.y - box.y, l.w, l.h)).join('')}")`;
+}
+
 let letGo = () => {};
 
 /**
@@ -143,13 +164,20 @@ export function point(root, looks, tap) {
     const [width, height] = [own.width * k, own.height * k];
     const boxes = looks.map(selector => find(root, selector));
     const panel = find(root, '[data-words]'), next = find(root, '[data-words] > button');
+    // A label lies over the ring's border, never under it: the ring opens there, and what is pointed at keeps its own in the light.
+    const labelsOf = (...on) => each(root, on.flatMap(o => LABELS.map(l => o + l)).join(', ')).filter(b => b.width).map(b => here(around([b])));
+    const labels = labelsOf('');
+    const worn = [];
     boxes.forEach((box, i) => {
       const ring = rings.children[i];
       ring.hidden = !box;
-      if (box) Object.assign(ring.style, { left: `${box.x - 2}px`, top: `${box.y - 2}px`, width: `${box.w + 4}px`, height: `${box.h + 4}px` });
+      if (!box) return;
+      const round = wider(box, 2), near = labels.filter(l => meet(l, wider(round, 6)));
+      Object.assign(ring.style, { left: `${round.x}px`, top: `${round.y}px`, width: `${round.w}px`, height: `${round.h}px`, clipPath: openAt(near.map(l => wider(l, 1)), round) });
+      worn.push(...labelsOf(`${looks[i]} `, `${looks[i]} ~ `).map(l => outOf(l, round)).filter(Boolean));
     });
     if (!tap) {
-      dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), panel && wider(panel, 3)].filter(Boolean), width, height);
+      dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), ...worn, panel && wider(panel, 3)].filter(Boolean), width, height);
       // NEXT stands across the words' edge: in the same path the two holes would cancel out where they meet, and darken it.
       dim.children[0].style.clipPath = allBut(next ? [wider(next, 6)] : [], width, height);
     }

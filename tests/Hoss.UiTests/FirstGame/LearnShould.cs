@@ -192,11 +192,11 @@ public sealed class LearnShould : UiTest
     Api.Usage.Select(u => u.Event).Should().Contain("LearnStarted").And.Contain("LearnFinished");
   }
 
-  /// <summary>Of the cards, bids and suits on screen, only the step's own answers a tap; SKIP is the one other button.</summary>
+  /// <summary>Of the cards, bids and suits on screen, only the step's own answers a tap; SKIP is the one other button, and in the recap a winning card may be asked why.</summary>
   private static void OnlyTheTapIsOn(IRenderedComponent<Learn> cut, FirstGameStep step)
   {
     var on = cut.FindAll("button:not([disabled])").Where(b => b.GetAttribute("aria-disabled") != "true").Select(b => b.GetAttribute("data-testid"))
-      .Except(["learn-skip", "timeline-skip"]).ToList();
+      .Except(["learn-skip", "timeline-skip"]).Where(id => id?.StartsWith("timeline-why-", StringComparison.Ordinal) != true).ToList();
     on.Should().HaveCount(1, "one thing to tap at {0}: {1}", step.Tap, string.Join(", ", on));
   }
 
@@ -262,7 +262,7 @@ public sealed class LearnShould : UiTest
     words.QuerySelector(".disc")!.GetAttribute("aria-hidden").Should().Be("true", "its name follows");
 
     PlayUntil(cut, () => cut.FindAll("[data-testid=learn-words] .red-suit-words").Count > 0);
-    cut.Find("[data-testid=learn-words] .red-suit-words").TextContent.Should().Be("Hearts");
+    cut.Find("[data-testid=learn-words] .red-suit-words").TextContent.Should().Be("hearts");
   }
 
   [Fact]

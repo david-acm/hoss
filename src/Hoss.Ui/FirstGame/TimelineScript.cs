@@ -13,6 +13,16 @@ public enum TimelineLane
   Result,
 }
 
+/// <summary>A hand's phases, as the timeline names them over its board.</summary>
+public enum TimelinePhase
+{
+  Deal,
+  Bid,
+  Trump,
+  Play,
+  Points,
+}
+
 /// <summary>What the four marbles above the result go through: the operator between the lanes and the result line.</summary>
 public enum TimelineOperator
 {
@@ -40,6 +50,17 @@ public sealed record TimelineMarble(TimelineLane Lane, int Column)
 
   /// <summary>On the result line: whose it is.</summary>
   public bool? Ours { get; init; }
+
+  public TimelinePhase Phase => PhaseAt(Column);
+
+  public static TimelinePhase PhaseAt(int column) => column switch
+  {
+    0 => TimelinePhase.Deal,
+    1 => TimelinePhase.Bid,
+    2 => TimelinePhase.Trump,
+    <= 8 => TimelinePhase.Play,
+    _ => TimelinePhase.Points,
+  };
 }
 
 /// <summary>The game as a ring: a lap is a hand.</summary>
@@ -62,6 +83,9 @@ public sealed record TimelineFrame(Func<TimelineWords, string>? Line, int Marble
   public bool Broken { get; init; }
 
   public TimelineRing? Ring { get; init; }
+
+  /// <summary>The phase the newest marble is in; null before the first one and once the hand has become a lap.</summary>
+  public TimelinePhase? Phase => Ring is null && Marbles > 0 ? TimelineScript.Marbles[Marbles - 1].Phase : null;
 }
 
 /// <summary>
@@ -76,6 +100,12 @@ public static class TimelineScript
   public static IReadOnlyList<TimelineFrame> Short { get; } = Frames(whole: false);
 
   public static IReadOnlyList<TimelineFrame> Whole { get; } = Frames(whole: true);
+
+  /// <summary>The cards of the trick in <paramref name="column"/>, in the order they were played.</summary>
+  public static IReadOnlyList<Card> TrickAt(int column) => [.. Marbles.Where(m => m.Column == column).Select(m => m.Card).OfType<Card>()];
+
+  /// <summary>Trump in the hand the marbles tell.</summary>
+  public static Suit Trump { get; } = FirstGameHand.All[0].Trump;
 
   private static TimelineLane LaneOf(int seat) => seat switch
   {
@@ -119,7 +149,7 @@ public static class TimelineScript
     ];
     Func<TimelineWords, string>?[] lines = whole
       ? [w => w.FourCards, null, w => w.SameSuit, w => w.BossBeatsAll, w => w.SixTimes, null]
-      : [w => w.SixTricks, null, null, null, null, null];
+      : [w => w.FourCards, w => w.SixTimes, null, null, null, null];
     frames.AddRange(lines.Select((line, i) => new TimelineFrame(line, Out(3 + i), glance) { Operator = TimelineOperator.BestCard }));
     frames.Add(new(w => w.FourPoints, Out(9), glance));
     if (!whole)

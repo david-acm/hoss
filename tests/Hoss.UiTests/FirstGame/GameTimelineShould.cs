@@ -1,3 +1,4 @@
+using Hoss.Domain;
 using Hoss.Ui.Components;
 using Hoss.Ui.FirstGame;
 using Hoss.Ui.Text;
@@ -106,19 +107,124 @@ public sealed class GameTimelineShould : UiTest
     cut.WaitForState(() => Clock.Waiting);
     cut.FindAll(Next).Should().BeEmpty("a second tap on the last NEXT skips no words");
     var said = new HashSet<string>();
-    while (!said.Contains("Four cards make a TRICK Six tricks. The best card wins each one."))
+    // The first frame that others follow without words of their own: the tricks two to six.
+    var from = TimelineScript.Short.TakeWhile((_, i) => TimelineScript.Short[i + 1].Line is not null).Count();
+    while (FrameOf(cut) < from)
     {
       cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(10)));
       cut.WaitForElement(Next).Click();
       said.Add(TextOf(cut.Find("[data-testid=timeline-words]"))).Should().BeTrue("each NEXT brings new words");
     }
 
-    var from = FrameOf(cut);
-    for (var i = 0; i < 5; i++)
+    for (var i = 0; i < 4; i++)
       cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(10)));
 
-    FrameOf(cut).Should().Be(from + 5, "six tricks under the same words");
+    FrameOf(cut).Should().Be(from + 4, "the tricks after the first under the same words");
     said.Add(TextOf(cut.Find("[data-testid=timeline-words]"))).Should().BeFalse();
+  }
+
+  /// <summary>The recap, standing still, once all six tricks are on the board and it waits for NEXT.</summary>
+  private IRenderedComponent<GameTimeline> AtTheSixTricks(Words? words = null)
+  {
+    var cut = Shown(shorter: true, still: true, words);
+    cut.WaitForElement(Next);
+    while (cut.FindAll("[data-testid^=timeline-why-]").Count < 6)
+      cut.Find(Next).Click();
+    return cut;
+  }
+
+  private static IEnumerable<TimelineMarble> Winners => TimelineScript.Marbles.Where(m => m is { Card: not null, Best: true });
+
+  private static AngleSharp.Dom.IElement Why(IRenderedComponent<GameTimeline> cut, TimelineMarble marble) =>
+    cut.Find($"[data-testid=timeline-why-{marble.Card}]");
+
+  [Fact]
+  public void NameTheHandsPhasesAndLightTheOneTheMarblesAreIn()
+  {
+    var cut = Shown(shorter: true, still: true);
+    cut.WaitForElement(Next);
+    var lit = new List<string>();
+
+    while (cut.FindAll(".ring").Count == 0)
+    {
+      cut.FindAll("[data-testid=timeline-phases] li").Select(TextOf).Should().Equal("DEAL", "BID", "TRUMP", "PLAY", "POINTS");
+      var now = cut.FindAll("[data-testid=timeline-phases] [aria-current=step]").Select(TextOf).ToList();
+      now.Should().HaveCountLessThanOrEqualTo(1);
+      if (now.Count == 1 && lit.LastOrDefault() != now[0])
+        lit.Add(now[0]);
+      cut.Find("[data-testid=timeline-next]").Click();
+    }
+
+    lit.Should().Equal("DEAL", "BID", "TRUMP", "PLAY", "POINTS");
+    cut.FindAll("[data-testid=timeline-phases] .done").Should().HaveCount(5, "the hand is over: it is a lap now");
+  }
+
+  [Theory]
+  [InlineData("en")]
+  [InlineData("es")]
+  public void SayWhyAWinningCardWonOnATap(string language)
+  {
+    var words = language == "es" ? Words.Spanish : Words.English;
+    var cut = AtTheSixTricks(words);
+    var said = new List<string>();
+
+    foreach (var marble in Winners)
+    {
+      Why(cut, marble).Click();
+      said.Add(TextOf(cut.Find("[data-testid=timeline-words]")));
+      Why(cut, marble).GetAttribute("aria-pressed").Should().Be("true");
+      cut.FindAll(".marble.asked").Should().HaveCount(1);
+    }
+
+    said.Should().OnlyContain(s => s.Contains(language == "es" ? "ganó" : "won")).And.OnlyHaveUniqueItems();
+  }
+
+  [Fact]
+  public void SayThatTrumpBeatTheSuitLed()
+  {
+    var cut = AtTheSixTricks();
+    var trumped = Winners.First(m => Trumps.IsTrump(m.Card!, TimelineScript.Trump) && !Trumps.IsTrump(TimelineScript.TrickAt(m.Column)[0], TimelineScript.Trump));
+
+    Why(cut, trumped).Click();
+
+    TextOf(cut.Find("[data-testid=timeline-words]")).Should().Contain("won: trump beats");
+  }
+
+  [Fact]
+  public void BringItsWordsBackOnASecondTapOrWithNext()
+  {
+    var cut = AtTheSixTricks();
+    string Said() => TextOf(cut.Find("[data-testid=timeline-words]"));
+    var before = Said();
+    var first = Winners.First();
+
+    Why(cut, first).Click();
+    Said().Should().NotBe(before);
+    Why(cut, first).Click();
+    Said().Should().Be(before);
+
+    Why(cut, first).Click();
+    var why = Said();
+    cut.Find(Next).Click();
+    Said().Should().NotBe(why).And.NotBe(before);
+    cut.FindAll(".marble.asked").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void TakeNoTapWhileTheMarblesAreMoving()
+  {
+    var cut = Shown(shorter: true);
+
+    for (var i = 0; i < 80 && cut.FindAll("[data-testid^=timeline-why-]").Count == 0; i++)
+    {
+      cut.WaitForState(() => Clock.Waiting || cut.FindAll(Next).Count > 0, TimeSpan.FromSeconds(10));
+      if (cut.FindAll(Next).Count > 0)
+        cut.Find(Next).Click();
+      else
+        cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(10)));
+    }
+
+    cut.FindAll("[data-testid^=timeline-why-]").Should().OnlyContain(b => b.HasAttribute("disabled"));
   }
 
   private static int FrameOf(IRenderedComponent<GameTimeline> cut) =>

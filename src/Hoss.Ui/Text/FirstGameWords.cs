@@ -132,7 +132,6 @@ public sealed record TimelineWords
   public required string Promises { get; init; }
   public required string AdaIsHighest { get; init; }
   public required string PicksTheBoss { get; init; }
-  public required string SixTricks { get; init; }
   public required string FourCards { get; init; }
   public required string SameSuit { get; init; }
   public required string BossBeatsAll { get; init; }
@@ -144,6 +143,11 @@ public sealed record TimelineWords
   public required string QuickGame { get; init; }
   public required string FullGame { get; init; }
   public required string ThirtyOne { get; init; }
+
+  /// <summary>The hand's phases over the board: the deal, the bids, trump, the cards, the points.</summary>
+  public required IReadOnlyList<string> Phases { get; init; }
+  /// <summary>(a card's name): what a screen reader hears on a winning marble, which says why it won.</summary>
+  public required Func<string, string> WhyDid { get; init; }
 
   public required string HighestPromise { get; init; }
   public required string BestCardWins { get; init; }

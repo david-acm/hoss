@@ -16,6 +16,7 @@ reached, means the default.
 | `Christmas` | on (shipped) | No seasonal layer, even from Dec 1 to Jan 6 (taking it down mid-season removes it from open pages). |
 | `LearnMode` | off | No LEARN TO PLAY link on the landing page and no coach bubbles, even on a lesson's URL (`?learn=true`). |
 | `BidHint` | off | Guided mode shows no "≈ 3 tricks if ♠ is trump" chip by YOUR BID. |
+| `TrickHint` | off | Guided mode doesn't say why a trick was won. On, with Guided on: once a trick is taken the line above the hand says why ("9♥ won: trump beats ♠"), until the next trick has two cards or your card must follow a suit, and it stays under the last trick's cards in the sheet and the side panel. Dev pins it on (`FeatureManagement__TrickHint: 'true'` in `infra/env/dev.bicepparam`); a `TrickHint` flag labelled `dev` in the store wins. |
 | `QuickReactions` | off | Your own badge is the plain badge (no fan), and nothing a seat says shows. The hub's `React` exists either way; the page never calls it. |
 | `Series` | off | No series line on a rematch's lobby or game-won screen; PLAY AGAIN keeps its name. (The game reply carries `Series` either way.) |
 | `Records` | off | No Records link on the landing page, no NEW BEST line or feat toast on the game-won screen, and nothing is recorded (`hoss-records` is neither read nor written). On: a record card kept on the device only (`Records/RecordBook`, `RecordMemory`, `Components/RecordsSheet`). |
