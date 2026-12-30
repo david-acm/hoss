@@ -86,6 +86,7 @@ public static class CritterStack
     services.AddSingleton<TurnMetrics>();                    // per-turn think-time histogram (docs/telemetry.md)
     services.AddSingleton<BotMetrics>();                     // bot lateness and queue wait (docs/telemetry.md)
     services.AddSingleton<HubMetrics>();                     // the game hub's live connections (docs/telemetry.md)
+    services.AddSingleton<Realtime.OpenPages>();             // the games someone has in front of them: they keep the server awake (docs/deploy.md)
 
     // Data requests (docs/data-requests.md): run by the redact-player and remove-feedback commands, never over HTTP.
     services.AddSingleton<DataRequests.PlayerRedaction>();
