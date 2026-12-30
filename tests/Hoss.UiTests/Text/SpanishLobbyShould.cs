@@ -101,6 +101,16 @@ public sealed class SpanishLobbyShould : UiTest
   }
 
   [Fact]
+  public void SuggestACallBeforeTheInvite()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+
+    var cut = Open(1);
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=call-first]")).Should().Be("¿Quieres charlar? Llama primero y luego invita."));
+  }
+
+  [Fact]
   public void OfferToCopyTheLinkInSpanish()
   {
     JSInterop.SetupModule("./_content/Hoss.Ui/Components/InviteLinks/InviteLinks.razor.js").Setup<bool>("canShare").SetResult(true);

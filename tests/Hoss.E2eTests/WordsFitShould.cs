@@ -59,6 +59,19 @@ public sealed class WordsFitShould(HossAppFixture app)
     }
     """;
 
+  // The line under the buttons that suggests a call first: inside the code's panel, on two lines at most.
+  private const string CallFirstProblems = """
+    () => {
+      const out = [], e = document.querySelector('[data-testid=call-first]'), panel = e.closest('.code-panel').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      const lines = [...range.getClientRects()].filter(r => r.width > 1), name = e.textContent.trim();
+      if (new Set(lines.map(r => Math.round(r.top))).size > 2) out.push(`"${name}" takes more than two lines`);
+      if (lines.some(r => r.left < panel.left || r.right > panel.right || r.bottom > panel.bottom)) out.push(`"${name}" leaves the code's panel`);
+      return out;
+    }
+    """;
+
   // The quiet words under the summary's button (the cool-down's note, SEE THE HANDS) stand on a solid background of
   // their own, and the felt's score, which the summary says itself, doesn't show around them.
   private const string SummaryProblems = """
@@ -104,7 +117,8 @@ public sealed class WordsFitShould(HossAppFixture app)
       var es = language == "es";
       await Assertions.Expect(page.Locator("[data-testid=invite]")).ToHaveTextAsync(es ? "INVITAR" : "INVITE");
       await Assertions.Expect(page.Locator("[data-testid=copy-link]")).ToHaveTextAsync(es ? "COPIAR ENLACE" : "COPY LINK");
-      return await page.EvaluateAsync<string[]>(InviteProblems, Air);
+      await Assertions.Expect(page.Locator("[data-testid=call-first]")).ToBeVisibleAsync();
+      return [.. await page.EvaluateAsync<string[]>(InviteProblems, Air), .. await page.EvaluateAsync<string[]>(CallFirstProblems)];
     });
   }
 

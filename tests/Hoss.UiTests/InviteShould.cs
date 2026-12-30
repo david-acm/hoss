@@ -34,6 +34,38 @@ public sealed class InviteShould : UiTest
   }
 
   [Fact]
+  public void SuggestACallToWhoeverInvitesWhileASeatIsFree()
+  {
+    var cut = Open();
+
+    TextOf(cut.Find("[data-testid=call-first]")).Should().Be("Want to talk? Start a call first, then invite.");
+  }
+
+  [Fact]
+  public void SuggestNoCallToSomeoneNotSeatedYet()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+    Navigation.NavigateTo($"/games/{Code}");
+
+    var cut = Render<Lobby>(p => p.Add(l => l.GameId, Code));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=join-EastWest]"));
+    cut.FindAll("[data-testid=call-first]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void SuggestNoCallOnceTheTableIsFull()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0), Player(2, "Bob", 1), Player(3, "Carol", 2), Player(4, "Dan", 3));
+    Navigation.NavigateTo($"/games/{Code}?playerId=1");
+
+    var cut = Render<Lobby>(p => p.Add(l => l.GameId, Code));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=ready]"));
+    cut.FindAll("[data-testid=call-first]").Should().BeEmpty();
+  }
+
+  [Fact]
   public void LeaveInviteOutWhereTheBrowserHasNoShareSheet()
   {
     JSInterop.SetupModule(Module).Setup<bool>("canShare").SetResult(false);
