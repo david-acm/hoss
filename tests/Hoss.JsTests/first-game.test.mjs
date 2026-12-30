@@ -153,10 +153,10 @@ test('what the words are about is ringed, an arrow grows to it, and follows a ca
   assert.deepEqual(p.rings.children.map(r => [r.hidden, r.style.left]), [[false, '98px'], [false, '198px'], [true, undefined]]);
   assert.match(p.dim.style.clipPath, /evenodd/);
   assert.equal(p.finger.hidden, true, 'the finger means tap');
-  assert.equal(p.arrows.children.length, 1);
   p.boxes['.a'] = [at(120, 200, 60, 84)];
   p.run();
   assert.deepEqual(tipOf(p.arrows.children[0]), [150, 293], 'at the foot of where the card ended');
+  assert.deepEqual(p.arrows.children.map(a => a.hidden), [false, true], 'one arrow');
   assert.ok(p.listeners.has('resize'), 'it still follows a turned screen');
 
   point(p.root, [], false);
@@ -183,6 +183,15 @@ test('two things each get an arrow, and with less motion they are there at once'
   point(p.root, ['.a', '.b'], false);
 
   assert.deepEqual(p.arrows.children.map(a => tipOf(a)[0]), [45, 101]);
+  point(null, [], false);
+});
+
+test('a whole hand of cards gets an arrow on each end', () => {
+  const p = page({ ...WORDS, '.hand': [at(40, 760, 54, 76), at(98, 760, 54, 76), at(296, 760, 54, 76)] }, { still: true });
+
+  point(p.root, ['.hand'], false);
+
+  assert.deepEqual(p.arrows.children.map(a => [a.hidden, tipOf(a)[0]]), [[false, 58], [false, 332]]);
   point(null, [], false);
 });
 

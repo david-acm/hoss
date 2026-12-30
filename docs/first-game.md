@@ -22,7 +22,8 @@ The how-to-play page has the long timeline, behind WATCH.
   words so a double tap skips none. A won trick, and the last bid, stay on the table until then. Only cards, bids and marbles
   move by themselves. The timeline keeps the same rule.
 - **An arrow means look, the finger means tap** (the owner's pick of Dec 29, 2026). Every line names one thing: that gets a white
-  glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way.
+  glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way
+  (two, one on each end, when it means the whole hand).
   On a step with something to tap the finger goes to that, and another card that the words name gets an arrow.
 - **The words wear the colour of what they mean**: red suits red, our team and theirs in their colours, a card by its name and
   sign on a small card ("Ace of ♦"), a suit's sign beside its name. A black suit's name keeps the panel's light ink, where black can't be read.

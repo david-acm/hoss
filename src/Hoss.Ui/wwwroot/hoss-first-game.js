@@ -108,7 +108,7 @@ let letGo = () => {};
 
 /**
  * Points at what a step is about: `looks` are selectors, each ringed. An arrow means look: it grows from the underlined words to
- * the first of them (to both, of two), and the rest of the screen darkens. The finger means tap: with `tap` it goes to the thing
+ * the first of them (to both, of two; to both ends of a whole hand of cards), and the rest of the screen darkens. The finger means tap: with `tap` it goes to the thing
  * to tap, which has a glow of its own, and only another card that the words name gets an arrow. Nothing to point at takes it all away.
  * The cards may still be landing, so it all follows them for a moment, and again when the screen turns.
  */
@@ -129,7 +129,7 @@ export function point(root, looks, tap) {
   const chip = selector => { const card = /card-(\w+)/.exec(selector)?.[1]; return card && `[data-card="${card}"]:not([data-from])`; };
   const pointed = tap
     ? looks.map((look, i) => ({ i, start: chip(look) })).filter(a => a.start && words?.querySelectorAll(a.start).length)
-    : looks.slice(0, looks.length === 2 ? 2 : 1).map((_, i) => ({ i, start: '[data-from]' }));
+    : [0, 1].map(nth => ({ i: looks.length === 2 ? nth : 0, start: '[data-from]', other: looks.length !== 2 && nth === 1 }));
   arrows.replaceChildren(...pointed.map(arrowPieces));
 
   const still = reducedMotion(), began = performance.now();
@@ -155,14 +155,17 @@ export function point(root, looks, tap) {
     }
 
     const scale = panel ? clamp(panel.w / 416, .85, 1.6) : 1, cards = each(root, '.felt .playing-card').map(b => here(around([b]))).filter(Boolean);
-    pointed.forEach(({ i, start }, nth) => {
+    pointed.forEach(({ i, start, other }, nth) => {
       const group = arrows.children[nth], box = boxes[i], word = panel && find(words, start);
+      // One arrow on a row of cards would mean the card it lands on; one on each end means them all.
+      const row = !tap && looks.length !== 2 && box && next && box.w > next.w && box.y > panel.y + panel.h - 20;
       const grown = still ? 1 : between(performance.now(), began + 240 + (tap ? 300 : 0), began + 740 + (tap ? 300 : 0));
-      group.toggleAttribute('hidden', !box || !word || !grown);
-      if (!box || !word || !grown) return;
+      const shown = box && word && grown && (row || !other);
+      group.toggleAttribute('hidden', !shown);
+      if (!shown) return;
       const middle = box.x + box.w / 2;
       const blocked = cards.some(c => c.y > box.y + box.h - 4 && c.y < panel.y && c.x < middle + 6 && c.x + c.w > middle - 6);
-      const from = word.x + word.w / 2 + (pointed.length > 1 && !tap ? (nth ? 14 : -14) : 0);
+      const from = row ? box.x + (other ? box.w : 0) : word.x + word.w / 2 + (looks.length === 2 && !tap ? (nth ? 14 : -14) : 0);
       const { line, head, tip } = arrow(route(box, { panel, from, next, blocked, scale }), grown, (tap ? 4.5 : 6) * Math.min(scale, 1.3));
       const [edge, top, shaft] = group.children;
       edge.setAttribute('d', line);
