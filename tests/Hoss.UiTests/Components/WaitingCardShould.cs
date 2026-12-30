@@ -100,6 +100,16 @@ public sealed class WaitingCardShould : UiTest
     Render<WaitingCard>().FindAll("[data-testid=waiting-support]").Should().BeEmpty();
   }
 
+  /// <summary>The iOS app opens the site's help in Safari with from=ios (ExternalLinks): no Ko-fi there (issue 305).</summary>
+  [Fact]
+  public void OfferNoOutsideLinkOnASitePageTheAppOpened()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    Navigation.NavigateTo("/support?from=ios");
+
+    Render<WaitingCard>().FindAll("[data-testid=waiting-support]").Should().BeEmpty();
+  }
+
   /// <summary>A tip doesn't shorten the wait the player is in, so no language may say that it does.</summary>
   [Theory]
   [InlineData("en", "This wait's on us.")]
