@@ -49,8 +49,9 @@ one. A seat that had no token in the finished game has none in the rematch.
 **Coming back keeps the token.** `ReturnToSeat` is itself a guarded move, so only the token holder can take the seat
 back; issuing a new token there would need another stored event and adds no protection.
 
-**UI.** `GameSession` puts the token on its `HttpClient` (one per circuit) in one place, `UseSeat`: from the join
-response, or from `SeatMemory` when a page loads. `SeatMemory` (localStorage `hoss-seat`) stores the token with the
+**UI.** `GameSession` puts the token on each of its own requests in one place, `SendAsSeatAsync`; the visit's other
+calls (usage events, feedback, settings) never carry it. It comes from the join response, or from `SeatMemory` when a
+page loads. `SeatMemory` (localStorage `hoss-seat`) stores the token with the
 seat, so RESUME, reloads, PLAY WITH BOTS, the lobby join and the rematch all keep it. A seat remembered before this
 change has no token and still opens a token-free seat.
 
