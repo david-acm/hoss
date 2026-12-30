@@ -780,8 +780,9 @@ faults** (#96): a `DbException` escaping an `/api` call is a 503 `DatabaseUnavai
 SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azure SQL database can resume (dev's free
 serverless one; prod's is **S0**, always on, where they only cover a failover: keep them). **Prod sizing**
 (`infra/env/prod.bicepparam`, [`docs/deploy.md`](docs/deploy.md#database-sku-and-replicas)): S0 database, 0..1
-replicas, scale to zero after an hour without traffic (`scaleToZeroAfterSeconds`, the app's scale `cooldownPeriod`;
-dev keeps 300 s). Never pair a serverless database with a long cooldown or a warm app: a running app keeps it online.
+replicas, scale to zero after 10 minutes without traffic (`scaleToZeroAfterSeconds`, the app's scale `cooldownPeriod`;
+dev keeps 300 s). Azure counts requests, not open connections, so `Hoss.Web/StayAwake` asks the app's own public address every
+2 minutes while someone has a lobby or a table on screen (`Realtime/OpenPages`; docs/deploy.md#a-quiet-table). Never pair a serverless database with a long cooldown or a warm app: a running app keeps it online.
 A database leaving the free offer does so in its own update first (`infra/scripts/leave-free-tier.sh`, run by the
 deploy; tested by `tests/scripts/leave-free-tier.test.sh`). **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
 `App.razor`) is Blazor's `#components-reconnect-modal`, themed with `--hoss-*`: RECONNECTING while the circuit
@@ -902,7 +903,7 @@ contact): prod only, `infra/modules/alerts.bicep` (`alertsEnabled` in `infra/env
 `BUDGET_ALERT_EMAIL`, which the action group emails): a standard availability test on `/health/ready` from 3 US locations
 every 5 min (alert at 2 failing), and log alerts on `/api` 5xx (> 5 in 10 min) and exceptions (> 10 in 10 min). **The
 test is off unless the repository variable `AVAILABILITY_TEST=true`** (owner's decision, #278: it keeps prod warm, being
-traffic inside the hour's cooldown, about the cost of `MIN_REPLICAS=1` plus the test runs; turn it on before App Store
+traffic inside the cooldown, about the cost of `MIN_REPLICAS=1` plus the test runs; turn it on before App Store
 submission); without it there is no site-down alert ([`docs/deploy.md`](docs/deploy.md#uptime-and-error-alerts)).
 
 **Feature flags** ([`docs/feature-flags.md`](docs/feature-flags.md)): one Azure App Configuration store (Free tier,

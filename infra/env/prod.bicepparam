@@ -10,9 +10,9 @@ param namePrefix = 'hoss'
 param containerImage = readEnvironmentVariable('CONTAINER_IMAGE', '')
 param sqlAdminClientId = readEnvironmentVariable('SQL_ADMIN_CLIENT_ID', '')
 
-// 0 = scale to zero once the app has had no traffic for scaleToZeroAfterSeconds (an hour), then a cold start
-// of about 20 s. 1 = always warm. An S0 database (Standard, 10 DTU, always on, about $15/month) never pauses, so
-// a visit after a quiet hour waits only for the app. S0 over Basic: the staging load test of 2026-12-22 (wiki
+// 0 = scale to zero once the app has had no traffic for scaleToZeroAfterSeconds, then a cold start of about 20 s.
+// 1 = always warm. An S0 database (Standard, 10 DTU, always on, about $15/month) never pauses, so a visit to a
+// sleeping app waits only for the app. S0 over Basic: the staging load test of 2026-12-22 (wiki
 // "Load test summary") saturated S0 at about 25 tables; Basic is good for about 10 (docs/table-limits.md).
 // The repository variables override both (docs/deploy.md); an unset variable arrives as an empty string, hence
 // the empty() fallbacks rather than readEnvironmentVariable's own.
@@ -20,7 +20,10 @@ var minReplicasOverride = readEnvironmentVariable('MIN_REPLICAS', '')
 var databaseSkuOverride = readEnvironmentVariable('DATABASE_SKU', '')
 param minReplicas = empty(minReplicasOverride) ? 0 : int(minReplicasOverride)
 param databaseSku = empty(databaseSkuOverride) ? 'S0' : databaseSkuOverride
-param scaleToZeroAfterSeconds = 3600
+// 10 minutes (the owner's choice, December 29, 2026; an hour before): about half the app's cost, and more visits meet the
+// cold start. A player at a table is not traffic by itself: Hoss.Web's StayAwake keeps the app up for them, and asks every
+// 2 minutes, so don't go below 5 minutes (docs/deploy.md#a-quiet-table). Prod's sleep setting is this line alone.
+param scaleToZeroAfterSeconds = 600
 
 // $30: a typical month on S0 is about $20-22 (docs/deploy.md#database-sku-and-replicas), so $20 would email every month.
 param monthlyBudgetAmount = 30

@@ -415,7 +415,7 @@ as in step 1.
 | `AZURE_LOCATION` | `eastus2` | Leave it unless you have a reason. Farkle's subscription was offer-restricted in `eastus` for some services, and a new subscription on the same account usually has the same restrictions. Changing it after the first deploy fails, because the resource group already exists in the old region. |
 | `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
 | `DATABASE_SKU` | unset: `S0`, from `infra/env/prod.bicepparam` | `Serverless` only to go back to serverless (see the rollback in `deploy.md`). Not `FreeServerless` for the existing database: the free offer only applies to a database when it is first created, and one that left it can't rejoin. |
-| `MIN_REPLICAS` | unset: `0`, from `infra/env/prod.bicepparam` | `1` keeps the app warm. With `0` it scales to zero after an hour without traffic. Never pair a warm app (or the hour's cooldown) with a serverless database: a running app keeps it online. |
+| `MIN_REPLICAS` | unset: `0`, from `infra/env/prod.bicepparam` | `1` keeps the app warm. With `0` it scales to zero after 10 minutes without traffic. Never pair a warm app (or a long cooldown) with a serverless database: a running app keeps it online. |
 
 ```bash
 gh variable set BUDGET_ALERT_EMAIL -R david-acm/hoss --body "you@example.com"
@@ -496,8 +496,8 @@ environment exists, and it changes if you delete and recreate the resource group
   az containerapp show -g rg-hoss-prod -n ca-hoss-web-prod --query properties.configuration.ingress.fqdn -o tsv
   ```
 
-With the defaults (`MIN_REPLICAS=0`, an S0 database that never pauses), the first request after an hour
-without traffic waits about 20 s while the container starts. (The very first deploy can take longer: the
+With the defaults (`MIN_REPLICAS=0`, an S0 database that never pauses), the first request after 10
+minutes without traffic waits about 20 s while the container starts. (The very first deploy can take longer: the
 schema is created at startup.)
 
 ---
@@ -688,12 +688,12 @@ parameter file's default (a new one could take the free offer, with `DATABASE_SK
 ## What it costs
 
 From [`deploy.md`](deploy.md#database-sku-and-replicas), with the defaults (`S0` database,
-`MIN_REPLICAS=0`, an hour's cooldown): **about $20-22 a month** in a typical month: ~$15 for the S0
+`MIN_REPLICAS=0`, a 10-minute cooldown): **about $20-22 a month** in a typical month: ~$15 for the S0
 database (always on), ~$5 for the Basic container registry, and the app inside Container Apps' monthly free
-grant (about 100 running hours of its 0.5 vCPU / 1 GiB). Every visit keeps the app up for at least an hour;
+grant (about 100 running hours of its 0.5 vCPU / 1 GiB). Every visit keeps the app up for at least 10 minutes;
 past the grant each running hour costs about $0.05, so an app busy in every waking hour adds about $20, and
 one that never goes idle about $34. Set `BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $24
-(80% of $30): that email means the app rarely gets an idle hour. Don't combine a serverless database with
+(80% of $30): that email means the app rarely gets 10 idle minutes. Don't combine a serverless database with
 `MIN_REPLICAS=1` or a long cooldown: on `Serverless` that is about $190 a month. Because Hoss has its own
 subscription, its costs show up separately from farkle's in Cost Management and on the invoice. The
 optional dev environment (step 7) adds about $5 a month (its own registry; free database, scale to zero

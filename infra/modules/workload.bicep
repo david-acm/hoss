@@ -396,7 +396,7 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
             // Where the pages, which run in the app, call its API and game hub: the app's own Container Apps address, always
             // there whatever the custom domain. Through the ingress, not localhost: the ingress counts requests before it
-            // scales the app to zero, and an open page may make no other for an hour.
+            // scales the app to zero, and an open page may make no other. StayAwake asks here for a quiet table too.
             { name: 'Api__Address', value: 'https://${webAppName}.${containerEnv.properties.defaultDomain}/' }
             // Switches on OpenTelemetry -> Application Insights (absent: no exporter).
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
