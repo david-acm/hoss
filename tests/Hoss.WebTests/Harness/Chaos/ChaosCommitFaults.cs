@@ -12,13 +12,16 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// with a database error (<see cref="ChaosDatabaseException"/>, SQL Server unreachable) or with the
 /// <see cref="ConcurrencyException"/> an optimistic-concurrency conflict raises. Only sessions appending to that game's
 /// stream are touched, whoever appends (an endpoint or a bot turn); other games and Wolverine's own storage carry on.
-/// Counts every commit attempt per game, faulted ones included.
+/// Or let the commit land and lose its answer (<see cref="LoseTheAnswer"/>): the connection drops once SQL Server has
+/// committed, so the caller sees a database error for a save that is there. Counts every commit attempt per game, faulted
+/// ones included.
 /// </summary>
 public sealed class ChaosCommitFaults : IDocumentSessionListener
 {
   private readonly ConcurrentDictionary<string, ConcurrentQueue<ChaosHold>> _holds = new();
   private readonly ConcurrentDictionary<string, ChaosHold> _barriers = new();
   private readonly ConcurrentDictionary<string, (ChaosCountdown Countdown, Func<Exception> Create)> _failures = new();
+  private readonly ConcurrentDictionary<string, ChaosCountdown> _lostAnswers = new();
   private readonly ConcurrentDictionary<string, int> _attempts = new();
 
   // Every hold handed out, reached or not: a reached hold has left its queue, and Clear must still let its commit go,
@@ -58,6 +61,16 @@ public sealed class ChaosCommitFaults : IDocumentSessionListener
   public void FailWithConcurrencyConflict(int gameId, int times = 1) =>
     _failures[GameId.StreamKeyFor(gameId)] = (new ChaosCountdown(times), () => new ConcurrencyException($"Injected: game {gameId} was appended to concurrently"));
 
+  /// <summary>
+  /// The next <paramref name="times"/> commits to the game's stream land and then fail with a database error. Thrown from
+  /// the store's own listeners, which Polecat calls before the session's, where Wolverine hands what the commit stored to
+  /// its queues in memory: as when <c>CommitAsync</c> itself throws, those messages are in the database and nowhere else.
+  /// </summary>
+  public void LoseTheAnswer(int gameId, int times = 1) => _lostAnswers[GameId.StreamKeyFor(gameId)] = new ChaosCountdown(times);
+
+  /// <summary>Commits to the game's stream that landed and were answered with an error by injection.</summary>
+  public int LostAnswersFor(int gameId) => _lostAnswers.TryGetValue(GameId.StreamKeyFor(gameId), out var lost) ? lost.Fired : 0;
+
   /// <summary>Commits to the game's stream that reached Polecat (faulted ones included).</summary>
   public int AttemptsFor(int gameId) => _attempts.GetValueOrDefault(GameId.StreamKeyFor(gameId));
 
@@ -73,6 +86,7 @@ public sealed class ChaosCommitFaults : IDocumentSessionListener
       hold.Release();
     _holds.Clear();
     _failures.Clear();
+    _lostAnswers.Clear();
     _attempts.Clear();
   }
 
@@ -90,5 +104,11 @@ public sealed class ChaosCommitFaults : IDocumentSessionListener
     }
   }
 
-  public Task AfterCommitAsync(IDocumentSession session, IChangeSet commit, CancellationToken token) => Task.CompletedTask;
+  public Task AfterCommitAsync(IDocumentSession session, IChangeSet commit, CancellationToken token)
+  {
+    foreach (var key in commit.GetEvents().Select(e => e.StreamKey).OfType<string>().Distinct())
+      if (_lostAnswers.TryGetValue(key, out var lost) && lost.TryFire())
+        throw new ChaosDatabaseException($"Injected: the commit to {key} landed, and its answer was lost");
+    return Task.CompletedTask;
+  }
 }

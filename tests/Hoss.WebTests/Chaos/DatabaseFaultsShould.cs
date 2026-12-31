@@ -80,6 +80,58 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
     await AssertSteadyStateAsync(gameId, [ann, bob], injectedServerErrors: 1);
   }
 
+  // --- 2b. A commit that landed but whose answer was lost (the connection drops as SQL Server commits) ---
+  // The events are stored, and so are the messages that tell the table and drive the next bot, but the server that wrote
+  // them was told the save failed and never queued them. Nobody plays again here: the server has to find them by itself.
+
+  /// <summary>How long a table may wait for the messages of a save that looked failed (docs/decisions/0003-bots.md).</summary>
+  private static readonly TimeSpan LostAnswer = TimeSpan.FromSeconds(60);
+
+  [Fact]
+  public async Task Move_the_next_bot_when_a_bots_move_was_saved_but_looked_failed()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    using (var driver = Notifications.Hold(gameId, ChaosChain.BotDriver))
+    {
+      await ann.ReadyAsync();
+      await driver.Reached;
+      Commits.LoseTheAnswer(gameId);   // the next commit is the bot's deal
+    }
+
+    await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, [], ann.Session.Game!.Version);
+    await Bots.WaitUntilIdleAsync(ChaosHold.Patience);
+    Commits.LostAnswersFor(gameId).Should().Be(1);
+    var dealt = await LedgerAsync(gameId);
+    dealt.Deals(hand: 1).Should().Be(1, "the deal was saved");
+
+    var clock = Stopwatch.StartNew();
+    await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, [], dealt.Version, LostAnswer);
+
+    output.WriteLine($"The next bot moved {clock.Elapsed.TotalSeconds:0.0}s after the deal that looked failed");
+    await AssertSteadyStateAsync(gameId, [ann]);
+    (await LedgerAsync(gameId)).Deals(hand: 1).Should().Be(1, "the retry of the turn dealt nothing");
+  }
+
+  [Fact]
+  public async Task Move_the_bot_when_a_persons_move_was_saved_but_looked_failed()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    Commits.LoseTheAnswer(gameId);
+
+    await ann.ReadyAsync();
+
+    ann.Http.Exchanges.Last(e => e.Request.EndsWith("/ready")).Status.Should().Be(HttpStatusCode.ServiceUnavailable);
+    Commits.LostAnswersFor(gameId).Should().Be(1);
+    var ready = await LedgerAsync(gameId);
+    ready.Events[^1].Data.Should().BeOfType<V1.PlayerReady>("her ready was saved, whatever she was told");
+
+    var clock = Stopwatch.StartNew();
+    await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, [], ready.Version, LostAnswer);
+
+    output.WriteLine($"The bot moved {clock.Elapsed.TotalSeconds:0.0}s after the ready that looked failed");
+    await AssertSteadyStateAsync(gameId, [ann], injectedServerErrors: 1);
+  }
+
   // --- 3. A transient failure on GET /api/games/{id} during a refresh ---
 
   [Theory]
