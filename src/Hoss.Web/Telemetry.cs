@@ -7,6 +7,7 @@ using OpenTelemetry.Instrumentation.Http;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Wolverine;
 
 namespace Hoss.Web;
 
@@ -34,6 +35,13 @@ public static class Telemetry
   public static readonly string[] ServerMeters =
     ["Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Server.Kestrel", "Microsoft.AspNetCore.Http.Connections"];
 
+  /// <summary>
+  /// Wolverine's counts of its stored messages. Hoss has it take none (CritterStack), and then it reports 0 for each,
+  /// which would read as "nothing waits": they are not sent.
+  /// </summary>
+  public static readonly string[] CountsNotTaken =
+    [MetricsConstants.InboxCount, MetricsConstants.OutboxCount, MetricsConstants.ScheduledCount];
+
   public static IServiceCollection AddHossTelemetry(this IServiceCollection services, IConfiguration configuration)
   {
     if (configuration[ConnectionStringKey] is not { Length: > 0 } connectionString)
@@ -44,6 +52,13 @@ public static class Telemetry
     services.ConfigureOpenTelemetryLoggerProvider(logging => logging.AddProcessor(new HossLogProcessor()));
     // The background database polling is left out, ahead of the exporter for the same reason.
     services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(new BackgroundSqlProcessor()));
+
+    // Wolverine's message counts, which Hoss doesn't take, are left out too (docs/telemetry.md#waiting-messages).
+    services.ConfigureOpenTelemetryMeterProvider(metrics =>
+    {
+      foreach (var count in CountsNotTaken)
+        metrics.AddView(count, MetricStreamConfiguration.Drop);
+    });
 
     services.AddOpenTelemetry()
       // Requests, HttpClient and SQL client dependencies, logs and standard metrics come with the distro.
