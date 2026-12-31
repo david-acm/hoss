@@ -93,7 +93,7 @@ public class BackgroundSqlShould(AppFixture fixture)
 
     (await Eventually(() => Calls().Count() >= 30)).Should().BeTrue("the host polls its database while nobody plays");
     Calls().Where(a => a.Recorded && a.Status == ActivityStatusCode.Error)
-      .Select(a => $"{a.StatusDescription} | {a.GetTagItem("db.query.text") ?? a.GetTagItem("db.statement")}").Distinct()
+      .Select(a => a.StatusDescription).Distinct()
       .Should().BeEmpty("a call that always fails hides the one that matters");
   }
 
