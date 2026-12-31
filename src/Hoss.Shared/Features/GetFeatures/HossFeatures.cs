@@ -80,6 +80,12 @@ public static class HossFeatures
   /// </summary>
   public const string FamilyInvite = nameof(FamilyInvite);
 
+  /// <summary>
+  /// The table being set, line by line, while the server wakes or is slow to answer (docs/waiting.md). Off: the small
+  /// "Trying to connect..." and the plain RECONNECTING card, and a call that waits says nothing.
+  /// </summary>
+  public const string WaitingMessages = nameof(WaitingMessages);
+
   /// <summary>Every flag and its default, in this order.</summary>
   public static IReadOnlyDictionary<string, bool> Defaults { get; } = new Dictionary<string, bool>
   {
@@ -102,5 +108,6 @@ public static class HossFeatures
     [PushPayload] = false,
     [RateLimits] = true,
     [FamilyInvite] = false,
+    [WaitingMessages] = false,
   };
 }

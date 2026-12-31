@@ -40,6 +40,29 @@ public class LoadMetricsShould(AppFixture fixture) : IntegrationTest(fixture)
     meter.CreateUpDownCounter<long>(instrumentName).Enabled.Should().BeTrue($"AddHossTelemetry must subscribe to Meter(\"{meterName}\")");
   }
 
+  /// <summary>
+  /// Hoss doesn't count Wolverine's stored messages (CritterStack), and Wolverine still offers the counts, always 0: sent,
+  /// they would say "nothing waits" during a pile-up. Its other metrics stay.
+  /// </summary>
+  [Theory]
+  [InlineData("wolverine.inbox.count", false)]
+  [InlineData("wolverine.outbox.count", false)]
+  [InlineData("wolverine.scheduled.count", false)]
+  [InlineData("wolverine.execution.time", true)]
+  public void Leave_out_the_message_counts_nobody_takes(string instrumentName, bool exported)
+  {
+    var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+      [Hoss.Web.Telemetry.ConnectionStringKey] = "InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://127.0.0.1:9/",
+    }).Build();
+
+    using var provider = new ServiceCollection().AddLogging().AddHossTelemetry(configuration).BuildServiceProvider();
+    provider.GetRequiredService<MeterProvider>().Should().NotBeNull();
+
+    using var meter = new Meter("Wolverine");
+    meter.CreateObservableGauge(instrumentName, () => 0).Enabled.Should().Be(exported);
+  }
+
   [Fact]
   public async Task Count_a_game_hub_connection_while_it_is_open()
   {
