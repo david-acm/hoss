@@ -626,7 +626,7 @@ jobs:
           # SQL Server and the browser start), and the job ~3 min of build before it.
           # The heaviest: ButtonCornersShould 204, PhoneFitShould 186, LearnToPlayShould 153, ChristmasShould 105.
           - shard: 1   # ~364 s
-            e2e_classes: ButtonCornersShould LogoShould RecordCardShould LeaveGameShould SettingsCornerShould SmokeShould SecurityPolicyShould SharedLinkShould
+            e2e_classes: ButtonCornersShould LogoShould RecordCardShould LeaveGameShould SettingsCornerShould SmokeShould ScreensShould SecurityPolicyShould SharedLinkShould
           - shard: 2   # ~338 s
             e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould AwayShould
           - shard: 3   # ~341 s

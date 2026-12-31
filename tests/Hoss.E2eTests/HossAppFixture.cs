@@ -1,4 +1,5 @@
 using Hoss.Testing;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -168,6 +169,10 @@ public sealed class HossAppFixture : IAsyncLifetime
     return new Restore(server.WakeUp);
   }
 
+  /// <summary>The ids of the pages the server holds right now (the local host only), gone ones it still waits for included.</summary>
+  public IReadOnlyCollection<string> CircuitIds =>
+    _factory?.Circuits.Ids ?? throw new InvalidOperationException("Only the local host's circuits can be counted.");
+
   private sealed class Restore(Action undo) : IDisposable
   {
     public void Dispose() => undo();
@@ -227,6 +232,8 @@ public sealed class HossAppFixture : IAsyncLifetime
 
     public SleepingServer Sleeper { get; } = new();
 
+    public OpenCircuits Circuits { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
       builder.UseEnvironment("Development");
@@ -246,6 +253,7 @@ public sealed class HossAppFixture : IAsyncLifetime
         services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
         services.AddSingleton(new SeasonCalendar(TimeProvider.System) { Forced = DefaultSeason });   // InSeason forces one
         services.AddSingleton(new Hoss.Ui.Tips(webLink: new Uri("https://ko-fi.com/hoss")));   // TipJar web link in E2E (flag stays off by default)
+        services.AddSingleton<CircuitHandler>(Circuits);   // counts the pages the server holds (OpenCircuits)
         services.AddSingleton<HttpMessageHandler>(Sleeper);   // the pages' own calls (WithTheServerAsleep)
         services.AddSingleton(new Shuffler(new SeededDeck()));                   // one deck for every deal (#122)
         services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(2));   // not 30 s at the end
