@@ -1,0 +1,4428 @@
+[
+  {
+    "shot": 1,
+    "ready": 2.8377358,
+    "tapped": 7.7153902,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "\u00BFLe ganas a la Reina de \u2666\uFE0E? Toca tu As de \u2666\uFE0E.",
+      "all": "HOSS BID BIG. GO HOSS. \u00BFLe ganas a la Reina de \u2666\uFE0E? Toca tu As de \u2666\uFE0E. 10 Ada Q Cleo T\u00FA Bix Q 9 K 9 A K Ya s\u00E9 jugar",
+      "taps": [
+        "As de diamantes, se puede jugar"
+      ],
+      "small": []
+    }
+  },
+  {
+    "shot": 2,
+    "ready": 10.4441478,
+    "tapped": 16.0471394,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Tu As de \u2666\uFE0E es el m\u00E1s alto, as\u00ED que ganas las cuatro cartas. SIGUIENTE",
+      "all": "HOSS BID BIG. GO HOSS. Tu As de \u2666\uFE0E es el m\u00E1s alto, as\u00ED que ganas las cuatro cartas. SIGUIENTE 10 Ada Q Cleo A GAN\u00D3 T\u00FA 9 Bix Q 9 K 9 K Ya s\u00E9 jugar",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 3,
+    "ready": 16.4216364,
+    "tapped": 21.7635959,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Tu As de \u2666\uFE0E es el m\u00E1s alto, as\u00ED que ganas las cuatro cartas.",
+      "all": "HOSS BID BIG. GO HOSS. Tu As de \u2666\uFE0E es el m\u00E1s alto, as\u00ED que ganas las cuatro cartas. 10 Ada Q Cleo A GAN\u00D3 T\u00FA 9 Bix Q 9 K 9 K Ya s\u00E9 jugar YA GANASTE UNA \u00BFC\u00F3mo te llamas? Ada, tu pareja, quiere saberlo. SEGUIR",
+      "taps": [
+        "SEGUIR"
+      ],
+      "small": [
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 5,
+    "ready": 26.2283917,
+    "tapped": 30.2732232,
+    "at": {
+      "url": "/learn",
+      "step": "1",
+      "frame": null,
+      "words": "Esta es Ada. Ustedes dos son un equipo. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 10 ADA \u00B7 SALI\u00D3 Q CLEO A GAN\u00D3 T\u00DA 9 BIX Bix Ada TU EQUIPO Cleo Esta es Ada. Ustedes dos son un equipo. SIGUIENTE Q 9 K 9 K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 6,
+    "ready": 31.2182277,
+    "tapped": 35.2494706,
+    "at": {
+      "url": "/learn",
+      "step": "2",
+      "frame": null,
+      "words": "Cuatro cartas, una gana: eso es una MANO. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 10 ADA \u00B7 SALI\u00D3 Q CLEO A GAN\u00D3 T\u00DA 9 BIX Bix Ada Cleo Cuatro cartas, una gana: eso es una MANO. SIGUIENTE Q 9 K 9 K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 7,
+    "ready": 36.9675037,
+    "tapped": 41.8143942,
+    "at": {
+      "url": "/learn",
+      "step": "4",
+      "frame": null,
+      "words": "La ganaste, as\u00ED que tu equipo ya tiene su primera mano. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo La ganaste, as\u00ED que tu equipo ya tiene su primera mano. SIGUIENTE Q 9 K 9 K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 8,
+    "ready": 42.7487375,
+    "tapped": 47.3071707,
+    "at": {
+      "url": "/learn",
+      "step": "5",
+      "frame": null,
+      "words": "Ganaste, as\u00ED que empiezas la siguiente. Toca tu Nueve de \u2663\uFE0E.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo Ganaste, as\u00ED que empiezas la siguiente. Toca tu Nueve de \u2663\uFE0E. Q 9 K 9 K",
+      "taps": [
+        "Nueve de tr\u00E9boles, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 9,
+    "ready": 51.0868063,
+    "tapped": 56.6863674,
+    "at": {
+      "url": "/learn",
+      "step": "10",
+      "frame": null,
+      "words": "El As de \u2663\uFE0E de Ada es el m\u00E1s alto, as\u00ED que gana Ada. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO 9 T\u00DA \u00B7 SALI\u00D3 Q BIX A GAN\u00D3 ADA 10 CLEO Bix Ada Cleo El As de \u2663\uFE0E de Ada es el m\u00E1s alto, as\u00ED que gana Ada. SIGUIENTE Q 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 10,
+    "ready": 58.4003385,
+    "tapped": 63.2237724,
+    "at": {
+      "url": "/learn",
+      "step": "12",
+      "frame": null,
+      "words": "Ada es de tu equipo, as\u00ED que \u00A1tambi\u00E9n cuenta para ti! SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo Ada es de tu equipo, as\u00ED que \u00A1tambi\u00E9n cuenta para ti! SIGUIENTE Q 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 11,
+    "ready": 65.4693786,
+    "tapped": 70.5600834,
+    "at": {
+      "url": "/learn",
+      "step": "15",
+      "frame": null,
+      "words": "Ada gan\u00F3, as\u00ED que ahora empieza Ada, con un Diez de \u2660\uFE0E. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO 10 GANA ADA \u00B7 SALI\u00D3 9 CLEO TU CARTA T\u00DA Bix Ada Cleo Ada gan\u00F3, as\u00ED que ahora empieza Ada, con un Diez de \u2660\uFE0E. SIGUIENTE Q 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GANA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 12,
+    "ready": 71.4814726,
+    "tapped": 76.8392377,
+    "at": {
+      "url": "/learn",
+      "step": "16",
+      "frame": null,
+      "words": "T\u00FA tambi\u00E9n tienes una \u2660\uFE0E pica, as\u00ED que tienes que jugarla: Reina de \u2660\uFE0E.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO 10 GANA ADA \u00B7 SALI\u00D3 9 CLEO TU CARTA T\u00DA Bix Ada Cleo T\u00FA tambi\u00E9n tienes una \u2660\uFE0E pica, as\u00ED que tienes que jugarla: Reina de \u2660\uFE0E. Q 9 K K",
+      "taps": [
+        "Reina de picas, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GANA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 13,
+    "ready": 79.0764843,
+    "tapped": 85.1963809,
+    "at": {
+      "url": "/learn",
+      "step": "19",
+      "frame": null,
+      "words": "Pero el As de \u2660\uFE0E de Bix es m\u00E1s alto, as\u00ED que esta es de ellos. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO 10 ADA \u00B7 SALI\u00D3 9 CLEO Q T\u00DA A GAN\u00D3 BIX Bix Ada Cleo Pero el As de \u2660\uFE0E de Bix es m\u00E1s alto, as\u00ED que esta es de ellos. SIGUIENTE 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 14,
+    "ready": 88.9311412,
+    "tapped": 94.2676369,
+    "at": {
+      "url": "/learn",
+      "step": "24",
+      "frame": null,
+      "words": "Otra vez \u2660\uFE0E picas, pero en tu mano no quedan. Juega cualquier carta. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO K GANA BIX \u00B7 SALI\u00D3 J ADA J CLEO TU CARTA T\u00DA Bix Ada Cleo Otra vez \u2660\uFE0E picas, pero en tu mano no quedan. Juega cualquier carta. SIGUIENTE 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GANA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 15,
+    "ready": 95.208172,
+    "tapped": 100.57443,
+    "at": {
+      "url": "/learn",
+      "step": "25",
+      "frame": null,
+      "words": "\u00BFTu Nueve de \u2665\uFE0E le gana a un Rey de \u2660\uFE0E? Toca y mira.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO K GANA BIX \u00B7 SALI\u00D3 J ADA J CLEO TU CARTA T\u00DA Bix Ada Cleo \u00BFTu Nueve de \u2665\uFE0E le gana a un Rey de \u2660\uFE0E? Toca y mira. 9 K K",
+      "taps": [
+        "Nueve de corazones, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GANA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 16,
+    "ready": 102.3150008,
+    "tapped": 107.9219311,
+    "at": {
+      "url": "/learn",
+      "step": "27",
+      "frame": null,
+      "words": "S\u00ED, porque \u2665\uFE0E corazones es el palo que manda: les gana a los dem\u00E1s. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO K BIX \u00B7 SALI\u00D3 J ADA J CLEO 9 GAN\u00D3 T\u00DA Bix Ada Cleo S\u00ED, porque \u2665\uFE0E corazones es el palo que manda: les gana a los dem\u00E1s. SIGUIENTE K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 17,
+    "ready": 109.6392583,
+    "tapped": 114.7264131,
+    "at": {
+      "url": "/learn",
+      "step": "29",
+      "frame": null,
+      "words": "El palo que manda se llama TRUMP. Mira el \u2665\uFE0E coraz\u00F3n grande. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo El palo que manda se llama TRUMP. Mira el \u2665\uFE0E coraz\u00F3n grande. SIGUIENTE K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 18,
+    "ready": 115.647015,
+    "tapped": 120.2215343,
+    "at": {
+      "url": "/learn",
+      "step": "30",
+      "frame": null,
+      "words": "Ganaste, as\u00ED que empiezas otra vez. Prueba tu Rey de \u2666\uFE0E.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo Ganaste, as\u00ED que empiezas otra vez. Prueba tu Rey de \u2666\uFE0E. K K",
+      "taps": [
+        "Rey de diamantes, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 19,
+    "ready": 123.9577827,
+    "tapped": 130.0866877,
+    "at": {
+      "url": "/learn",
+      "step": "35",
+      "frame": null,
+      "words": "Pero todos jugaron \u2665\uFE0E corazones, y gana el m\u00E1s alto: el As de \u2665\uFE0E de Cleo. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO K T\u00DA \u00B7 SALI\u00D3 Q BIX K ADA A GAN\u00D3 CLEO Bix Ada Cleo Pero todos jugaron \u2665\uFE0E corazones, y gana el m\u00E1s alto: el As de \u2665\uFE0E de Cleo. SIGUIENTE K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 20,
+    "ready": 132.7989797,
+    "tapped": 137.3695274,
+    "at": {
+      "url": "/learn",
+      "step": "38",
+      "frame": null,
+      "words": "Solo te queda una carta, as\u00ED que t\u00F3cala: Rey de \u2663\uFE0E.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO J I CLEO \u00B7 SALI\u00D3 TU CARTA T\u00DA Bix Ada Cleo Solo te queda una carta, as\u00ED que t\u00F3cala: Rey de \u2663\uFE0E. K",
+      "taps": [
+        "Rey de tr\u00E9boles, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 21,
+    "ready": 140.1040925,
+    "tapped": 146.2333232,
+    "at": {
+      "url": "/learn",
+      "step": "42",
+      "frame": null,
+      "words": "Tu carta no gana, pero Ada salva la mano con un \u2665\uFE0E coraz\u00F3n: Jota de \u2665\uFE0E. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO J I CLEO \u00B7 SALI\u00D3 K T\u00DA 10 BIX J D GAN\u00D3 ADA Bix Ada Cleo Tu carta no gana, pero Ada salva la mano con un \u2665\uFE0E coraz\u00F3n: Jota de \u2665\uFE0E. SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "I"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 22,
+    "ready": 147.9452432,
+    "tapped": 153.0400772,
+    "at": {
+      "url": "/learn",
+      "step": "44",
+      "frame": null,
+      "words": "Antes de jugar, Ada prometi\u00F3 3 manos. Ganaron 4, \u00A1as\u00ED que cumplieron! SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS ELLOS 0 3 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo Antes de jugar, Ada prometi\u00F3 3 manos. Ganaron 4, \u00A1as\u00ED que cumplieron! SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 23,
+    "ready": 153.962452,
+    "tapped": 160.5846647,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": null,
+      "words": "RONDA 1 DE 4 \u00A1PROMESA CUMPLIDA! \u002B4 Ada prometi\u00F3 3 y ganaron 4 manos, as\u00ED que son 4 puntos.",
+      "all": "RONDA 1 DE 4 SALTAR NOS ELLOS 0 3 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo RONDA 1 DE 4 \u00A1PROMESA CUMPLIDA! \u002B4 Ada prometi\u00F3 3 y ganaron 4 manos, as\u00ED que son 4 puntos. SIGUIENTE RONDA",
+      "taps": [
+        "SIGUIENTE RONDA"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 24,
+    "ready": 161.5326232,
+    "tapped": 165.0329871,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "0",
+      "words": "Esa fue una ronda. M\u00EDrala otra vez.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO Esa fue una ronda. M\u00EDrala otra vez. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 25,
+    "ready": 165.9693734,
+    "tapped": 169.1999179,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "1",
+      "words": "Primero, cada quien recibe 6 cartas.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 Primero, cada quien recibe 6 cartas. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 26,
+    "ready": 170.1284458,
+    "tapped": 175.7208371,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "2",
+      "words": "Una promesa, o APUESTA Luego cada quien dice cu\u00E1ntas de las 6 ganar\u00E1 su equipo.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 PROMESA M\u00C1S ALTA Una promesa, o APUESTA Luego cada quien dice cu\u00E1ntas de las 6 ganar\u00E1 su equipo. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11.696,
+          "PROMESA M\u00C1S ALTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 27,
+    "ready": 176.6438088,
+    "tapped": 182.2178796,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "3",
+      "words": "El 3 de Ada es el m\u00E1s alto, as\u00ED que su equipo va por 3.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 PROMESA M\u00C1S ALTA El 3 de Ada es el m\u00E1s alto, as\u00ED que su equipo va por 3. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11.696,
+          "PROMESA M\u00C1S ALTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 28,
+    "ready": 183.153436,
+    "tapped": 190.0328674,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "4",
+      "words": "El palo que manda, o TRUMP Ada prometi\u00F3 m\u00E1s, as\u00ED que elige el palo que les gana a los dem\u00E1s.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 El palo que manda, o TRUMP Ada prometi\u00F3 m\u00E1s, as\u00ED que elige el palo que les gana a los dem\u00E1s. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 29,
+    "ready": 190.9623099,
+    "tapped": 195.4931926,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "5",
+      "words": "Una MANO Ahora se juegan cuatro cartas, y gana la mejor.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 SALE Q A 9 GANA LA MEJOR CARTA Una MANO Ahora se juegan cuatro cartas, y gana la mejor. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11.696,
+          "GANA LA MEJOR CARTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 30,
+    "ready": 200.2086553,
+    "tapped": 205.7880202,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "10",
+      "words": "Seis veces, y la ronda termina. Toca una carta ganadora y mira por qu\u00E9 gan\u00F3.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 SALE Q A 9 9 SALE Q A 10 10 SALE 9 Q A K SALE J J 9 K SALE Q K A J SALE K 10 J GANA LA MEJOR CARTA Seis veces, y la ronda termina. Toca una carta ganadora y mira por qu\u00E9 gan\u00F3. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 31,
+    "ready": 206.7113662,
+    "tapped": 210.9898917,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "11",
+      "words": "Ganaron 4 y prometieron 3, as\u00ED que son 4 puntos.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 SALE Q A 9 9 SALE Q A 10 10 SALE 9 Q A K SALE J J 9 K SALE Q K A J SALE K 10 J \u002B4 Ganaron 4 y prometieron 3, as\u00ED que son 4 puntos. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 32,
+    "ready": 211.9113324,
+    "tapped": 215.6592134,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "12",
+      "words": "Faltan tres rondas. Gana quien tenga m\u00E1s puntos.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS RONDA 2 DE 4 NOS 4 ELLOS 0 Faltan tres rondas. Gana quien tenga m\u00E1s puntos. RONDA 2",
+      "taps": [
+        "RONDA 2"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 33,
+    "ready": 216.5781791,
+    "tapped": 220.0765637,
+    "at": {
+      "url": "/learn",
+      "step": "47",
+      "frame": null,
+      "words": "Nueva ronda, y ahora te toca repartir.",
+      "all": "RONDA 2 DE 4 SALTAR NOS ELLOS 0 3 \u00A1LO LOGRAMOS! Bix Ada Cleo Nueva ronda, y ahora te toca repartir. REPARTIR",
+      "taps": [
+        "REPARTIR"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 35,
+    "ready": 221.0822181,
+    "tapped": 223.5573307,
+    "at": {
+      "url": "/learn",
+      "step": "48",
+      "frame": null,
+      "words": "Haz una promesa",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 BIX SIGUE Bix Ada Cleo RONDA 2 DE 4 Haz una promesa Haz una promesa K J 10 A A 9",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "BIX SIGUE"
+        ],
+        [
+          12,
+          "BIX"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 36,
+    "ready": 224.4977498,
+    "tapped": 229.0533717,
+    "at": {
+      "url": "/learn",
+      "step": "51",
+      "frame": null,
+      "words": "Primero mira tus 6 cartas. \u00BFCu\u00E1ntas manos puede ganar tu equipo?",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 PASO BIX PASO ADA CLEO SIGUE Bix Ada Cleo Primero mira tus 6 cartas. \u00BFCu\u00E1ntas manos puede ganar tu equipo? K J 10 A A 9",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "CLEO SIGUE"
+        ],
+        [
+          12,
+          "CLEO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 37,
+    "ready": 230.0129673,
+    "tapped": 236.4002671,
+    "at": {
+      "url": "/learn",
+      "step": "54",
+      "frame": null,
+      "words": "As de \u2665\uFE0E, As de \u2663\uFE0E y Rey de \u2660\uFE0E son fuertes, as\u00ED que puedes m\u00E1s. Di 3.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 PASO BIX PASO ADA MAYOR 2 APUESTA CLEO TE TOCA Bix Ada Cleo As de \u2665\uFE0E, As de \u2663\uFE0E y Rey de \u2660\uFE0E son fuertes, as\u00ED que puedes m\u00E1s. Di 3. K J 10 A A 9 PASO 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Apostar 3"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.09226,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 38,
+    "ready": 237.3871425,
+    "tapped": 242.9785567,
+    "at": {
+      "url": "/learn",
+      "step": "56",
+      "frame": null,
+      "words": "La tuya es la m\u00E1s alta, as\u00ED que van por ella. Se llama APUESTA. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 PASO BIX PASO ADA 2 APUESTA CLEO MAYOR 3 APUESTA T\u00DA Bix Ada Cleo La tuya es la m\u00E1s alta, as\u00ED que van por ella. Se llama APUESTA. SIGUIENTE K J 10 A A 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 39,
+    "ready": 244.6861066,
+    "tapped": 249.7642055,
+    "at": {
+      "url": "/learn",
+      "step": "58",
+      "frame": null,
+      "words": "Prometiste m\u00E1s, as\u00ED que elige el palo que manda: \u2660\uFE0E picas, tienes m\u00E1s.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 BIX ADA CLEO T\u00DA ELIGE EL TRUMP GANASTE LA APUESTA: 3 CORAZONES DIAMANTES PICAS TR\u00C9BOLES Bix Ada Cleo Prometiste m\u00E1s, as\u00ED que elige el palo que manda: \u2660\uFE0E picas, tienes m\u00E1s. K J 10 A A 9",
+      "taps": [
+        "Trump picas"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 40,
+    "ready": 251.4948204,
+    "tapped": 256.31126,
+    "at": {
+      "url": "/learn",
+      "step": "60",
+      "frame": null,
+      "words": "La bandera muestra tu promesa. Si ganas 3 manos, la cumples. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 Bix Ada Cleo La bandera muestra tu promesa. Si ganas 3 manos, la cumples. SIGUIENTE J D K 10 A A 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "D"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 41,
+    "ready": 257.2398758,
+    "tapped": 262.8284493,
+    "at": {
+      "url": "/learn",
+      "step": "61",
+      "frame": null,
+      "words": "Prometiste m\u00E1s, as\u00ED que empiezas. \u00BFTu Jota de \u2660\uFE0E le gana a un as? \u00A1T\u00F3cala!",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 Bix Ada Cleo Prometiste m\u00E1s, as\u00ED que empiezas. \u00BFTu Jota de \u2660\uFE0E le gana a un as? \u00A1T\u00F3cala! J D K 10 A A 9",
+      "taps": [
+        "Jota de picas, bar derecho, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "D"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 42,
+    "ready": 266.5763771,
+    "tapped": 271.9321838,
+    "at": {
+      "url": "/learn",
+      "step": "66",
+      "frame": null,
+      "words": "S\u00ED, porque en el palo que manda la Jota de \u2660\uFE0E va arriba. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 J D GAN\u00D3 T\u00DA \u00B7 SALI\u00D3 9 BIX J I ADA A CLEO Bix Ada Cleo S\u00ED, porque en el palo que manda la Jota de \u2660\uFE0E va arriba. SIGUIENTE K 10 A A 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 43,
+    "ready": 273.6470869,
+    "tapped": 278.2275255,
+    "at": {
+      "url": "/learn",
+      "step": "68",
+      "frame": null,
+      "words": "Ganaste, as\u00ED que empiezas otra vez. Toca tu As de \u2665\uFE0E.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 NOS FALTAN 2 \u002B1 MANO Bix Ada Cleo Ganaste, as\u00ED que empiezas otra vez. Toca tu As de \u2665\uFE0E. K 10 A A 9",
+      "taps": [
+        "As de corazones, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 44,
+    "ready": 283.4940927,
+    "tapped": 289.3858524,
+    "at": {
+      "url": "/learn",
+      "step": "74",
+      "frame": null,
+      "words": "Solo te falta una mano, as\u00ED que suelta ahora tu Nueve de \u2666\uFE0E, que es d\u00E9bil.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 2 NOS FALTA 1 \u002B1 MANO Bix Ada Cleo Solo te falta una mano, as\u00ED que suelta ahora tu Nueve de \u2666\uFE0E, que es d\u00E9bil. K 10 A 9",
+      "taps": [
+        "Nueve de diamantes, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 45,
+    "ready": 295.1342217,
+    "tapped": 300.997625,
+    "at": {
+      "url": "/learn",
+      "step": "81",
+      "frame": null,
+      "words": "\u00BFSin \u2665\uFE0E corazones? G\u00E1nale al Rey de \u2665\uFE0E con el palo que manda: Diez de \u2660\uFE0E.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTA 1 \u002B1 MANO K CLEO \u00B7 SALI\u00D3 TU CARTA T\u00DA Bix Ada Cleo \u00BFSin \u2665\uFE0E corazones? G\u00E1nale al Rey de \u2665\uFE0E con el palo que manda: Diez de \u2660\uFE0E. K 10 A",
+      "taps": [
+        "Diez de picas, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 46,
+    "ready": 305.7378233,
+    "tapped": 309.7900429,
+    "at": {
+      "url": "/learn",
+      "step": "86",
+      "frame": null,
+      "words": "Van 3 manos, as\u00ED que cumpliste tu promesa. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTA 1 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo Van 3 manos, as\u00ED que cumpliste tu promesa. SIGUIENTE K A",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 47,
+    "ready": 310.7243399,
+    "tapped": 315.027444,
+    "at": {
+      "url": "/learn",
+      "step": "87",
+      "frame": null,
+      "words": "Las extra tambi\u00E9n cuentan, as\u00ED que sigue: Rey de \u2660\uFE0E.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTA 1 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo Las extra tambi\u00E9n cuentan, as\u00ED que sigue: Rey de \u2660\uFE0E. K A",
+      "taps": [
+        "Rey de picas, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 48,
+    "ready": 320.2871577,
+    "tapped": 323.8266419,
+    "at": {
+      "url": "/learn",
+      "step": "93",
+      "frame": null,
+      "words": "Y ahora la \u00FAltima: As de \u2663\uFE0E.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo Y ahora la \u00FAltima: As de \u2663\uFE0E. A",
+      "taps": [
+        "As de tr\u00E9boles, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 49,
+    "ready": 328.5747851,
+    "tapped": 337.06791,
+    "at": {
+      "url": "/learn",
+      "step": "99",
+      "frame": null,
+      "words": "RONDA 2 DE 4 \u00A1PROMESA CUMPLIDA! \u002B5 Prometiste 3 y ganaste 5 manos, as\u00ED que son 5 puntos. RECUERDA La apuesta m\u00E1s alta elige el trump.",
+      "all": "RONDA 2 DE 4 SALTAR NOS ELLOS 0 3 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo RONDA 2 DE 4 \u00A1PROMESA CUMPLIDA! \u002B5 Prometiste 3 y ganaste 5 manos, as\u00ED que son 5 puntos. RECUERDA La apuesta m\u00E1s alta elige el trump. SIGUIENTE RONDA",
+      "taps": [
+        "SIGUIENTE RONDA"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 51,
+    "ready": 338.0991718,
+    "tapped": 340.5764541,
+    "at": {
+      "url": "/learn",
+      "step": "100",
+      "frame": null,
+      "words": "Rompe su promesa",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 ADA SIGUE Bix Ada Cleo RONDA 3 DE 4 Rompe su promesa Rompe su promesa A 10 9 9 A Q",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "ADA SIGUE"
+        ],
+        [
+          12,
+          "ADA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 52,
+    "ready": 342.8422202,
+    "tapped": 347.9227471,
+    "at": {
+      "url": "/learn",
+      "step": "104",
+      "frame": null,
+      "words": "Tus cartas no pueden con eso, as\u00ED que deja que lo intenten: PASO.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 PASO ADA MAYOR 4 APUESTA CLEO TE TOCA Bix Ada Cleo Tus cartas no pueden con eso, as\u00ED que deja que lo intenten: PASO. A 10 9 9 A Q PASO 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Paso"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.09226,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 53,
+    "ready": 348.8873585,
+    "tapped": 350.1893001,
+    "at": {
+      "url": "/learn",
+      "step": "106",
+      "frame": null,
+      "words": "Tus cartas no pueden con eso, as\u00ED que deja que lo intenten: PASO.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 PASO ADA MAYOR 4 APUESTA CLEO PASO T\u00DA PASO BIX Bix Ada Cleo Tus cartas no pueden con eso, as\u00ED que deja que lo intenten: PASO. A 10 9 9 A Q",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 54,
+    "ready": 353.9400798,
+    "tapped": 359.5826693,
+    "at": {
+      "url": "/learn",
+      "step": "110",
+      "frame": null,
+      "words": "Necesitan 4 de las 6, as\u00ED que si ganas 3, su promesa se rompe. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 4 Bix Ada Cleo apuesta 4 Necesitan 4 de las 6, as\u00ED que si ganas 3, su promesa se rompe. SIGUIENTE 9 A Q A 10 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 55,
+    "ready": 361.3061721,
+    "tapped": 366.6591887,
+    "at": {
+      "url": "/learn",
+      "step": "112",
+      "frame": null,
+      "words": "Cleo empieza con un \u2663\uFE0E tr\u00E9bol. T\u00FA tambi\u00E9n tienes uno: juega Nueve de \u2663\uFE0E.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 4 J D CLEO \u00B7 SALI\u00D3 TU CARTA T\u00DA Bix Ada Cleo apuesta 4 Cleo empieza con un \u2663\uFE0E tr\u00E9bol. T\u00FA tambi\u00E9n tienes uno: juega Nueve de \u2663\uFE0E. 9 A Q A 10 9",
+      "taps": [
+        "Nueve de tr\u00E9boles, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "D"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 56,
+    "ready": 371.9060055,
+    "tapped": 378.0264711,
+    "at": {
+      "url": "/learn",
+      "step": "118",
+      "frame": null,
+      "words": "Cleo gan\u00F3, as\u00ED que empieza otra vez. Para al Rey de \u2666\uFE0E con tu As de \u2666\uFE0E.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 4 LES FALTAN 3 \u002B1 MANO K CLEO \u00B7 SALI\u00D3 TU CARTA T\u00DA Bix Ada Cleo apuesta 4 Cleo gan\u00F3, as\u00ED que empieza otra vez. Para al Rey de \u2666\uFE0E con tu As de \u2666\uFE0E. A Q A 10 9",
+      "taps": [
+        "As de diamantes, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 57,
+    "ready": 382.7782075,
+    "tapped": 386.8214284,
+    "at": {
+      "url": "/learn",
+      "step": "123",
+      "frame": null,
+      "words": "Va 1 para ti, as\u00ED que faltan dos. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 \u002B1 MANO Bix Ada Cleo apuesta 4 Va 1 para ti, as\u00ED que faltan dos. SIGUIENTE Q A 10 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 58,
+    "ready": 387.7671978,
+    "tapped": 392.5797423,
+    "at": {
+      "url": "/learn",
+      "step": "124",
+      "frame": null,
+      "words": "Ganaste, as\u00ED que empiezas t\u00FA. Toca tu mejor carta: As de \u2660\uFE0E.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 \u002B1 MANO Bix Ada Cleo apuesta 4 Ganaste, as\u00ED que empiezas t\u00FA. Toca tu mejor carta: As de \u2660\uFE0E. Q A 10 9",
+      "taps": [
+        "As de picas, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 59,
+    "ready": 397.8323279,
+    "tapped": 402.1356122,
+    "at": {
+      "url": "/learn",
+      "step": "130",
+      "frame": null,
+      "words": "Van 2 para ti, as\u00ED que solo falta una. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 LES FALTAN LAS 3 \u00DALTIMAS \u002B1 MANO Bix Ada Cleo apuesta 4 Van 2 para ti, as\u00ED que solo falta una. SIGUIENTE Q 10 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 60,
+    "ready": 403.0892856,
+    "tapped": 407.9288064,
+    "at": {
+      "url": "/learn",
+      "step": "131",
+      "frame": null,
+      "words": "Empiezas otra vez, pero tu Diez de \u2665\uFE0E es bajo. \u00BFAyudar\u00E1 Ada?",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 LES FALTAN LAS 3 \u00DALTIMAS \u002B1 MANO Bix Ada Cleo apuesta 4 Empiezas otra vez, pero tu Diez de \u2665\uFE0E es bajo. \u00BFAyudar\u00E1 Ada? Q 10 9",
+      "taps": [
+        "Diez de corazones, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 61,
+    "ready": 411.6692731,
+    "tapped": 417.5747191,
+    "at": {
+      "url": "/learn",
+      "step": "136",
+      "frame": null,
+      "words": "S\u00ED: \u00A1el As de \u2665\uFE0E de Ada! Van 3, as\u00ED que su promesa se rompi\u00F3. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 LES FALTAN LAS 3 \u00DALTIMAS \u002B1 MANO 10 T\u00DA \u00B7 SALI\u00D3 Q BIX A GAN\u00D3 ADA K CLEO Bix Ada Cleo apuesta 4 S\u00ED: \u00A1el As de \u2665\uFE0E de Ada! Van 3, as\u00ED que su promesa se rompi\u00F3. SIGUIENTE Q 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 62,
+    "ready": 419.2978513,
+    "tapped": 423.8620359,
+    "at": {
+      "url": "/learn",
+      "step": "138",
+      "frame": null,
+      "words": "Romper una promesa es HUNDIRSE, y la ronda termina ah\u00ED. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 4 LES FALTAN LAS 3 \u00DALTIMAS \u00A1LOS HUNDIMOS! \u002B1 MANO Bix Ada Cleo Romper una promesa es HUNDIRSE, y la ronda termina ah\u00ED. SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 63,
+    "ready": 424.8145245,
+    "tapped": 434.0588869,
+    "at": {
+      "url": "/learn",
+      "step": "139",
+      "frame": null,
+      "words": "RONDA 3 DE 4 \u00A1LOS HUNDIERON! ELLOS \u22124 Prometieron 4 pero solo ganaron 1, as\u00ED que pierden 4 puntos. RECUERDA El equipo que se hunde pierde lo que apost\u00F3.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 4 LES FALTAN LAS 3 \u00DALTIMAS \u00A1LOS HUNDIMOS! \u002B1 MANO Bix Ada Cleo RONDA 3 DE 4 \u00A1LOS HUNDIERON! ELLOS \u22124 Prometieron 4 pero solo ganaron 1, as\u00ED que pierden 4 puntos. RECUERDA El equipo que se hunde pierde lo que apost\u00F3. SIGUIENTE RONDA",
+      "taps": [
+        "SIGUIENTE RONDA"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 65,
+    "ready": 435.083154,
+    "tapped": 437.8354031,
+    "at": {
+      "url": "/learn",
+      "step": "140",
+      "frame": null,
+      "words": "Ve por las seis",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 CLEO SIGUE Bix Ada Cleo RONDA 4 DE 4 Ve por las seis Ve por las seis A K A K J J",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "CLEO SIGUE"
+        ],
+        [
+          12,
+          "CLEO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 66,
+    "ready": 438.8315079,
+    "tapped": 443.3867576,
+    "at": {
+      "url": "/learn",
+      "step": "143",
+      "frame": null,
+      "words": "As\u00ED que promete las 6, y juega sin Ada. \u00A1Toca HOSS!",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 PASO CLEO TE TOCA Bix Ada Cleo As\u00ED que promete las 6, y juega sin Ada. \u00A1Toca HOSS! A K A K J J PASO 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Hoss: sin pareja, 12"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 67,
+    "ready": 444.3475287,
+    "tapped": 445.6397592,
+    "at": {
+      "url": "/learn",
+      "step": "145",
+      "frame": null,
+      "words": "As\u00ED que promete las 6, y juega sin Ada. \u00A1Toca HOSS!",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 PASO CLEO MAYOR HOSS APUESTA T\u00DA PASO BIX ADA SIGUE Bix Ada Cleo As\u00ED que promete las 6, y juega sin Ada. \u00A1Toca HOSS! A K A K J J",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ],
+        [
+          12,
+          "ADA SIGUE"
+        ],
+        [
+          12,
+          "ADA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 68,
+    "ready": 450.6677872,
+    "tapped": 455.4919138,
+    "at": {
+      "url": "/learn",
+      "step": "151",
+      "frame": null,
+      "words": "Dijiste HOSS, as\u00ED que Ada no juega. \u00A1Todo depende de ti! SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 Bix Ada FUERA Cleo Dijiste HOSS, as\u00ED que Ada no juega. \u00A1Todo depende de ti! SIGUIENTE J D J I A K A K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 69,
+    "ready": 456.4497597,
+    "tapped": 462.3078648,
+    "at": {
+      "url": "/learn",
+      "step": "152",
+      "frame": null,
+      "words": "\u2665\uFE0E Corazones es el palo que manda, as\u00ED que la Jota de \u2665\uFE0E va arriba. T\u00F3cala.",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 Bix Ada FUERA Cleo \u2665\uFE0E Corazones es el palo que manda, as\u00ED que la Jota de \u2665\uFE0E va arriba. T\u00F3cala. J D J I A K A K",
+      "taps": [
+        "Jota de corazones, bar derecho, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 70,
+    "ready": 467.0554845,
+    "tapped": 472.1576333,
+    "at": {
+      "url": "/learn",
+      "step": "157",
+      "frame": null,
+      "words": "Esta Jota de \u2666\uFE0E tambi\u00E9n es roja, pero es de \u2666\uFE0E diamantes. SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 NOS FALTAN LAS 5 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo Esta Jota de \u2666\uFE0E tambi\u00E9n es roja, pero es de \u2666\uFE0E diamantes. SIGUIENTE J I A K A K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 71,
+    "ready": 473.0832233,
+    "tapped": 478.4416862,
+    "at": {
+      "url": "/learn",
+      "step": "158",
+      "frame": null,
+      "words": "Entonces, \u00BFle gana a los \u2665\uFE0E corazones? Toca la Jota de \u2666\uFE0E y mira.",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 NOS FALTAN LAS 5 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo Entonces, \u00BFle gana a los \u2665\uFE0E corazones? Toca la Jota de \u2666\uFE0E y mira. J I A K A K",
+      "taps": [
+        "Jota de diamantes, bar izquierdo, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 72,
+    "ready": 481.1923881,
+    "tapped": 485.247219,
+    "at": {
+      "url": "/learn",
+      "step": "162",
+      "frame": null,
+      "words": "\u00A1S\u00ED! Hasta le gan\u00F3 al Diez de \u2665\uFE0E. SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 NOS FALTAN LAS 5 \u00DALTIMAS \u002B1 MANO J I GAN\u00D3 T\u00DA \u00B7 SALI\u00D3 10 BIX 9 CLEO Bix Ada FUERA Cleo \u00A1S\u00ED! Hasta le gan\u00F3 al Diez de \u2665\uFE0E. SIGUIENTE A K A K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "I"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 73,
+    "ready": 486.1676848,
+    "tapped": 492.0321403,
+    "at": {
+      "url": "/learn",
+      "step": "163",
+      "frame": null,
+      "words": "Es que las dos jotas rojas van arriba de los \u2665\uFE0E corazones: son los BARS. SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 NOS FALTAN LAS 5 \u00DALTIMAS \u002B1 MANO J I GAN\u00D3 T\u00DA \u00B7 SALI\u00D3 10 BIX 9 CLEO ALTA BAJA J D BAR DERECHO J I BAR IZQUIERDO A K Q 10 9 Bix Ada FUERA Cleo Es que las dos jotas rojas van arriba de los \u2665\uFE0E corazones: son los BARS. SIGUIENTE A K A K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "I"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ],
+        [
+          11,
+          "ALTA"
+        ],
+        [
+          11,
+          "BAJA"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          9,
+          "BAR DERECHO"
+        ],
+        [
+          12,
+          "I"
+        ],
+        [
+          9,
+          "BAR IZQUIERDO"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 74,
+    "ready": 493.7544898,
+    "tapped": 496.7515363,
+    "at": {
+      "url": "/learn",
+      "step": "165",
+      "frame": null,
+      "words": "\u00A1Faltan 4! As de \u2665\uFE0E",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 5 \u00DALTIMAS NOS FALTAN LAS 4 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo \u00A1Faltan 4! As de \u2665\uFE0E A K A K",
+      "taps": [
+        "As de corazones, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 75,
+    "ready": 501.5295557,
+    "tapped": 504.5349696,
+    "at": {
+      "url": "/learn",
+      "step": "170",
+      "frame": null,
+      "words": "\u00A1Faltan 3! Rey de \u2665\uFE0E",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 4 \u00DALTIMAS NOS FALTAN LAS 3 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo \u00A1Faltan 3! Rey de \u2665\uFE0E K A K",
+      "taps": [
+        "Rey de corazones, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 76,
+    "ready": 509.2855851,
+    "tapped": 512.2683632,
+    "at": {
+      "url": "/learn",
+      "step": "175",
+      "frame": null,
+      "words": "\u00A1Faltan 2! As de \u2660\uFE0E",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 3 \u00DALTIMAS NOS FALTAN LAS 2 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo \u00A1Faltan 2! As de \u2660\uFE0E A K",
+      "taps": [
+        "As de picas, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 77,
+    "ready": 517.0076473,
+    "tapped": 520.0021045,
+    "at": {
+      "url": "/learn",
+      "step": "180",
+      "frame": null,
+      "words": "\u00A1La \u00FAltima! Rey de \u2660\uFE0E",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 2 \u00DALTIMAS NOS FALTA LA \u00DALTIMA \u002B1 MANO Bix Ada FUERA Cleo \u00A1La \u00FAltima! Rey de \u2660\uFE0E K",
+      "taps": [
+        "Rey de picas, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 78,
+    "ready": 523.7551749,
+    "tapped": 532.2511862,
+    "at": {
+      "url": "/learn",
+      "step": "185",
+      "frame": null,
+      "words": "RONDA 4 DE 4 \u00A1HOSS! \u002B12 Ganaste las 6 sin ayuda, as\u00ED que son 12 puntos. RECUERDA Un Hoss son las seis manos, sin tu pareja.",
+      "all": "RONDA 4 DE 4 SALTAR NOS ELLOS -4 HOSS NOS FALTA LA \u00DALTIMA \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo RONDA 4 DE 4 \u00A1HOSS! \u002B12 Ganaste las 6 sin ayuda, as\u00ED que son 12 puntos. RECUERDA Un Hoss son las seis manos, sin tu pareja. VER EL MARCADOR",
+      "taps": [
+        "VER EL MARCADOR"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 79,
+    "ready": 533.2008796,
+    "tapped": 547.9725589,
+    "at": {
+      "url": "/learn",
+      "step": "186",
+      "frame": null,
+      "words": "\u00A1GANASTE! 21 a \u22124 Ahora ya sabes Mano cuatro cartas, una gana. Trump el palo que manda. Les gana a los dem\u00E1s. Apuesta las manos que prometes. Hundirse romper la promesa. Pierdes lo que apostaste. Bars las dos jotas del color del trump, arriba. Hoss las seis manos, sin ayuda. Ahora, una de verdad con bots f\u00E1ciles. T\u00FA eliges las cartas y gana el primer equipo en llegar a 31 puntos.",
+      "all": "RONDA 4 DE 4 SALTAR NOS ELLOS -4 HOSS NOS FALTA LA \u00DALTIMA \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo \u00A1GANASTE! 21 a \u22124 Ahora ya sabes Mano cuatro cartas, una gana. Trump el palo que manda. Les gana a los dem\u00E1s. Apuesta las manos que prometes. Hundirse romper la promesa. Pierdes lo que apostaste. Bars las dos jotas del color del trump, arriba. Hoss las seis manos, sin ayuda. Ahora, una de verdad con bots f\u00E1ciles. T\u00FA eliges las cartas y gana el primer equipo en llegar a 31 puntos. JUGAR UNA DE VERDAD Ahora no",
+      "taps": [
+        "JUGAR UNA DE VERDAD"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 80,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 SAM Repartiendo las cartas\u2026 EQUIPOS Sam y Ada vs. Bix y Cleo",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    },
+    "t": 550.838073
+  },
+  {
+    "shot": 81,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 SAM Repartiendo las cartas\u2026 K 10 9 Q K 10 Cambiar el orden de tus cartas",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    },
+    "t": 552.7202718
+  },
+  {
+    "shot": 82,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 PASO ADA PASO CLEO TE TOCA ADA \u2192 CLEO \u2192 T\u00DA \u2192 BIX SAM TU APUESTA K 10 9 Q K 10 Cambiar el orden de tus cartas PASO 1 2 3 4 5 6 HOSS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ],
+        [
+          12,
+          "ADA \u2192 CLEO \u2192 T\u00DA \u2192 BIX"
+        ]
+      ]
+    },
+    "t": 554.6470433
+  },
+  {
+    "shot": 83,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 PASO ADA PASO CLEO TE TOCA ADA \u2192 CLEO \u2192 T\u00DA \u2192 BIX SAM TU APUESTA K 10 9 Q K 10 Cambiar el orden de tus cartas PASO 1 2 3 4 5 6 HOSS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ],
+        [
+          12,
+          "ADA \u2192 CLEO \u2192 T\u00DA \u2192 BIX"
+        ]
+      ]
+    },
+    "t": 556.5143621
+  },
+  {
+    "shot": 84,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 PASO ADA PASO CLEO MAYOR 1 APUESTA T\u00DA PASO BIX TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 558.4685164
+  },
+  {
+    "shot": 85,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ADA CLEO T\u00DA BIX ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 560.3465949
+  },
+  {
+    "shot": 86,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 562.2606423
+  },
+  {
+    "shot": 87,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 564.1307676
+  },
+  {
+    "shot": 88,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 566.056223
+  },
+  {
+    "shot": 89,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 567.9249747
+  },
+  {
+    "shot": 90,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 569.8412762
+  },
+  {
+    "shot": 91,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 571.7087388
+  },
+  {
+    "shot": 92,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 573.624065
+  },
+  {
+    "shot": 93,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 575.5097302
+  },
+  {
+    "shot": 94,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 577.4213158
+  },
+  {
+    "shot": 95,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 579.3066998
+  },
+  {
+    "shot": 96,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 581.2085277
+  },
+  {
+    "shot": 97,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 583.0896929
+  },
+  {
+    "shot": 98,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 585.0073362
+  },
+  {
+    "shot": 99,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 586.8773329
+  },
+  {
+    "shot": 100,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 588.812956
+  },
+  {
+    "shot": 101,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 590.6896505
+  },
+  {
+    "shot": 102,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 592.6089305
+  },
+  {
+    "shot": 103,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 594.4912131
+  },
+  {
+    "shot": 104,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 596.409306
+  },
+  {
+    "shot": 105,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 598.291382
+  },
+  {
+    "shot": 106,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 600.2059288
+  },
+  {
+    "shot": 107,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 602.0749649
+  },
+  {
+    "shot": 108,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 603.9870142
+  },
+  {
+    "shot": 109,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 605.8559422
+  },
+  {
+    "shot": 110,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 607.7543695
+  },
+  {
+    "shot": 111,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 609.6409398
+  },
+  {
+    "shot": 112,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 611.5568797
+  },
+  {
+    "shot": 113,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 613.4371521
+  },
+  {
+    "shot": 114,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 615.3591413
+  },
+  {
+    "shot": 115,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 617.2210386
+  },
+  {
+    "shot": 116,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 619.1443175
+  },
+  {
+    "shot": 117,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 621.0033965
+  },
+  {
+    "shot": 118,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 622.9068589
+  },
+  {
+    "shot": 119,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 624.7700786
+  },
+  {
+    "shot": 120,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 626.686738
+  },
+  {
+    "shot": 121,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 628.551905
+  },
+  {
+    "shot": 122,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 630.4683141
+  },
+  {
+    "shot": 123,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 632.354553
+  },
+  {
+    "shot": 124,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 634.2707991
+  },
+  {
+    "shot": 125,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 636.1550769
+  },
+  {
+    "shot": 126,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 638.0683537
+  },
+  {
+    "shot": 127,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 639.9383501
+  },
+  {
+    "shot": 128,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 641.8358562
+  },
+  {
+    "shot": 129,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 643.703902
+  },
+  {
+    "shot": 130,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 645.6192234
+  },
+  {
+    "shot": 131,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 647.484257
+  },
+  {
+    "shot": 132,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 649.4034588
+  },
+  {
+    "shot": 133,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 651.3102101
+  },
+  {
+    "shot": 134,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 653.2376607
+  },
+  {
+    "shot": 135,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 655.1157457
+  },
+  {
+    "shot": 136,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 657.0406639
+  },
+  {
+    "shot": 137,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 658.9037624
+  },
+  {
+    "shot": 138,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 660.8384679
+  },
+  {
+    "shot": 139,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 662.7215094
+  },
+  {
+    "shot": 140,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 664.6189935
+  },
+  {
+    "shot": 141,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 666.4909036
+  },
+  {
+    "shot": 142,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 668.40321
+  },
+  {
+    "shot": 143,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 670.2866372
+  },
+  {
+    "shot": 144,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 672.2060348
+  },
+  {
+    "shot": 145,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 674.0661865
+  },
+  {
+    "shot": 146,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 675.9716892
+  },
+  {
+    "shot": 147,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 677.8353227
+  },
+  {
+    "shot": 148,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 679.7519356
+  },
+  {
+    "shot": 149,
+    "at": {
+      "url": "/games/234266/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "GANA QUIEN LLEGUE A 31 Bix Ada Cleo NOS 0 ELLOS 0 1 NOS FALTA 1 ELIGE EL TRUMP GANASTE LA APUESTA: 1 CORAZONES DIAMANTES PICAS TR\u00C9BOLES TU apuesta 1 SAM ELIGE EL TRUMP K 10 9 Q K 10 Cambiar el orden de tus cartas CONFIRMAR CORAZONES",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TU apuesta 1"
+        ],
+        [
+          12,
+          "TU"
+        ]
+      ]
+    },
+    "t": 681.6218884
+  }
+]
