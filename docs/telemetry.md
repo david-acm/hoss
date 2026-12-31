@@ -62,10 +62,18 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   store (below).
 
 - **A lost follow-up message:** one Error line when a `GameChanged` (the push or the bot driver) or a `BotTurn` is
-  dead-lettered after its retries (two at once, then after 0.1 s, 0.5 s and 2 s), written by `GameMessageRetries`.
+  given up after its retries (two at once, then after 0.1 s, 0.5 s and 2 s; or the third try cancelled after 60 s on a
+  database that hangs), written by `GivenUpGameMessages`.
   Category `Hoss.GameMessageRetries`; properties `MessageType`, `GameId` and `Attempts`, with the last exception. The
-  message itself stays in Wolverine's dead-letter table (`hoss.wolverine_dead_letters`). Pinned by the chaos experiment
+  message itself then goes to Wolverine's dead-letter table (`hoss.wolverine_dead_letters`); when that write fails too, Wolverine
+  says so in an Error of its own and tries the message again later, so a message can have more than one of these lines. Pinned by the chaos experiment
   `GameChangedDeliveryShould.Log_one_error_with_the_game_when_a_push_keeps_failing`.
+- **A lost message made good:** written by `LostGameMessages`, category `Hoss.LostGameMessages`, property `GameId`: one
+  Information line when a game whose message was given up was sent its change again (`Times`: how often at this
+  version of the table), one Warning, with the exception, when it could not be read or sent at first (once per loss, however long the
+  outage), and one Error when it is given up after 20 tries (`Times`; the exception when it could
+  not be read; docs/decisions/0003-bots.md). Pinned by
+  `BotTableStallShould` and `LostGameMessagesShould`.
 - **The database did not answer:** one Warning per API call that a database exception ended (the 503
   `DatabaseUnavailable` ProblemDetails, #96), written by `Features/DatabaseUnavailable`. Category
   `Hoss.Features.DatabaseUnavailable`; properties `Method` and `Path`, plus the exception. A burst of these right after

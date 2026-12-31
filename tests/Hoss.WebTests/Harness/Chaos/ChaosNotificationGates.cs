@@ -38,7 +38,7 @@ public sealed class ChaosNotificationGates
 public sealed class ChaosBotGates
 {
   private readonly ChaosGateTable _gates = new();
-  private readonly ConcurrentDictionary<int, ChaosCountdown> _failures = new();
+  private readonly ConcurrentDictionary<int, (ChaosCountdown Countdown, Func<Exception> Create)> _failures = new();
 
   public ChaosHold Hold(int gameId) => _gates.Hold(gameId, ChaosChain.BotTurn);
 
@@ -54,9 +54,17 @@ public sealed class ChaosBotGates
   /// </summary>
   public ChaosBotStand HoldAll(int gameId) => _stands.GetOrAdd(gameId, _ => new ChaosBotStand());
 
-  public void Fail(int gameId, int times = 1) => _failures[gameId] = new ChaosCountdown(times);
+  public void Fail(int gameId, int times = 1) =>
+    _failures[gameId] = (new ChaosCountdown(times), () => new ChaosDatabaseException($"Injected: bot turn for game {gameId} failed"));
 
-  public int FailuresFor(int gameId) => _failures.TryGetValue(gameId, out var f) ? f.Fired : 0;
+  /// <summary>
+  /// The next turns end as a try does on a database that hangs rather than refuses: Wolverine cancels it after its execution
+  /// timeout (60 s; here at once), so it ends in an <see cref="OperationCanceledException"/>, not a database error.
+  /// </summary>
+  public void TimeOut(int gameId, int times = 1) =>
+    _failures[gameId] = (new ChaosCountdown(times), () => new OperationCanceledException($"Injected: bot turn for game {gameId} timed out"));
+
+  public int FailuresFor(int gameId) => _failures.TryGetValue(gameId, out var f) ? f.Countdown.Fired : 0;
 
   /// <summary>How many bot turns for the game started (held and failed ones included).</summary>
   public int StartedFor(int gameId) => _gates.StartedFor(gameId, ChaosChain.BotTurn);
@@ -114,8 +122,8 @@ public sealed class ChaosBotGates
       await _gates.BeforeAsync(ChaosChain.BotTurn, gameId, ct);
     if (_dropping)
       return false;
-    if (_failures.TryGetValue(gameId, out var failing) && failing.TryFire())
-      throw new ChaosDatabaseException($"Injected: bot turn for game {gameId} failed");
+    if (_failures.TryGetValue(gameId, out var failing) && failing.Countdown.TryFire())
+      throw failing.Create();
     return true;
   }
 }

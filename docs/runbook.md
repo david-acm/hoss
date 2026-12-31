@@ -73,8 +73,15 @@ tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAI
    over is one caller; many tags on one limit (or on an `overall` one) is real demand, so raise the number in
    `RateLimitRules`. `Live per client at once` is one address holding 30 live connections (tabs or apps). To stop
    refusing at once, switch the flag off (docs/feature-flags.md): it takes effect within about five minutes, no deploy.
-5. **Dead-lettered messages** (a game stuck waiting): `GameMessageRetries` logs one Error per dead letter, with
-   `MessageType` and `GameId`; `BotRecovery` sends due bot turns again on the next start, so a restart unsticks bot tables.
+5. **Given-up messages** (a game stuck waiting): one Error line "was given up" per message whose tries ran out, category
+   `Hoss.GameMessageRetries`, with `MessageType` and `GameId`. The server sends that game its change again by itself once the
+   database answers (`LostGameMessages`: an Information line when it has), so look at the database first. A table is stuck
+   if its last line is not that one:
+   - an Error "keeps losing its messages": given up after about ten minutes, a bug or a damaged game rather than an outage.
+   - nothing more after "was given up", or only the Warning "cannot be read yet": the database is still out, or the server
+     stopped meanwhile (a deploy) and forgot it.
+
+   A restart tries every waiting bot once more (`BotRecovery`).
 
 ## Too many players
 
