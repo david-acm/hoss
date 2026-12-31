@@ -298,7 +298,8 @@ than the view, and otherwise re-reads (`PushPayloadShould`; `PushedView` holds t
 command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
-(about 20 s after a restart, about 65 s after a crash). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
+(about 20 s after a restart, about 65 s after a crash). The messages of a save that landed but looked failed are queued by nobody;
+Wolverine hands them out again after `InboxStaleTime` (30 s here, `CritterStack`; ADR 0003). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
 0.5 s / 2 s), requeues a cancelled run (a shutdown, or 60 s on a database that hangs) twice; whichever way the tries run out,
 `GivenUpGameMessages` (Wolverine's dead-letter interceptor) logs one Error (`MessageType`, `GameId`) and tells `LostGameMessages`. A
 `BotTurn` that lost its race (`ConcurrencyException`) is discarded on every attempt, a retry's too (#402: Wolverine's
@@ -422,7 +423,7 @@ bots move at once unless `BotsThink(delay)`. `RestartAsync` (graceful), `KillAsy
 nothing released; the closest in-process crash) and `StartSecondInstanceAsync` (same database, no backplane). Seams, all
 keyed by game: `Pushes` (`ChaosHubContext`: hold, duplicate or fail the push), `Notifications` (hold `GameChanged` on the
 push or bot-driver chain before it reads the snapshot), `Bots` (hold or fail a `BotTurn`), `Commits` (Polecat listener:
-hold the commit, fail it with a database error or a `ConcurrencyException`), `Loads` (fail a handler's read of the game:
+hold the commit, fail it with a database error or a `ConcurrencyException`, or let it land and lose its answer), `Loads` (fail a handler's read of the game:
 a session logger on the handler's own session, since Wolverine never takes handler sessions from the container; `FailRead`
 fails one viewer's `GET /api/games/{id}`), `Joins` (a hub filter: fail `JoinGame`), `Outage` (the app unreachable through
 the players' ingress; a player pinned to a host is not cut off) and, per player, `ClientHttpFaults` (hold or lose a
