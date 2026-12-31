@@ -104,6 +104,24 @@ the_scorecard_history_is_kept() {
     || { echo "AppEvents does not keep 90 days in workload.bicep"; return 1; }
 }
 
+# The privacy policy says diagnostics are kept 30 days. Azure keeps every Application Insights table 90 days whatever the
+# workspace says, so each one but AppEvents must be set to 30 by name. The list is Microsoft's:
+# https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure#log-tables-with-90-day-default-retention
+the_diagnostics_are_kept_30_days() {
+  local tables listed t ok=0
+  tables="$(sed -n '/^var diagnosticsTables = \[/,/^\]/p' "$WORKLOAD")"
+  for t in AppAvailabilityResults AppBrowserTimings AppDependencies AppExceptions AppGenAIContent AppMetrics \
+    AppPageViews AppPerformanceCounters AppRequests AppSystemEvents AppTraces; do
+    grep -qx "  '$t'" <<< "$tables" || { echo "workload.bicep leaves $t at Azure's 90 days"; ok=1; }
+  done
+  if grep -q "'AppEvents'" <<< "$tables"; then echo "AppEvents is in the 30-day list: the scorecard needs its 90"; ok=1; fi
+  listed="$(grep -A12 "in diagnosticsTables: {" "$WORKLOAD")"
+  grep -q " retentionInDays: 30$" <<< "$listed" || { echo "the listed tables do not keep 30 days"; ok=1; }
+  # Without it Azure would only move the older rows to long-term retention, not delete them.
+  grep -q " totalRetentionInDays: 30$" <<< "$listed" || { echo "the listed tables keep rows longer in long-term retention"; ok=1; }
+  return $ok
+}
+
 # The live smoke run's browsers hold one device id (tests/Hoss.E2eTests/SmokeDevice.cs) so the scorecard can leave them
 # out: the query must name that same id.
 the_scorecard_leaves_out_the_smoke_run() {
@@ -136,6 +154,7 @@ check "the owner's panels have their queries" the_owners_panels_are_there
 check "the dashboard is tagged for Application Insights" the_dashboard_shows_in_app_insights
 check "the workload deploys the dashboard" the_workload_deploys_the_dashboard
 check "the scorecard's 90 days of AppEvents are kept" the_scorecard_history_is_kept
+check "every other Application Insights table keeps 30 days" the_diagnostics_are_kept_30_days
 check "the scorecard leaves out the live smoke run" the_scorecard_leaves_out_the_smoke_run
 check "the compiled dashboard carries every query" the_compiled_dashboard_carries_every_query
 
