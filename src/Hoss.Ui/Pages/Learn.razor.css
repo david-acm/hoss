@@ -507,6 +507,37 @@
   animation: none;
 }
 
+/* A hand's title, in the middle of the felt over its seats while the cards are dealt. */
+.hand-title {
+  grid-area: felt;
+  place-self: center;
+  z-index: 5;
+  width: min(100% - 28px, 340px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 14px 18px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  text-align: center;
+  pointer-events: none;
+  zoom: var(--hoss-screen-zoom);
+  animation: panel-in var(--hoss-motion-enter) var(--hoss-motion-ease-spring);
+}
+
+.heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---- The cards over the table: the name, a hand's score, the end ---- */
 
 /* Over the whole screen, not only the column, which a tablet on its side shows wood on both sides of. */
@@ -605,20 +636,41 @@
   font-size: 21px;
 }
 
-.learned {
+/* What to remember from the hand, under a line of its own. */
+.recap {
+  align-self: stretch;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1.5px solid var(--hoss-banner-edge);
+}
+
+/* The lesson's words down one side, what each means beside it. */
+.learned {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 9px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.2;
+  text-align: left;
 }
 
 .word {
-  padding: 3px 11px;
+  padding: 2px 10px;
   border-radius: var(--hoss-radius-pill);
   background: var(--hoss-surface);
   color: var(--hoss-text);
   font-weight: 700;
-  font-size: 16px;
+  text-align: center;
+}
+
+.means {
+  margin: 0;
+  font-weight: 600;
 }
 
 .main {
@@ -714,6 +766,12 @@
   .actions { padding: 6px 2px 8px; }
   .card-panel { gap: 7px; padding: 16px 14px; }
   .scrim { gap: 10px; }
+
+  /* The last card is the tallest: it takes the room over it, and the crown stays with the taller phones. */
+  .scrim.ending { padding-top: calc(12px + var(--hoss-safe-top)); }
+  .ending ::deep .crown { display: none; }
+  .learned { gap: 3px 8px; font-size: 15px; }
+  .recap { padding-top: 7px; }
 }
 
 /* The logo steps aside where there is no height for it. */
@@ -772,6 +830,7 @@
   .pointing ::deep i::after,
   .pointing ::deep .hand,
   .with-next > .main.next,
+  .hand-title,
   .card-panel { animation: none; }
 
   .pointing[data-on="look"] .dim,

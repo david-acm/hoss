@@ -144,9 +144,22 @@
       }
     </div>
 
+    @* The hand's title, over the felt while the cards are dealt: it goes by itself, so a screen reader hears it with the words. *@
+    @if (step.Title is { } title)
+    {
+      <div class="hand-title" data-testid="hand-title" aria-hidden="true" @key="step.Moment.Hand">
+        <span class="kicker">@W.FirstGame.HandOf(step.Moment.Hand)</span>
+        <span class="panel-title">@title(W.FirstGame)</span>
+      </div>
+    }
+
     <div class="coach @(step.Tap == FirstGameTap.Next ? "with-next" : "")" data-testid="learn-words" data-words>
       <div role="status" aria-live="polite" aria-label="@W.FirstGame.Lesson">
-        @if (_words is { } words)
+        @if (step.Title is { } heard)
+        {
+          <span class="heard" data-testid="hand-title-heard">@heard(W.FirstGame)</span>
+        }
+        else if (_words is { } words)
         {
           @* While the others play the last words stay, quieter. *@
           <div class="line @(step.Line is null ? "past" : "")" @key="words"><LessonWords Text="@words" Tap="@(step.Tap is not null and not FirstGameTap.Next)" /></div>
@@ -188,25 +201,33 @@
           <span class="panel-title">@score.Title(W.FirstGame)</span>
           <span class="points @(score.Ours ? "" : "them")" data-testid="learn-points">@(score.Ours ? "" : $"{W.Table.ThemShort} ")@(score.Points > 0 ? $"+{score.Points}" : $"−{-score.Points}")</span>
           <span class="panel-line">@score.Why(W.FirstGame)</span>
+          @if (score.Recap is { } recap)
+          {
+            <span class="recap" data-testid="learn-recap">
+              <span class="kicker">@W.FirstGame.Remember</span>
+              <span class="panel-line">@recap(W.FirstGame)</span>
+            </span>
+          }
         </div>
         <button type="button" class="main" data-testid="learn-next" data-coach="focus" @onclick="() => TapAsync(FirstGameTap.Score)">@(step.Moment.Hand == 4 ? W.FirstGame.SeeTheScore : W.FirstGame.NextHand)</button>
       </div>
     }
     else if (step.Tap == FirstGameTap.End)
     {
-      <div class="scrim">
+      <div class="scrim ending">
         <div class="card-panel scored" role="dialog" aria-modal="true" aria-label="@W.FirstGame.YouWon" data-testid="learn-end">
           <Sparkles Burst="true" />
           <Crown />
           <span class="panel-title">@W.FirstGame.YouWon</span>
           <span class="final" data-testid="learn-final">@W.FirstGame.Score(view.ScoreUs, view.ScoreThem)</span>
           <span class="panel-line">@W.FirstGame.YouNowKnow</span>
-          <span class="learned" data-testid="learned">
-            @foreach (var word in W.FirstGame.Learned)
+          <dl class="learned" data-testid="learned">
+            @foreach (var (word, means) in W.FirstGame.Learned.Zip(W.FirstGame.Means))
             {
-              <span class="word">@word</span>
+              <dt class="word">@word</dt>
+              <dd class="means">@means</dd>
             }
-          </span>
+          </dl>
           <span class="panel-line">@W.FirstGame.NextARealOne</span>
         </div>
         <button type="button" class="main" data-testid="play-a-real-one" data-coach="focus" disabled="@_busy" @onclick="PlayARealOneAsync">@W.FirstGame.PlayARealOne</button>

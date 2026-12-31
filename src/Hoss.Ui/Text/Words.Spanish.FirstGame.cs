@@ -20,6 +20,15 @@ public sealed partial record Words
     NextHand = "SIGUIENTE RONDA",
     Next = "SIGUIENTE",
 
+    WinTricks = "Gana manos",
+    MakeAPromise = "Haz una promesa",
+    BreakTheirPromise = "Rompe su promesa",
+    GoForAllSix = "Ve por las seis",
+    Remember = "RECUERDA",
+    HighestPicksTrump = "La apuesta más alta elige el trump.",
+    ASetCosts = "El equipo que se hunde pierde lo que apostó.",
+    AHossIs = "Un Hoss son las seis manos, sin tu pareja.",
+
     MeetAda = "Esta es {u=Ada}. Ustedes dos son un equipo.",
     FourCards = "{p=Cuatro cartas}, una gana: eso es una [MANO].",
     YourFirst = "La ganaste, así que {u=tu equipo} ya tiene su primera mano.",
@@ -89,8 +98,17 @@ public sealed partial record Words
 
     YouWon = "¡GANASTE!",
     Score = (us, them) => $"{Signed(us)} a {Signed(them)}",
-    YouNowKnow = "Ya sabes qué es",
-    Learned = ["una mano", "el trump", "una apuesta", "hundirse", "los bars", "un Hoss"],
+    YouNowKnow = "Ahora ya sabes",
+    Learned = ["Mano", "Trump", "Apuesta", "Hundirse", "Bars", "Hoss"],
+    Means =
+    [
+      "cuatro cartas, una gana.",
+      "el palo que manda. Les gana a los demás.",
+      "las manos que prometes.",
+      "romper la promesa. Pierdes lo que apostaste.",
+      "las dos jotas del color del trump, arriba.",
+      "las seis manos, sin ayuda.",
+    ],
     NextARealOne = "Ahora, una de verdad con bots fáciles. Tú eliges las cartas y gana el primer equipo en llegar a 31 puntos.",
     PlayARealOne = "JUGAR UNA DE VERDAD",
     Home = "Ahora no",

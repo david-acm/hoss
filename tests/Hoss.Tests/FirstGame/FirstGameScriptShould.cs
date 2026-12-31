@@ -156,6 +156,40 @@ public sealed class FirstGameScriptShould
       Steps[at - 1].Moment.Hand.Should().Be(hand - 1);
   }
 
+  /// <summary>Every hand says what it is about while its cards are dealt, once, and asks for no tap to go on.</summary>
+  [Fact]
+  public void Open_every_hand_with_its_title()
+  {
+    var titles = Steps.Where(s => s.Title is not null).ToList();
+
+    titles.Select(s => (s.Moment.Hand, s.Title!(Words.English.FirstGame))).Should()
+      .Equal((1, "Win tricks"), (2, "Make a promise"), (3, "Break their promise"), (4, "Go for all six"));
+    titles.Should().OnlyContain(s => s.Tap == null && s.Line == null && s.Pause >= TimeSpan.FromSeconds(2));
+    titles.Where(s => s.Moment.Hand > 1).Should().OnlyContain(s => s.Moment.Moves == 1, "the deal is the hand's first move");
+    Steps[0].Title.Should().NotBeNull("the first hand is dealt already, so its title comes before anything else");
+  }
+
+  /// <summary>Every hand's score has one line to remember; the first hand's recap is the timeline after it.</summary>
+  [Fact]
+  public void End_every_hand_with_a_recap()
+  {
+    var scores = Steps.Where(s => s.Score is not null).ToList();
+
+    scores.Select(s => s.Score!.Recap?.Invoke(Words.English.FirstGame)).Should()
+      .Equal(null, "The highest bid picks trump.", "A team that is set loses what it bid.", "A Hoss is all six tricks, without your partner.");
+    Steps[Steps.ToList().IndexOf(scores[0]) + 1].Tap.Should().Be(FirstGameTap.Timeline);
+  }
+
+  [Theory]
+  [MemberData(nameof(Languages))]
+  public void Say_what_each_word_means(string language)
+  {
+    var words = In(language).FirstGame;
+
+    words.Learned.Should().HaveCount(6);
+    words.Means.Should().HaveCount(6).And.OnlyContain(m => m.Length <= 45, "two rows at most beside the word on a small phone");
+  }
+
   [Fact]
   public void Replay_the_first_hand_as_marbles()
   {

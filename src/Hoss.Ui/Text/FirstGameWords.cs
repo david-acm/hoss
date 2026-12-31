@@ -30,6 +30,16 @@ public sealed record FirstGameWords
   /// <summary>The button under words that ask for nothing else: "NEXT".</summary>
   public required string Next { get; init; }
 
+  // Each hand: its title while the cards are dealt, and what to remember on its score (the first is replayed as marbles instead).
+  public required string WinTricks { get; init; }
+  public required string MakeAPromise { get; init; }
+  public required string BreakTheirPromise { get; init; }
+  public required string GoForAllSix { get; init; }
+  public required string Remember { get; init; }
+  public required string HighestPicksTrump { get; init; }
+  public required string ASetCosts { get; init; }
+  public required string AHossIs { get; init; }
+
   // Hand 1: the cards.
   public required string MeetAda { get; init; }
   public required string FourCards { get; init; }
@@ -107,7 +117,10 @@ public sealed record FirstGameWords
   /// <summary>(yours, theirs): "21 to −4".</summary>
   public required Func<int, int, string> Score { get; init; }
   public required string YouNowKnow { get; init; }
+  /// <summary>The lesson's six words, in the order they came.</summary>
   public required IReadOnlyList<string> Learned { get; init; }
+  /// <summary>What each of <see cref="Learned"/> means, in the same order.</summary>
+  public required IReadOnlyList<string> Means { get; init; }
   public required string NextARealOne { get; init; }
   public required string PlayARealOne { get; init; }
   public required string Home { get; init; }

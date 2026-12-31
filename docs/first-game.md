@@ -9,8 +9,10 @@ and one with every card face up.
 1. **One trick**, before anything else: can you beat the Q♦? The ace glows. "I know how to play" goes to the landing page.
 2. **Their name**, after that first win (left out when the device remembers one).
 3. **Four hands**: 1 is cards only (trick, trump), 2 is a promise of their own (bid), 3 breaks the other team's (set), 4 is a Hoss
-   (bars). After hand 1 a short timeline replays it as marbles.
-4. **PLAY A REAL ONE**: an ordinary table of Easy bots with Guided on, to 31. "Not now" goes to the landing page.
+   (bars). Each opens with its title over the felt while the cards are dealt ("Make a promise"), and ends on its score with one
+   line to remember ("The highest bid picks trump."). Hand 1's recap is a short timeline that replays it as marbles.
+4. **The summary**: the six words of the lesson, each with what it means.
+5. **PLAY A REAL ONE**: an ordinary table of Easy bots with Guided on, to 31. "Not now" goes to the landing page.
 
 The how-to-play page has the long timeline, behind WATCH.
 
@@ -35,6 +37,7 @@ In a real game Guided mode says the same about the trick just taken, with the `T
   hand reads as one story and not as a list.
 - **The words wear the colour of what they mean**: red suits red, our team and theirs in their colours, a card by its name and
   sign on a small card ("Ace of ♦"), a suit's sign beside its name. A black suit's name keeps the panel's light ink, where black can't be read.
+- **Titles and recaps cost no tap.** A title goes by itself with the deal; a recap stands on the score card that was there already.
 - **The words are short**, three rows on a small phone at most.
 - **Nobody is told off.** The only move on offer is a good one.
 - **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, and the timeline turns into still pictures.

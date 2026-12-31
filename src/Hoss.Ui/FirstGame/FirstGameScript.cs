@@ -62,7 +62,11 @@ public readonly record struct FirstGameLook(FirstGameSpot Spot, int At = 0, Card
 }
 
 /// <summary>What a hand scored, on its card: "PROMISE KEPT!", "+4" and why.</summary>
-public sealed record FirstGameScore(Func<FirstGameWords, string> Title, Func<FirstGameWords, string> Why, int Points, bool Ours);
+public sealed record FirstGameScore(Func<FirstGameWords, string> Title, Func<FirstGameWords, string> Why, int Points, bool Ours)
+{
+  /// <summary>The one thing to remember from the hand; null for the first one, which the timeline replays instead.</summary>
+  public Func<FirstGameWords, string>? Recap { get; init; }
+}
 
 /// <summary>
 /// One step of the first game: the table's moment, the words, and either the one thing to tap (<see cref="Tap"/>) or, while the
@@ -71,6 +75,9 @@ public sealed record FirstGameScore(Func<FirstGameWords, string> Title, Func<Fir
 /// <param name="Line">The words (their marks: <see cref="LessonText"/>), or null when the ones on screen stay.</param>
 public sealed record FirstGameStep(FirstGameMoment Moment, Func<FirstGameWords, string>? Line)
 {
+  /// <summary>What the hand is about, over the felt while its cards are dealt; it asks for no tap.</summary>
+  public Func<FirstGameWords, string>? Title { get; init; }
+
   public FirstGameTap? Tap { get; init; }
 
   public Card? Card { get; init; }
@@ -137,6 +144,7 @@ public static class FirstGameScript
 
     // Hand 1: only cards. Ada's promise and trump are already made, and stay a surprise.
     s.HandAfterItsFirstTrick(1);
+    s.Title(w => w.WinTricks);
     s.Say(w => w.MeetAda, On(FirstGameSpot.Seat, Ada), step => step with { MeetAda = true });
     s.Say(w => w.FourCards, Cards("AD QD 10D 9D"));
     s.Gather();
@@ -170,7 +178,7 @@ public static class FirstGameScript
     // Hand 2: your own promise, and the boss suit you pick.
     s.Hand(2);
     s.Ask(w => w.YouDeal, FirstGameTap.Deal);
-    s.Dealt();
+    s.Dealt(w => w.MakeAPromise);
     s.Say(w => w.HowManyTricks, On(FirstGameSpot.Hand));
     s.OthersBid();
     s.Say(w => w.EveryonePromises, On(FirstGameSpot.Bid, Cleo));
@@ -189,11 +197,11 @@ public static class FirstGameScript
     s.Say(w => w.ThatsThree, On(FirstGameSpot.Tricks, 3));
     s.PlayOn("KS", w => w.ExtraOnes);
     s.PlayOn("AC", w => w.LastCard);
-    s.Score(new(w => w.PromiseKept, w => w.YouKept, 5, Ours: true));
+    s.Score(new(w => w.PromiseKept, w => w.YouKept, 5, Ours: true) { Recap = w => w.HighestPicksTrump });
 
     // Hand 3: their promise, and how to break it.
     s.Hand(3);
-    s.Dealt();
+    s.Dealt(w => w.BreakTheirPromise);
     s.OthersBid();
     s.Say(w => w.CleoPromises, On(FirstGameSpot.Bid, Cleo));
     s.Bid(w => w.LetThemTry);
@@ -213,11 +221,11 @@ public static class FirstGameScript
     s.Say(w => w.AdasAce, Cards("AH"));
     s.Gather();
     s.Say(w => w.TheHandStops, On(FirstGameSpot.Flag));
-    s.Score(new(w => w.YouStoppedThem, w => w.TheyBroke, -4, Ours: false));
+    s.Score(new(w => w.YouStoppedThem, w => w.TheyBroke, -4, Ours: false) { Recap = w => w.ASetCosts });
 
     // Hand 4: a Hoss, with cards that can't lose.
     s.Hand(4);
-    s.Dealt();
+    s.Dealt(w => w.GoForAllSix);
     s.OthersBid();
     s.Say(w => w.AllSix, On(FirstGameSpot.Hand));
     s.Bid(w => w.TapHoss);
@@ -235,7 +243,7 @@ public static class FirstGameScript
     s.PlayOn("KH", w => w.ToGo(3, "KH"));
     s.PlayOn("AS", w => w.ToGo(2, "AS"));
     s.PlayOn("KS", w => w.ToGo(1, "KS"));
-    s.Score(new(w => w.HossMade, w => w.OnYourOwn, 12, Ours: true));
+    s.Score(new(w => w.HossMade, w => w.OnYourOwn, 12, Ours: true) { Recap = w => w.AHossIs });
     s.Ask(null, FirstGameTap.End);
     return s.Steps;
   }
@@ -287,10 +295,13 @@ public static class FirstGameScript
 
     public void Score(FirstGameScore score) => Ask(null, FirstGameTap.Score, step => step with { Score = score, HideBid = false, HideTrump = false });
 
-    public void Dealt()
+    /// <summary>The hand's title, for as long as a deal takes.</summary>
+    public void Title(Func<FirstGameWords, string> title) => Steps.Add(At(null) with { Title = title, Pause = DealLanded });
+
+    public void Dealt(Func<FirstGameWords, string> title)
     {
       _moves = 1;
-      Wait(DealLanded);
+      Title(title);
     }
 
     /// <summary>The bids, or the trick, held on the table until now go to their winner.</summary>

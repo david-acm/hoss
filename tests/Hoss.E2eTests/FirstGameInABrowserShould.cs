@@ -210,6 +210,12 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       if (!top || !t.contains(top)) found.push(`the control is covered by ${top?.className}`);
       if (r.width < 36 || r.height < 44) found.push(`the control is small: ${Math.round(r.width)}x${Math.round(r.height)}`);
+      const panel = document.querySelector('.scrim .card-panel');
+      for (const words of panel?.querySelectorAll('.kicker, .panel-line, .word, .means') ?? []) {
+        const [w, p] = [box(words), box(panel)];
+        if (w.bottom > p.bottom + 1 || w.right > p.right + 1 || w.left < p.left - 1) { found.push(`the card cuts its words: "${words.textContent.trim()}"`); break; }
+      }
+      if (panel && box(panel).top < 0) found.push(`the card starts ${Math.round(-box(panel).top)}px over the screen`);
       if (document.querySelector('.scrim')) return found;
       const parts = ['.top', '.felt', '.coach', '[data-testid=hand]', '.bid-pad, .actions .main'].map(s => [s, document.querySelector(s)]).filter(p => p[1]);
       for (let i = 0; i < parts.length; i++)

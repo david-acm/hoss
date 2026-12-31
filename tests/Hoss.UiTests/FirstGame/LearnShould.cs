@@ -188,7 +188,9 @@ public sealed class LearnShould : UiTest
 
     asked.Where((tap, i) => tap != FirstGameTap.Timeline || asked[i - 1] != tap).Should().Equal(FirstGameScript.Steps.Where(s => s.Tap is not null and not FirstGameTap.End).Select(s => s.Tap!.Value));
     TextOf(cut.Find("[data-testid=learn-final]")).Should().Contain("21").And.Contain("−4");
-    cut.FindAll("[data-testid=learned] .word").Should().HaveCount(6);
+    var words = language == "es" ? Words.Spanish : Words.English;
+    cut.FindAll("[data-testid=learned] .word").Select(TextOf).Should().Equal(words.FirstGame.Learned);
+    cut.FindAll("[data-testid=learned] .means").Select(TextOf).Should().Equal(words.FirstGame.Means);
     Api.Usage.Select(u => u.Event).Should().Contain("LearnStarted").And.Contain("LearnFinished");
   }
 
@@ -310,6 +312,21 @@ public sealed class LearnShould : UiTest
   }
 
   [Fact]
+  public void ShowTheHandsTitleWhileItsCardsAreDealt()
+  {
+    Session.Name = "Ann";
+    Navigation.NavigateTo("/learn?hand=3");
+    var cut = Opened();
+
+    TextOf(cut.WaitForElement("[data-testid=hand-title]")).Should().Contain("HAND 3 OF 4").And.Contain("Break their promise");
+    TextOf(cut.Find("[data-testid=learn-words] [role=status]")).Should().Be("Break their promise", "a screen reader hears it with the words");
+    cut.FindAll(Tap).Should().BeEmpty("it goes by itself");
+
+    NextTap(cut);
+    cut.FindAll("[data-testid=hand-title], [data-testid=hand-title-heard]").Should().BeEmpty();
+  }
+
+  [Fact]
   public void SayWhoseTheBrokenPromiseWas()
   {
     Services.GetRequiredService<GameSession>().Name = "Ann";
@@ -320,6 +337,7 @@ public sealed class LearnShould : UiTest
 
     TextOf(cut.Find("[data-testid=learn-points]")).Should().Be("THEM −4");
     TextOf(cut.Find("[data-testid=learn-score]")).Should().Contain("YOU STOPPED THEM!");
+    TextOf(cut.Find("[data-testid=learn-recap]")).Should().Contain("REMEMBER").And.Contain("A team that is set loses what it bid.");
   }
 
   [Fact]
@@ -327,6 +345,7 @@ public sealed class LearnShould : UiTest
   {
     var cut = AtTheTable();
     PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
+    cut.FindAll("[data-testid=learn-recap]").Should().BeEmpty("the marbles are this hand's recap");
 
     cut.Find("[data-testid=learn-next]").Click();
     cut.WaitForElement("[data-testid=game-timeline]");

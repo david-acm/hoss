@@ -20,6 +20,15 @@ public sealed partial record Words
     NextHand = "NEXT HAND",
     Next = "NEXT",
 
+    WinTricks = "Win tricks",
+    MakeAPromise = "Make a promise",
+    BreakTheirPromise = "Break their promise",
+    GoForAllSix = "Go for all six",
+    Remember = "REMEMBER",
+    HighestPicksTrump = "The highest bid picks trump.",
+    ASetCosts = "A team that is set loses what it bid.",
+    AHossIs = "A Hoss is all six tricks, without your partner.",
+
     MeetAda = "This is {u=Ada}. You two are a team.",
     FourCards = "{p=Four cards}, one winner: that’s a [TRICK].",
     YourFirst = "You won it, so {u=your team} has its first trick.",
@@ -90,7 +99,16 @@ public sealed partial record Words
     YouWon = "YOU WON!",
     Score = (us, them) => $"{Signed(us)} to {Signed(them)}",
     YouNowKnow = "You now know",
-    Learned = ["trick", "trump", "bid", "set", "bars", "Hoss"],
+    Learned = ["Trick", "Trump", "Bid", "Set", "Bars", "Hoss"],
+    Means =
+    [
+      "four cards, one winner.",
+      "the boss suit. It beats the others.",
+      "how many tricks you promise.",
+      "a broken promise. You lose what you bid.",
+      "both jacks in trump’s color, on top.",
+      "all six tricks, on your own.",
+    ],
     NextARealOne = "Next, a real one with easy bots. You choose the cards, and the first team to 31 points wins.",
     PlayARealOne = "PLAY A REAL ONE",
     Home = "Not now",
