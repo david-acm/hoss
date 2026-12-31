@@ -60,7 +60,7 @@ public sealed class TutorialReviewVideo(HossAppFixture app)
       {
         if (page.Url.Contains("/games/"))
           break;
-        await page.Locator("button[data-coach=focus]:not([disabled]), [data-testid=timeline-next]:not([disabled]), [data-testid=timeline-done]:not([disabled]), [data-testid=learn-name-field]").First.WaitForAsync(new() { Timeout = 60_000 });
+        await page.Locator("button[data-coach=focus]:not([disabled]), [data-testid=timeline-next]:not([disabled]), [data-testid=timeline-done]:not([disabled]), [data-testid=learn-name-field], [data-testid=bid-cards], [data-testid=bidding]").First.WaitForAsync(new() { Timeout = 60_000 });
         var ready = clock.Elapsed.TotalSeconds;
         await page.WaitForTimeoutAsync(700);
         var at = await page.EvaluateAsync<string>(Read);
