@@ -1,0 +1,3429 @@
+[
+  {
+    "shot": 1,
+    "ready": 1.5383698,
+    "tapped": 3.42043,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "140",
+      "frame": null,
+      "words": "Go for all six",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 CLEO BIDS NEXT Bix Ada Cleo HAND 4 OF 4 Go for all six Go for all six A K A K J J",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "CLEO BIDS NEXT"
+        ],
+        [
+          12,
+          "CLEO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 2,
+    "ready": 5.2785361,
+    "tapped": 7.1408858,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "143",
+      "frame": null,
+      "words": "So promise all 6, and play without Ada. Tap HOSS!",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 PASS CLEO YOUR BID Bix Ada Cleo So promise all 6, and play without Ada. Tap HOSS! A K A K J J PASS 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Hoss: play alone, 12"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 3,
+    "ready": 8.151359,
+    "tapped": 9.4838209,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "145",
+      "frame": null,
+      "words": "So promise all 6, and play without Ada. Tap HOSS!",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 PASS CLEO HIGH BID HOSS BID YOU PASS BIX ADA BIDS NEXT Bix Ada Cleo So promise all 6, and play without Ada. Tap HOSS! A K A K J J",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.21379,
+          "BID"
+        ],
+        [
+          12,
+          "ADA BIDS NEXT"
+        ],
+        [
+          12,
+          "ADA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 4,
+    "ready": 15.0874896,
+    "tapped": 16.9986726,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "151",
+      "frame": null,
+      "words": "You said HOSS, so Ada sits this one out. It\u2019s all you! NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 Bix Ada OUT Cleo You said HOSS, so Ada sits this one out. It\u2019s all you! NEXT J R J L A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 5,
+    "ready": 18.5657374,
+    "tapped": 20.5161663,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "152",
+      "frame": null,
+      "words": "\u2665\uFE0E Hearts are the boss suit, so the Jack of \u2665\uFE0E is on top. Tap it.",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 Bix Ada OUT Cleo \u2665\uFE0E Hearts are the boss suit, so the Jack of \u2665\uFE0E is on top. Tap it. J R J L A K A K",
+      "taps": [
+        "Jack of hearts, right bar, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 6,
+    "ready": 25.8939325,
+    "tapped": 27.7999831,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "157",
+      "frame": null,
+      "words": "This Jack of \u2666\uFE0E is red too, but it\u2019s a \u2666\uFE0E diamond. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 WE NEED THE LAST 5 \u002B1 TRICK Bix Ada OUT Cleo This Jack of \u2666\uFE0E is red too, but it\u2019s a \u2666\uFE0E diamond. NEXT J L A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 7,
+    "ready": 29.381602,
+    "tapped": 31.3117694,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "158",
+      "frame": null,
+      "words": "So can it beat \u2665\uFE0E hearts? Tap the Jack of \u2666\uFE0E and see.",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 WE NEED THE LAST 5 \u002B1 TRICK Bix Ada OUT Cleo So can it beat \u2665\uFE0E hearts? Tap the Jack of \u2666\uFE0E and see. J L A K A K",
+      "taps": [
+        "Jack of diamonds, left bar, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 8,
+    "ready": 34.7046084,
+    "tapped": 36.5509107,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "162",
+      "frame": null,
+      "words": "Yes! It even beat the Ten of \u2665\uFE0E. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 WE NEED THE LAST 5 \u002B1 TRICK J L WON YOU \u00B7 LED 10 BIX 9 CLEO Bix Ada OUT Cleo Yes! It even beat the Ten of \u2665\uFE0E. NEXT A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 9,
+    "ready": 38.1381506,
+    "tapped": 40.0572394,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "163",
+      "frame": null,
+      "words": "That\u2019s because both red jacks top the \u2665\uFE0E hearts. They\u2019re the BARS. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 WE NEED THE LAST 5 \u002B1 TRICK J L WON YOU \u00B7 LED 10 BIX 9 CLEO HIGH LOW J R RIGHT BAR J L LEFT BAR A K Q 10 9 Bix Ada OUT Cleo That\u2019s because both red jacks top the \u2665\uFE0E hearts. They\u2019re the BARS. NEXT A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          11,
+          "HIGH"
+        ],
+        [
+          11,
+          "LOW"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          9,
+          "RIGHT BAR"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          9,
+          "LEFT BAR"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 10,
+    "ready": 42.4132794,
+    "tapped": 44.2143746,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "165",
+      "frame": null,
+      "words": "4 to go! Ace of \u2665\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED THE LAST 5 WE NEED THE LAST 4 \u002B1 TRICK Bix Ada OUT Cleo 4 to go! Ace of \u2665\uFE0E A K A K",
+      "taps": [
+        "Ace of hearts, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 11,
+    "ready": 49.5807985,
+    "tapped": 51.3821203,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "170",
+      "frame": null,
+      "words": "3 to go! King of \u2665\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED THE LAST 4 WE NEED THE LAST 3 \u002B1 TRICK Bix Ada OUT Cleo 3 to go! King of \u2665\uFE0E K A K",
+      "taps": [
+        "King of hearts, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 12,
+    "ready": 56.7422387,
+    "tapped": 58.5454315,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "175",
+      "frame": null,
+      "words": "2 to go! Ace of \u2660\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED THE LAST 3 WE NEED THE LAST 2 \u002B1 TRICK Bix Ada OUT Cleo 2 to go! Ace of \u2660\uFE0E A K",
+      "taps": [
+        "Ace of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 13,
+    "ready": 63.9087822,
+    "tapped": 65.6985863,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "180",
+      "frame": null,
+      "words": "Last one! King of \u2660\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED THE LAST 2 WE NEED THE LAST ONE \u002B1 TRICK Bix Ada OUT Cleo Last one! King of \u2660\uFE0E K",
+      "taps": [
+        "King of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 14,
+    "ready": 69.9358306,
+    "tapped": 72.0338175,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "185",
+      "frame": null,
+      "words": "HAND 4 OF 4 HOSS! \u002B12 You won all 6 on your own, so that\u2019s 12 points. REMEMBER A Hoss is all six tricks, without your partner.",
+      "all": "HAND 4 OF 4 SKIP US THEM -4 HOSS WE NEED THE LAST ONE WE MADE IT! \u002B1 TRICK Bix Ada Cleo HAND 4 OF 4 HOSS! \u002B12 You won all 6 on your own, so that\u2019s 12 points. REMEMBER A Hoss is all six tricks, without your partner. SEE THE SCORE",
+      "taps": [
+        "SEE THE SCORE"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 15,
+    "ready": 72.9855695,
+    "tapped": 75.7241304,
+    "at": {
+      "url": "/learn?hand=4",
+      "step": "186",
+      "frame": null,
+      "words": "YOU WON! 21 to \u22124 You now know Trick four cards, one winner. Trump the boss suit. It beats the others. Bid how many tricks you promise. Set a broken promise. You lose what you bid. Bars both jacks in trump\u2019s color, on top. Hoss all six tricks, on your own. Next, a real one with easy bots. You choose the cards, and the first team to 31 points wins.",
+      "all": "HAND 4 OF 4 SKIP US THEM -4 HOSS WE NEED THE LAST ONE WE MADE IT! \u002B1 TRICK Bix Ada Cleo YOU WON! 21 to \u22124 You now know Trick four cards, one winner. Trump the boss suit. It beats the others. Bid how many tricks you promise. Set a broken promise. You lose what you bid. Bars both jacks in trump\u2019s color, on top. Hoss all six tricks, on your own. Next, a real one with easy bots. You choose the cards, and the first team to 31 points wins. PLAY A REAL ONE Not now",
+      "taps": [
+        "PLAY A REAL ONE"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 16,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 0 THEM 0 SAM Dealing the cards\u2026 TEAMS Sam \u0026 Ada vs. Bix \u0026 Cleo",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 78.9256294
+  },
+  {
+    "shot": 17,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 0 THEM 0 SAM Dealing the cards\u2026 K 10 9 Q K 10 Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 80.3505842
+  },
+  {
+    "shot": 18,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 0 THEM 0 SAM Dealing the cards\u2026 K 10 9 Q K 10 Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 81.8097655
+  },
+  {
+    "shot": 19,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 0 THEM 0 HIGH BID 2 BID ADA PASS CLEO YOUR BID ADA \u2192 CLEO \u2192 YOU \u2192 BIX SAM YOUR BID Beat 2 K 10 9 Q K 10 Arrange your cards PASS 1 2 3 4 5 6 HOSS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.14583,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ],
+        [
+          12,
+          "ADA \u2192 CLEO \u2192 YOU \u2192 BIX"
+        ]
+      ]
+    },
+    "t": 83.2285645
+  },
+  {
+    "shot": 20,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 2 MORE K WINNING ADA \u00B7 LED J CLEO YOUR CARD YOU HIGH BID 2 BID ADA PASS CLEO PASS YOU PASS BIX SAM PICK A CARD TO PLAY Your team is winning this trick K 10 K 10 9 Q Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.21379,
+          "BID"
+        ]
+      ]
+    },
+    "t": 84.7465325
+  },
+  {
+    "shot": 21,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 2 MORE K WINNING ADA \u00B7 LED J CLEO YOUR CARD YOU ADA CLEO YOU BIX SAM PICK A CARD TO PLAY Your team is winning this trick K 10 K 10 9 Q Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 86.2391515
+  },
+  {
+    "shot": 22,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 2 MORE K WINNING ADA \u00B7 LED J CLEO YOUR CARD YOU ADA CLEO YOU BIX SAM PICK A CARD TO PLAY Your team is winning this trick K 10 K 10 9 Q Arrange your cards LAST PLAY Q\u2665\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 87.7755734
+  },
+  {
+    "shot": 23,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 2 MORE K WINNING ADA \u00B7 LED J CLEO YOUR CARD YOU ADA CLEO YOU BIX SAM PICK A CARD TO PLAY Your team is winning this trick K 10 K 10 9 Q Arrange your cards LAST PLAY Q\u2665\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 89.1991083
+  },
+  {
+    "shot": 24,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 2 MORE WE NEED 1 MORE \u002B1 TRICK K WON J Q 10 A WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick K 10 K 10 9 Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 90.675481
+  },
+  {
+    "shot": 25,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 2 MORE WE NEED 1 MORE \u002B1 TRICK A WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick K 10 K 10 9 Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 92.1294575
+  },
+  {
+    "shot": 26,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 2 MORE WE NEED 1 MORE \u002B1 TRICK A WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick K 10 K 10 9 Arrange your cards LAST PLAY K\u2663\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 93.5973903
+  },
+  {
+    "shot": 27,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 2 MORE WE NEED 1 MORE \u002B1 TRICK A WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick K 10 K 10 9 Arrange your cards LAST PLAY K\u2663\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 95.0143121
+  },
+  {
+    "shot": 28,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 1 MORE WE MADE IT! \u002B1 TRICK A WON 9 K A J L WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 K 10 9 Arrange your cards LAST PLAY CLEO: NO WAY!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 96.4923026
+  },
+  {
+    "shot": 29,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 1 MORE WE MADE IT! \u002B1 TRICK J L WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 K 10 9 Arrange your cards LAST PLAY CLEO: NO WAY!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 97.923111
+  },
+  {
+    "shot": 30,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 1 MORE WE MADE IT! \u002B1 TRICK J L WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 K 10 9 Arrange your cards LAST PLAY 10\u2663\uFE0E CLEO: NO WAY!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 99.4003776
+  },
+  {
+    "shot": 31,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE NEED 1 MORE WE MADE IT! \u002B1 TRICK J L WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 K 10 9 Arrange your cards LAST PLAY 10\u2663\uFE0E CLEO: NO WAY!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 100.8327436
+  },
+  {
+    "shot": 32,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK J L WON 9 10 A 9 WINNING ADA \u00B7 LED Q CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick K 10 9 Arrange your cards LAST PLAY CLEO: NO WAY!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 102.3234312
+  },
+  {
+    "shot": 33,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK 9 WINNING ADA \u00B7 LED Q CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick K 10 9 Arrange your cards LAST PLAY CLEO: NO WAY!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 103.7532058
+  },
+  {
+    "shot": 34,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK 9 WINNING ADA \u00B7 LED Q CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick K 10 9 Arrange your cards LAST PLAY K\u2660\uFE0E CLEO: NO WAY!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 105.2539903
+  },
+  {
+    "shot": 35,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK 9 WINNING ADA \u00B7 LED Q CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick K 10 9 Arrange your cards LAST PLAY K\u2660\uFE0E CLEO: NO WAY!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 106.6809031
+  },
+  {
+    "shot": 36,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK 9 Q K A WON K BIX \u00B7 LED Q WINNING ADA J CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 9 Arrange your cards LAST PLAY BIX: GOT IT! ADA: I DON\u0027T HAVE A \u2666\uFE0E!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 108.1545709
+  },
+  {
+    "shot": 37,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK K BIX \u00B7 LED Q WINNING ADA J CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 9 Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 109.5880988
+  },
+  {
+    "shot": 38,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK K BIX \u00B7 LED Q WINNING ADA J CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 9 Arrange your cards LAST PLAY 10\u2660\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 111.0617176
+  },
+  {
+    "shot": 39,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK K BIX \u00B7 LED Q WINNING ADA J CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 9 Arrange your cards LAST PLAY 10\u2660\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 112.4971949
+  },
+  {
+    "shot": 40,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK K Q WON J 10 J R WINNING ADA \u00B7 LED 10 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 9 LAST PLAY ADA: NOT SO FAST! BIX: GOOD NIGHT NURSE!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 114.0093636
+  },
+  {
+    "shot": 41,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK J R WINNING ADA \u00B7 LED 10 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 9 LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 115.4609712
+  },
+  {
+    "shot": 42,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK J R WINNING ADA \u00B7 LED 10 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 9 LAST PLAY 9\u2660\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 116.9591168
+  },
+  {
+    "shot": 43,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada bid 2 Cleo US 0 THEM 0 2 WE MADE IT! \u002B1 TRICK J R WINNING ADA \u00B7 LED 10 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 9 LAST PLAY 9\u2660\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    },
+    "t": 118.3806994
+  },
+  {
+    "shot": 44,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM 0 SAM Dealing the cards\u2026 J 9 Q J 10 9 Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 119.8891893
+  },
+  {
+    "shot": 45,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM 0 SAM Dealing the cards\u2026 J 9 Q J 10 9 Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 121.3067964
+  },
+  {
+    "shot": 46,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM 0 HIGH BID 3 BID CLEO YOUR BID CLEO \u2192 YOU \u2192 BIX \u2192 ADA SAM YOUR BID Beat 3 J 9 Q J 10 9 Arrange your cards PASS 1 2 3 4 5 6 HOSS ADA: RIGHT ON!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.14583,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ],
+        [
+          12,
+          "CLEO \u2192 YOU \u2192 BIX \u2192 ADA"
+        ]
+      ]
+    },
+    "t": 122.7615607
+  },
+  {
+    "shot": 47,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM 0 HIGH BID 3 BID CLEO YOUR BID CLEO \u2192 YOU \u2192 BIX \u2192 ADA SAM YOUR BID Beat 3 J 9 Q J 10 9 Arrange your cards PASS 1 2 3 4 5 6 HOSS ADA: RIGHT ON!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.14583,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ],
+        [
+          12,
+          "CLEO \u2192 YOU \u2192 BIX \u2192 ADA"
+        ]
+      ]
+    },
+    "t": 124.1918236
+  },
+  {
+    "shot": 48,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE K CLEO \u00B7 LED YOUR CARD YOU HIGH BID 3 BID CLEO PASS YOU PASS BIX PASS ADA SAM PICK A CARD TO PLAY J R J L Q 10 9 9 Arrange your cards ADA: RIGHT ON!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.21379,
+          "BID"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 125.6706285
+  },
+  {
+    "shot": 49,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE K CLEO \u00B7 LED YOUR CARD YOU CLEO YOU BIX ADA SAM PICK A CARD TO PLAY J R J L Q 10 9 9 Arrange your cards LAST PLAY ADA: RIGHT ON!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 127.1119265
+  },
+  {
+    "shot": 50,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE K CLEO \u00B7 LED YOUR CARD YOU CLEO YOU BIX ADA SAM PICK A CARD TO PLAY J R J L Q 10 9 9 Arrange your cards LAST PLAY J\u2666\uFE0E ADA: RIGHT ON!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 128.5959656
+  },
+  {
+    "shot": 51,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE K CLEO \u00B7 LED YOUR CARD YOU CLEO YOU BIX ADA SAM PICK A CARD TO PLAY J R J L Q 10 9 9 Arrange your cards LAST PLAY J\u2666\uFE0E ADA: RIGHT ON!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 130.0252509
+  },
+  {
+    "shot": 52,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE \u002B1 TRICK K CLEO \u00B7 LED J R WON YOU Q BIX A ADA SAM PICK A CARD TO PLAY J\u2666\uFE0E won: the jack of trump is highest J L Q 10 9 9 Arrange your cards LAST PLAY YOU: NOT SO FAST! CLEO: NO FAIR!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 131.4956135
+  },
+  {
+    "shot": 53,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE \u002B1 TRICK CLEO \u00B7 LED YOU BIX ADA SAM PICK A CARD TO PLAY J\u2666\uFE0E won: the jack of trump is highest J L Q 10 9 9 Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 132.9321714
+  },
+  {
+    "shot": 54,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE \u002B1 TRICK CLEO \u00B7 LED YOU BIX ADA SAM PICK A CARD TO PLAY J\u2666\uFE0E won: the jack of trump is highest J L Q 10 9 9 Arrange your cards LAST PLAY J\u2665\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 134.4259338
+  },
+  {
+    "shot": 55,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE \u002B1 TRICK CLEO \u00B7 LED YOU BIX ADA SAM PICK A CARD TO PLAY J\u2666\uFE0E won: the jack of trump is highest J L Q 10 9 9 Arrange your cards LAST PLAY J\u2665\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 135.8594505
+  },
+  {
+    "shot": 56,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE \u002B1 TRICK J L WON YOU \u00B7 LED K BIX K ADA J CLEO SAM PICK A CARD TO PLAY J\u2665\uFE0E won: it\u2019s trump, just below J\u2666\uFE0E Q 10 9 9 Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    },
+    "t": 137.3180656
+  },
+  {
+    "shot": 57,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE \u002B1 TRICK YOU \u00B7 LED BIX ADA CLEO SAM PICK A CARD TO PLAY J\u2665\uFE0E won: it\u2019s trump, just below J\u2666\uFE0E Q 10 9 9 Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 138.7552657
+  },
+  {
+    "shot": 58,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE \u002B1 TRICK YOU \u00B7 LED BIX ADA CLEO SAM PICK A CARD TO PLAY J\u2665\uFE0E won: it\u2019s trump, just below J\u2666\uFE0E Q 10 9 9 Arrange your cards LAST PLAY Q\u2666\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 140.2301372
+  },
+  {
+    "shot": 59,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE \u002B1 TRICK YOU \u00B7 LED BIX ADA CLEO SAM PICK A CARD TO PLAY J\u2665\uFE0E won: it\u2019s trump, just below J\u2666\uFE0E Q 10 9 9 Arrange your cards LAST PLAY Q\u2666\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 141.6620678
+  },
+  {
+    "shot": 60,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE THEY NEED THE LAST 3 \u002B1 TRICK Q 10 A WON J A WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 PARTNER HAS IT 9 PARTNER HAS IT 9 Arrange your cards LAST PLAY ADA: GIMME!\u2060\uD83D\uDE4C",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ]
+      ]
+    },
+    "t": 143.1419693
+  },
+  {
+    "shot": 61,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE THEY NEED THE LAST 3 \u002B1 TRICK A WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 PARTNER HAS IT 9 PARTNER HAS IT 9 Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ]
+      ]
+    },
+    "t": 144.5865172
+  },
+  {
+    "shot": 62,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE THEY NEED THE LAST 3 \u002B1 TRICK A WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 PARTNER HAS IT 9 PARTNER HAS IT 9 Arrange your cards LAST PLAY 10\u2666\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ]
+      ]
+    },
+    "t": 146.0791122
+  },
+  {
+    "shot": 63,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo bid 3 US 5 THEM 0 3 THEY NEED 3 MORE THEY NEED THE LAST 3 \u002B1 TRICK A WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick 10 PARTNER HAS IT 9 PARTNER HAS IT 9 Arrange your cards LAST PLAY 10\u2666\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 3"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ]
+      ]
+    },
+    "t": 147.5146662
+  },
+  {
+    "shot": 64,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM -3 SAM Dealing the cards\u2026 J K 9 A Q J Arrange your cards YOU: I DON\u0027T HAVE A \u2660\uFE0E!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 148.9945045
+  },
+  {
+    "shot": 65,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM -3 SAM Dealing the cards\u2026 J K 9 A Q J Arrange your cards YOU: I DON\u0027T HAVE A \u2660\uFE0E!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 150.4217991
+  },
+  {
+    "shot": 66,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM -3 YOUR BID YOU \u2192 BIX \u2192 ADA \u2192 CLEO SAM YOUR BID J K 9 A Q J Arrange your cards PASS 1 2 3 4 5 6 HOSS BLESS YOUR HEART.",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ],
+        [
+          12,
+          "YOU \u2192 BIX \u2192 ADA \u2192 CLEO"
+        ]
+      ]
+    },
+    "t": 151.9004513
+  },
+  {
+    "shot": 67,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM -3 YOUR BID YOU \u2192 BIX \u2192 ADA \u2192 CLEO SAM YOUR BID J K 9 A Q J Arrange your cards PASS 1 2 3 4 5 6 HOSS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ],
+        [
+          12,
+          "YOU \u2192 BIX \u2192 ADA \u2192 CLEO"
+        ]
+      ]
+    },
+    "t": 153.3261521
+  },
+  {
+    "shot": 68,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 2 MORE J BIX \u00B7 LED Q ADA A WINNING CLEO YOUR CARD YOU PASS YOU HIGH BID 2 BID BIX PASS ADA PASS CLEO SAM PICK A CARD TO PLAY Cleo is winning with A\u2665\uFE0E J R J L K 9 A Q Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.21379,
+          "BID"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 154.823149
+  },
+  {
+    "shot": 69,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 2 MORE J BIX \u00B7 LED Q ADA A WINNING CLEO YOUR CARD YOU YOU BIX ADA CLEO SAM PICK A CARD TO PLAY Cleo is winning with A\u2665\uFE0E J R J L K 9 A Q Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 156.2701673
+  },
+  {
+    "shot": 70,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 2 MORE J BIX \u00B7 LED Q ADA A WINNING CLEO YOUR CARD YOU YOU BIX ADA CLEO SAM PICK A CARD TO PLAY Cleo is winning with A\u2665\uFE0E J R J L K 9 A Q Arrange your cards LAST PLAY K\u2665\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 157.7663606
+  },
+  {
+    "shot": 71,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 2 MORE J BIX \u00B7 LED Q ADA A WINNING CLEO YOUR CARD YOU YOU BIX ADA CLEO SAM PICK A CARD TO PLAY Cleo is winning with A\u2665\uFE0E J R J L K 9 A Q Arrange your cards LAST PLAY K\u2665\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 159.1956543
+  },
+  {
+    "shot": 72,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 2 MORE THEY NEED 1 MORE \u002B1 TRICK J Q A WON K Q CLEO \u00B7 LED YOUR CARD YOU SAM PICK A CARD TO PLAY Follow \u2660\uFE0E J R J L 9 A Q Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 160.7216885
+  },
+  {
+    "shot": 73,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 2 MORE THEY NEED 1 MORE \u002B1 TRICK Q CLEO \u00B7 LED YOUR CARD YOU SAM PICK A CARD TO PLAY Follow \u2660\uFE0E J R J L 9 A Q Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 162.1857445
+  },
+  {
+    "shot": 74,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 2 MORE THEY NEED 1 MORE \u002B1 TRICK Q CLEO \u00B7 LED YOUR CARD YOU SAM PICK A CARD TO PLAY Follow \u2660\uFE0E J R J L 9 A Q Arrange your cards LAST PLAY J\u2660\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 163.6966411
+  },
+  {
+    "shot": 75,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 2 MORE THEY NEED 1 MORE \u002B1 TRICK Q CLEO \u00B7 LED YOUR CARD YOU SAM PICK A CARD TO PLAY Follow \u2660\uFE0E J R J L 9 A Q Arrange your cards LAST PLAY J\u2660\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 165.1531416
+  },
+  {
+    "shot": 76,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK Q CLEO \u00B7 LED J R WON YOU 10 BIX K ADA SAM PICK A CARD TO PLAY J\u2660\uFE0E won: the jack of trump is highest J L 9 A Q Arrange your cards LAST PLAY YOU: GOT IT!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 166.6353721
+  },
+  {
+    "shot": 77,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK CLEO \u00B7 LED YOU BIX ADA SAM PICK A CARD TO PLAY J\u2660\uFE0E won: the jack of trump is highest J L 9 A Q Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 168.0651713
+  },
+  {
+    "shot": 78,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK CLEO \u00B7 LED YOU BIX ADA SAM PICK A CARD TO PLAY J\u2660\uFE0E won: the jack of trump is highest J L 9 A Q Arrange your cards LAST PLAY J\u2663\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 169.5411528
+  },
+  {
+    "shot": 79,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK CLEO \u00B7 LED YOU BIX ADA SAM PICK A CARD TO PLAY J\u2660\uFE0E won: the jack of trump is highest J L 9 A Q Arrange your cards LAST PLAY J\u2663\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    },
+    "t": 170.9693671
+  },
+  {
+    "shot": 80,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK J L WON YOU \u00B7 LED 9 BIX 10 ADA A CLEO SAM PICK A CARD TO PLAY J\u2663\uFE0E won: it\u2019s trump, just below J\u2660\uFE0E 9 A Q Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    },
+    "t": 172.4696188
+  },
+  {
+    "shot": 81,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK YOU \u00B7 LED BIX ADA CLEO SAM PICK A CARD TO PLAY J\u2663\uFE0E won: it\u2019s trump, just below J\u2660\uFE0E 9 A Q Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 173.9000611
+  },
+  {
+    "shot": 82,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK YOU \u00B7 LED BIX ADA CLEO SAM PICK A CARD TO PLAY J\u2663\uFE0E won: it\u2019s trump, just below J\u2660\uFE0E 9 A Q Arrange your cards LAST PLAY 9\u2665\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 175.3828902
+  },
+  {
+    "shot": 83,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK YOU \u00B7 LED BIX ADA CLEO SAM PICK A CARD TO PLAY J\u2663\uFE0E won: it\u2019s trump, just below J\u2660\uFE0E 9 A Q Arrange your cards LAST PLAY 9\u2665\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 176.8279617
+  },
+  {
+    "shot": 84,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK 9 9 9 WON 10 10 WINNING ADA \u00B7 LED K CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick A PARTNER HAS IT Q PARTNER HAS IT Arrange your cards LAST PLAY ADA: I DON\u0027T HAVE A \u2665\uFE0E! CLEO: RATS!",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ]
+      ]
+    },
+    "t": 178.3069397
+  },
+  {
+    "shot": 85,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK 10 WINNING ADA \u00B7 LED K CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick A PARTNER HAS IT Q PARTNER HAS IT Arrange your cards LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ]
+      ]
+    },
+    "t": 179.7385937
+  },
+  {
+    "shot": 86,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK 10 WINNING ADA \u00B7 LED K CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick A PARTNER HAS IT Q PARTNER HAS IT Arrange your cards LAST PLAY A\u2663\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ]
+      ]
+    },
+    "t": 181.2283901
+  },
+  {
+    "shot": 87,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE \u002B1 TRICK 10 WINNING ADA \u00B7 LED K CLEO YOUR CARD YOU SAM PICK A CARD TO PLAY Your team is winning this trick A PARTNER HAS IT Q PARTNER HAS IT Arrange your cards LAST PLAY A\u2663\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ],
+        [
+          10,
+          "PARTNER HAS IT"
+        ]
+      ]
+    },
+    "t": 182.6605746
+  },
+  {
+    "shot": 88,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE THEY NEED THE LAST ONE \u002B1 TRICK 10 ADA \u00B7 LED K CLEO A WON YOU Q BIX SAM PICK A CARD TO PLAY A\u2663\uFE0E won: the highest in \u2663\uFE0E Q LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    },
+    "t": 184.1548431
+  },
+  {
+    "shot": 89,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE THEY NEED THE LAST ONE \u002B1 TRICK ADA \u00B7 LED CLEO YOU BIX SAM PICK A CARD TO PLAY A\u2663\uFE0E won: the highest in \u2663\uFE0E Q LAST PLAY",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 185.5948123
+  },
+  {
+    "shot": 90,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE THEY NEED THE LAST ONE \u002B1 TRICK ADA \u00B7 LED CLEO YOU BIX SAM PICK A CARD TO PLAY A\u2663\uFE0E won: the highest in \u2663\uFE0E Q LAST PLAY Q\u2663\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 187.0797466
+  },
+  {
+    "shot": 91,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix bid 2 Ada Cleo US 5 THEM -3 2 THEY NEED 1 MORE THEY NEED THE LAST ONE \u002B1 TRICK ADA \u00B7 LED CLEO YOU BIX SAM PICK A CARD TO PLAY A\u2663\uFE0E won: the highest in \u2663\uFE0E Q LAST PLAY Q\u2663\uFE0E",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "bid 2"
+        ],
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 188.5113982
+  },
+  {
+    "shot": 92,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM 2 THEY NEED THE LAST ONE THEY\u0027RE SET! \u002B1 TRICK Q YOU \u00B7 LED J BIX K WON ADA A CLEO SAM NEXT HAND DEAL",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    },
+    "t": 190.0259077
+  },
+  {
+    "shot": 93,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 5 THEM 2 THEY NEED THE LAST ONE THEY\u0027RE SET! \u002B1 TRICK Q YOU \u00B7 LED J BIX K WON ADA A CLEO SAM NEXT HAND DEAL",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    },
+    "t": 191.4882952
+  },
+  {
+    "shot": 94,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND Give the table a moment to read it \uD83C\uDF89",
+      "taps": [],
+      "small": []
+    },
+    "t": 192.9020374
+  },
+  {
+    "shot": 95,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND Give the table a moment to read it \uD83C\uDF89",
+      "taps": [],
+      "small": []
+    },
+    "t": 194.2732707
+  },
+  {
+    "shot": 96,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND Give the table a moment to read it",
+      "taps": [],
+      "small": []
+    },
+    "t": 197.6568056
+  },
+  {
+    "shot": 97,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND Give the table a moment to read it",
+      "taps": [],
+      "small": []
+    },
+    "t": 199.025828
+  },
+  {
+    "shot": 98,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 202.4069533
+  },
+  {
+    "shot": 99,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 203.7910752
+  },
+  {
+    "shot": 100,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 207.1734027
+  },
+  {
+    "shot": 101,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 208.5568874
+  },
+  {
+    "shot": 102,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 211.9511551
+  },
+  {
+    "shot": 103,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 213.3277415
+  },
+  {
+    "shot": 104,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 216.7060824
+  },
+  {
+    "shot": 105,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 218.0890588
+  },
+  {
+    "shot": 106,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 221.4758395
+  },
+  {
+    "shot": 107,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 222.8549644
+  },
+  {
+    "shot": 108,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 226.2395085
+  },
+  {
+    "shot": 109,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 227.6253607
+  },
+  {
+    "shot": 110,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 231.0098766
+  },
+  {
+    "shot": 111,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 232.3890418
+  },
+  {
+    "shot": 112,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 235.7747038
+  },
+  {
+    "shot": 113,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 237.1599744
+  },
+  {
+    "shot": 114,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 240.5425517
+  },
+  {
+    "shot": 115,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 241.9210335
+  },
+  {
+    "shot": 116,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 245.308448
+  },
+  {
+    "shot": 117,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 246.6872299
+  },
+  {
+    "shot": 118,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 250.0709196
+  },
+  {
+    "shot": 119,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 251.455524
+  },
+  {
+    "shot": 120,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 254.8372476
+  },
+  {
+    "shot": 121,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 256.2195423
+  },
+  {
+    "shot": 122,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 259.6117749
+  },
+  {
+    "shot": 123,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 260.9876671
+  },
+  {
+    "shot": 124,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 264.3739443
+  },
+  {
+    "shot": 125,
+    "at": {
+      "url": "/games/524050/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo DEAL HAND 3 THEY\u0027RE SET! \u22122 Bix bid 2 \u2660\uFE0E \u00B7 took 1 GAME SCORE \u00B7 FIRST TO 31 US 5 \u00B10 THEM \u22122 NEXT HAND",
+      "taps": [],
+      "small": []
+    },
+    "t": 265.7541441
+  }
+]
