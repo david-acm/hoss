@@ -229,11 +229,15 @@ messages do not use them.
 
 - **Not sent:** `wolverine.inbox.count`, `wolverine.outbox.count` and `wolverine.scheduled.count`. With the count off,
   Wolverine still reports them, always 0, so `Telemetry.CountsNotTaken` drops them.
-- **What shows a pile-up:** `hoss.bot.queue_wait` and `hoss.bot.lateness` rise (query **Load test: bot queue wait and
-  lateness**), and a message given up on is an Error line (**A lost follow-up message**, above). The messages themselves are
-  rows of `hoss.wolverine_incoming_envelopes`.
-- **To have the counts back**, grant the app's database user `VIEW DATABASE STATE` first, then remove the setting and
-  `CountsNotTaken`. The setting alone brings the failures back:
+- **What shows a pile-up:** while messages are still handled, only slowly, `hoss.bot.queue_wait` and `hoss.bot.lateness`
+  rise (query **Load test: bot queue wait and lateness**), and a message given up on is an Error line (**A lost follow-up
+  message**, above). **A complete stall shows in neither:** both are recorded only when a message's handler starts. For that
+  case read the stored rows: `SELECT status, COUNT(*) FROM hoss.wolverine_incoming_envelopes GROUP BY status`, where
+  `Incoming` is what still waits.
+- **To have the counts back** (untested), grant the app's database user the rights that Microsoft's page on
+  `sys.dm_db_partition_stats` names, `VIEW DATABASE STATE` and `VIEW DEFINITION`, then remove the setting and
+  `CountsNotTaken`. Whether the first right alone is enough has not been tried. Removing the setting without the rights
+  brings the failures back:
   `BackgroundSqlShould.Send_no_failed_call_of_an_idle_host_with_productions_database_rights` fails.
 
 To see whether anything else fails, count the failed SQL calls by the hour (Application Insights → **Logs**):

@@ -59,10 +59,12 @@ public class BackgroundSqlShould(AppFixture fixture)
   }
 
   /// <summary>
-  /// A host nobody plays on, signed in to its database with the rights production's app has and no more: none of its own
-  /// background calls may fail, because every failed one is sent, around the clock. Wolverine's count of its stored
-  /// messages did, every 5 s (about 17,000 a day): it asks <c>sys.dm_db_partition_stats</c> first, which those rights don't
-  /// allow. The counting and the scheduled-message poll run faster here, so that both have run many times when it looks.
+  /// A host nobody plays on, signed in to its database with the rights production's app has and no more: Wolverine's
+  /// work on its stored messages (the count, the scheduled-message poll) makes no failed call, because every failed one is
+  /// sent, around the clock. The count did, every 5 s (about 17,000 a day): it asks <c>sys.dm_db_partition_stats</c> first,
+  /// which those rights don't allow. Both run faster here, so that they have run many times when it looks. The host runs in
+  /// Wolverine's single-server mode, to start that work at once; production runs the default mode, whose calls between
+  /// servers (heartbeats, who runs what) this does not check.
   /// </summary>
   [Fact]
   public async Task Send_no_failed_call_of_an_idle_host_with_productions_database_rights()
