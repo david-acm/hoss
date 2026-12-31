@@ -109,9 +109,10 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await TrackAsync(() => ann.ReadyAsync());
     var ready = (await DueTurnAsync(gameId)).Version;
     (await SteadyState.DeadLettersAsync(Host)).Should().ContainSingle().Which.Should().Contain(nameof(BotTurn));
-    Bots.Clear();   // the database is back
 
-    await Fixture.RestartAsync();
+    await Fixture.ScaleToZeroAsync();
+    Bots.Clear();   // the database is back only now, so it is the next start that moves the bot, not the host that stopped
+    await Fixture.StartFromZero();
 
     await BotMovesWithNobodyAskingAsync(gameId, ready);
     (await Fixture.Logs.WaitForAsync(e => e.Category == "Hoss.Features.Bots.BotRecovery" && Equals(e.Properties.GetValueOrDefault("BotTurns"), 1), ChaosHold.Patience))
@@ -121,6 +122,54 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await SteadyState.NoStuckTableAsync(() => ReadServerAsync(gameId), Pushes, [ann]);
     SteadyState.Consistent(await LedgerAsync(gameId));
     await SteadyState.FoldEqualsSnapshotAsync(Store, () => ReadServerAsync(gameId), gameId);
+  }
+
+  // --- The same, on a host that keeps running: nobody restarts it, and nobody at the table does anything ---
+
+  [Fact]
+  public async Task Move_a_bot_whose_turn_was_dead_lettered_once_the_database_is_back()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    Bots.Fail(gameId, times: 100);   // more than any retry policy tries: a database out for longer than the retries
+    await TrackAsync(() => ann.ReadyAsync());
+    var ready = (await DueTurnAsync(gameId)).Version;
+    (await SteadyState.DeadLettersAsync(Host)).Should().ContainSingle().Which.Should().Contain(nameof(BotTurn));
+
+    Bots.Clear();   // the database is back
+
+    await BotMovesOnTheSameHostAsync(gameId, ann, ready);
+  }
+
+  /// <summary>
+  /// A database that hangs for a few minutes: no try fails, each is cancelled once its time is up, which has a retry rule of
+  /// its own (<see cref="GameMessageRetries"/> sends a cancelled try back to its queue).
+  /// </summary>
+  [Fact]
+  public async Task Move_a_bot_whose_turn_timed_out_on_every_try_once_the_database_is_back()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    Bots.TimeOut(gameId, times: 100);
+    await TrackAsync(() => ann.ReadyAsync());
+    var ready = (await DueTurnAsync(gameId)).Version;
+    (await SteadyState.DeadLettersAsync(Host)).Should().ContainSingle().Which.Should().Contain(nameof(BotTurn));
+
+    Bots.Clear();   // the database is back
+
+    await BotMovesOnTheSameHostAsync(gameId, ann, ready);
+  }
+
+  [Fact]
+  public async Task Move_a_bot_whose_driver_was_dead_lettered_once_the_database_is_back()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    Loads.Fail(gameId, ChaosChain.BotDriver, times: 100);   // the driver never reads the game, so it never sends the bot's turn
+    await TrackAsync(() => ann.ReadyAsync());
+    var ready = (await DueTurnAsync(gameId)).Version;
+    (await SteadyState.DeadLettersAsync(Host)).Should().ContainSingle().Which.Should().Contain(nameof(Features.GameChanged));
+
+    Loads.Clear();   // the database is back
+
+    await BotMovesOnTheSameHostAsync(gameId, ann, ready);
   }
 
   // --- 4: the same BotTurn delivered twice ---
@@ -355,6 +404,30 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     var started = TimeProvider.System.GetTimestamp();
     await SteadyState.BotMovesAsync(() => ReadStoreAsync(gameId), Pushes, [], version);
     output.WriteLine($"The bot due at v{version} moved {TimeProvider.System.GetElapsedTime(started).TotalSeconds:0.0}s after the new host started");
+  }
+
+  /// <summary>
+  /// The bot due at <paramref name="version"/> moves with the host still running and nobody acting, and the table plays on.
+  /// The dead letter itself stays stored, so this is the steady state without <see cref="SteadyState.NoDeadLettersAsync"/>.
+  /// </summary>
+  private async Task BotMovesOnTheSameHostAsync(int gameId, ChaosPlayer ann, long version)
+  {
+    var hosts = Fixture.HostsStarted;
+    var back = TimeProvider.System.GetTimestamp();
+    await SteadyState.BotMovesAsync(() => ReadStoreAsync(gameId), Pushes, [], version, within: TimeSpan.FromSeconds(30));
+    output.WriteLine($"The bot due at v{version} moved {TimeProvider.System.GetElapsedTime(back).TotalSeconds:0.0}s after the database was back");
+    Fixture.HostsStarted.Should().Be(hosts, "no restart moved it");
+    (await Fixture.Logs.WaitForAsync(e => e.Category == typeof(LostGameMessages).FullName && e.Level == LogLevel.Information
+        && Equals(e.Properties.GetValueOrDefault("GameId"), gameId), ChaosHold.Patience))
+      .Should().NotBeEmpty("a line says the game was sent its change again (docs/telemetry.md)");
+
+    await SteadyState.SettleAsync(() => ReadServerAsync(gameId), Pushes, [ann]);
+    await ConvergeAsync(gameId, ann);
+    await SteadyState.NoStuckTableAsync(() => ReadServerAsync(gameId), Pushes, [ann]);
+    var ledger = await LedgerAsync(gameId);
+    SteadyState.Consistent(ledger);
+    ledger.Deals(hand: 1).Should().Be(1, "the bot dealt once, however often its turn was sent");
+    await SteadyState.FoldEqualsSnapshotAsync(Store, () => ReadServerAsync(gameId), gameId);
   }
 
   private async Task<GameResponse> ReadStoreAsync(int gameId)

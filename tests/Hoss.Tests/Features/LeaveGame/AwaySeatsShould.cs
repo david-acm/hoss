@@ -351,7 +351,7 @@ public class AwaySeatsShould
   }
 
   /// <summary>A clock that moves only when the test says so; a <c>Task.Delay(…, clock)</c> it passes goes on before <see cref="Advance"/> returns.</summary>
-  private sealed class SteppedClock : TimeProvider
+  internal sealed class SteppedClock : TimeProvider
   {
     private readonly List<Timer> _timers = [];
     private DateTimeOffset _now = new(2026, 12, 28, 20, 0, 0, TimeSpan.Zero);
