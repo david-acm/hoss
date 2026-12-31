@@ -15,6 +15,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Polecat;
 using Wolverine;
+using Wolverine.Persistence.Durability;
 using Wolverine.Polecat;
 
 namespace Hoss;
@@ -133,6 +134,9 @@ public static class CritterStack
       opts.LocalQueue(BotDriverHandler.Queue).MaximumParallelMessages(64);
     });
 
+    // A game message whose tries ran out while the host keeps running: its game is sent its change again once the database answers.
+    services.AddSingleton(sp => LostGameMessages.For(sp));
+    services.AddSingleton<IDeadLetterInterceptor, GivenUpGameMessages>();
     // #92: on start, every game whose turn is a bot's gets that bot's turn again, so no table waits for good.
     services.AddHostedService<BotRecovery>();
 

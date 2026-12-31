@@ -12,8 +12,9 @@ namespace Hoss.Features.Bots;
 /// The startup sweep (#92, docs/decisions/0003-bots.md): once the host has started, every game in play whose turn is a
 /// bot's gets that bot's <see cref="BotTurn"/> sent again. A bot otherwise moves only after a <see cref="GameChanged"/>
 /// reaches <see cref="BotDriverHandler"/>; a stop while the driver waited hands that message to the next node only after
-/// Wolverine's recovery (about 20 s after a restart, about 65 s after a crash), and a turn dead-lettered after its
-/// retries is never handled again. Then nothing at the table changes, and the table would wait for good.
+/// Wolverine's recovery (about 20 s after a restart, about 65 s after a crash), and a host that stops forgets the games
+/// whose dead-lettered messages it was still to send again (<see cref="LostGameMessages"/>, which does that on a host that
+/// keeps running). Then nothing at the table changes, and the table would wait for good.
 /// </summary>
 /// <remarks>
 /// It cannot move a bot twice: a <see cref="BotTurn"/> carries the stream version it was due at, and
