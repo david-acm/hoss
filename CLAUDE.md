@@ -257,7 +257,7 @@ the bots' pace and the server's wait (that and 0.5 s, from the Hoss's own time i
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
 stop or a crash never leaves a bot table waiting; the version check makes a repeat harmless. On a host that keeps running,
-`LostGameMessages` does it for a dead-lettered message: it reads that game until the database answers (2 s, doubling to 30 s), then
+`LostGameMessages` does it for a message whose tries ran out: it reads that game until the database answers (2 s, doubling to 30 s), then
 sends its `GameChanged` again; nothing runs while nothing is lost. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
 four-bot games through the deciders: every one must finish, no move rejected. **Hard** (`HardBot`) looks ahead: for each
@@ -299,8 +299,8 @@ command; nothing was written) is re-read and sent again by `GameSession.SendAsyn
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
 (about 20 s after a restart, about 65 s after a crash). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
-0.5 s / 2 s), requeues a run cancelled by shutdown, and when it dead-letters logs one Error (`MessageType`, `GameId`) and hands the game to
-`LostGameMessages`. A
+0.5 s / 2 s), requeues a cancelled run (a shutdown, or 60 s on a database that hangs) twice; whichever way the tries run out,
+`GivenUpGameMessages` (Wolverine's dead-letter interceptor) logs one Error (`MessageType`, `GameId`) and tells `LostGameMessages`. A
 `BotTurn` that lost its race (`ConcurrencyException`) is discarded on every attempt, a retry's too (#402: Wolverine's
 `Discard()` covers the first attempt only; `BotTurnHandler.Configure`).
 Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is
