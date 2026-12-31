@@ -20,7 +20,7 @@ The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
 | A game's re-read after a push, under the move's trace (below) | `Hoss.Ui` activity source (`GameHubClient`) | `dependencies`, in the move's trace |
 | Wolverine message handling (outbox → `GameChangedHandler`, bot turns) | `Wolverine` activity source | `dependencies` / `AppDependencies`, in the request's trace |
 | Polecat sessions | `Polecat` activity source (Polecat emits session spans only if `TrackConnections` is turned on, which it is not) | — |
-| Wolverine and Polecat metrics (message counts and timings, append batch size, save duration) | `Wolverine`, `Polecat` meters | `customMetrics` / `AppMetrics` |
+| Wolverine and Polecat metrics (messages handled and their timings, append batch size, save duration; not how many messages wait: [below](#waiting-messages)) | `Wolverine`, `Polecat` meters | `customMetrics` / `AppMetrics` |
 | Per-turn think-time histogram (`hoss.turn.duration`, ms; human vs. bot by stage) | `Hoss.Gameplay` meter (`TurnMetrics`) | `customMetrics` / `AppMetrics` |
 | Bot lateness and queue wait (`hoss.bot.lateness`, `hoss.bot.queue_wait`, ms) and the game hub's open connections (`hoss.hub.connections`) | `Hoss.Gameplay` meter (`BotMetrics`, `HubMetrics`) | `customMetrics` / `AppMetrics` |
 | ASP.NET Core server metrics: requests in flight and their duration, open and queued TCP connections, SignalR connections (Blazor circuits and the game hub together) | `Microsoft.AspNetCore.Hosting`, `...Server.Kestrel`, `...Http.Connections` meters | `customMetrics` / `AppMetrics` |
@@ -225,6 +225,31 @@ does), and it is not logged at Error:
   in the error queue, logged at **Error** by `Wolverine.Runtime.WolverineRuntime` ("moved to the error queue").
 
 Pinned by `tests/Hoss.WebTests/Chaos/ConcurrencyStormShould` (`Log_*` and `Still_log_*`).
+
+### Waiting messages
+
+Wolverine can count the messages it has stored (waiting, scheduled, outgoing) every 5 seconds. **Hoss has that switched
+off** (`DurabilityMetricsEnabled = false` in `CritterStack`). The count asks `sys.dm_db_partition_stats` first, which needs
+the right `VIEW DATABASE STATE`; the app's database user has only what `infra/sql/grant-app-identity.sql` grants, so that
+call failed every time, and Wolverine then counted row by row. Each failure was sent as a failed SQL dependency: about
+17,000 a day in December 2026, hiding any real one. Nothing read the counts. Storing, sending, retrying and recovering
+messages do not use them.
+
+- **Not sent:** `wolverine.inbox.count`, `wolverine.outbox.count` and `wolverine.scheduled.count`. With the count off,
+  Wolverine still reports them, always 0, so `Telemetry.CountsNotTaken` drops them.
+- **What shows a pile-up:** while messages are still handled, only slowly, `hoss.bot.queue_wait` and `hoss.bot.lateness`
+  rise (query **Load test: bot queue wait and lateness**), and a message given up on is an Error line (**A lost follow-up
+  message**, above). **A complete stall shows in neither:** both are recorded only when a message's handler starts. For that
+  case read the stored rows: `SELECT status, COUNT(*) FROM hoss.wolverine_incoming_envelopes GROUP BY status`, where
+  `Incoming` is what still waits.
+- **To have the counts back** (untested), grant the app's database user the rights that Microsoft's page on
+  `sys.dm_db_partition_stats` names, `VIEW DATABASE STATE` and `VIEW DEFINITION`, then remove the setting and
+  `CountsNotTaken`. Whether the first right alone is enough has not been tried. Removing the setting without the rights
+  brings the failures back:
+  `BackgroundSqlShould.Send_no_failed_call_of_an_idle_host_with_productions_database_rights` fails.
+
+To see whether anything else fails, count the failed SQL calls by the hour (Application Insights → **Logs**):
+`dependencies | where type == "SQL" and success == false | summarize sum(itemCount) by bin(timestamp, 1h), resultCode`.
 
 ### Cost
 

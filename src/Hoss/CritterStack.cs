@@ -123,6 +123,12 @@ public static class CritterStack
       // runs on Wolverine's default timings: about 20 s after a graceful stop, about 65 s after a crash (stale-node ejection).
       opts.Policies.UseDurableLocalQueues();
 
+      // Wolverine's count of those stored messages, every 5 s, is off: nothing here reads it, and it always failed first.
+      // It asks sys.dm_db_partition_stats, which needs a right the app's database user hasn't got (VIEW DATABASE STATE,
+      // infra/sql/grant-app-identity.sql), then counts row by row instead. Storing, sending, retrying and recovering the
+      // messages don't use the count. What says that messages pile up: docs/telemetry.md#waiting-messages.
+      opts.Durability.DurabilityMetricsEnabled = false;
+
       // The bot driver waits out the bot's thinking time on its own queue, so a waiting bot neither holds
       // up the realtime push nor another game's bots (docs/decisions/0003-bots.md).
       opts.LocalQueue(BotDriverHandler.Queue).MaximumParallelMessages(64);

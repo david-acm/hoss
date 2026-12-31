@@ -1,12 +1,16 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Hoss.Web;
+using Hoss.WebTests.AppApi;
 using Hoss.WebTests.Harness;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
+using Polecat;
+using Wolverine;
+using Wolverine.Runtime;
 
 namespace Hoss.WebTests.Telemetry;
 
@@ -52,6 +56,89 @@ public class BackgroundSqlShould(AppFixture fixture)
     source.StartActivity(name)!.Dispose();
 
     ended.Spans.Should().ContainSingle(a => a.Source.Name == TestSource).Which.Recorded.Should().Be(sent);
+  }
+
+  /// <summary>
+  /// A host nobody plays on, signed in to its database with the rights production's app has and no more: Wolverine's
+  /// work on its stored messages (the count, the scheduled-message poll) makes no failed call, because every failed one is
+  /// sent, around the clock. The count did, every 5 s (about 17,000 a day): it asks <c>sys.dm_db_partition_stats</c> first,
+  /// which those rights don't allow. Both run faster here, so that they have run many times when it looks. The host runs in
+  /// Wolverine's single-server mode, to start that work at once; production runs the default mode, whose calls between
+  /// servers (heartbeats, who runs what) this does not check.
+  /// </summary>
+  [Fact]
+  public async Task Send_no_failed_call_of_an_idle_host_with_productions_database_rights()
+  {
+    const string database = "production_rights";
+    var connectionString = await WithProductionRightsAsync(database);
+    await using var host = await AlbaHost.For<Program>(builder => builder
+      .UseSetting("FeatureManagement:RateLimits", "false")
+      .ConfigureServices(services =>
+      {
+        services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
+        services.DisableAllExternalWolverineTransports();
+        services.RunWolverineInSoloMode();                                      // its background work starts with the host
+        services.ConfigureWolverine(opts =>
+        {
+          opts.Durability.UpdateMetricsPeriod = TimeSpan.FromMilliseconds(100);
+          opts.Durability.ScheduledJobFirstExecution = TimeSpan.Zero;
+          opts.Durability.ScheduledJobPollingTime = TimeSpan.FromMilliseconds(250);
+        });
+      }));
+    var agents = host.Services.GetRequiredService<IWolverineRuntime>().Agents;
+    (await Eventually(() => agents.AllRunningAgentUris().Any(uri => uri.Scheme == "wolverinedb")))
+      .Should().BeTrue("Wolverine's work on the stored messages runs on this host");
+
+    var ended = new Ended();
+    using var provider = Provider(ended);
+    IEnumerable<Activity> Calls() => ended.Spans.Where(a => a.Kind == ActivityKind.Client && a.TagObjects.Any(t => database.Equals(t.Value)));
+
+    (await Eventually(() => Calls().Count() >= 30)).Should().BeTrue("the host polls its database while nobody plays");
+    Calls().Where(a => a.Recorded && a.Status == ActivityStatusCode.Error)
+      .Select(a => a.StatusDescription).Distinct()
+      .Should().BeEmpty("a call that always fails hides the one that matters");
+  }
+
+  /// <summary>
+  /// An empty database whose user holds what <c>infra/sql/grant-app-identity.sql</c> grants production's app, read from that
+  /// script; the connection string that signs in as that user.
+  /// </summary>
+  private async Task<string> WithProductionRightsAsync(string database)
+  {
+    var server = new SqlConnectionStringBuilder(fixture.ConnectionString);
+    var script = await File.ReadAllLinesAsync(Path.Join(Contracts.Source("infra/sql"), "grant-app-identity.sql"));
+    var grants = script.Where(line => line.StartsWith("ALTER ROLE", StringComparison.Ordinal) || line.StartsWith("GRANT", StringComparison.Ordinal)).ToList();
+    grants.Should().NotBeEmpty("the script grants the app its rights line by line");
+
+    await ExecuteAsync(server.ConnectionString, $"CREATE DATABASE {database}");
+    await ExecuteAsync(server.ConnectionString, $"CREATE LOGIN {database} WITH PASSWORD = N'{server.Password}'");
+    server.InitialCatalog = database;
+    await ExecuteAsync(server.ConnectionString, $"CREATE USER {database} FOR LOGIN {database}");
+    await ExecuteAsync(server.ConnectionString, string.Join('\n', grants).Replace("$(IdentityName)", database, StringComparison.Ordinal));
+
+    server.UserID = database;
+    return server.ConnectionString;
+  }
+
+  private static async Task ExecuteAsync(string connectionString, string sql)
+  {
+    await using var connection = new SqlConnection(connectionString);
+    await connection.OpenAsync();
+    await using var command = new SqlCommand(sql, connection);
+    await command.ExecuteNonQueryAsync();
+  }
+
+  /// <summary>Polls (never sleeps a fixed time) until <paramref name="condition"/> holds, for up to 30 s.</summary>
+  private static async Task<bool> Eventually(Func<bool> condition)
+  {
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    while (!condition())
+    {
+      if (timeout.IsCancellationRequested)
+        return false;
+      await Task.Delay(TimeSpan.FromMilliseconds(20), CancellationToken.None);
+    }
+    return true;
   }
 
   /// <summary>Runs <paramref name="sql"/> and says whether its span is still marked for export after Hoss's processors.</summary>
