@@ -27,15 +27,13 @@ public sealed class TutorialReviewVideo(HossAppFixture app)
     """;
 
   [Theory]
-  [InlineData("en", 390, 844, 230)]
-  [InlineData("wrong", 390, 844, 2000)]
-  [InlineData("es", 390, 844, 230)]
-  [InlineData("en-se", 375, 553, 230)]
+  [InlineData("table", 390, 844, 4000)]
+  [InlineData("table-hint", 390, 844, 4000)]
   public async Task Record(string name, int width, int height, int wordsPerMinute)
   {
     if (Environment.GetEnvironmentVariable("REVIEW_NAME") is { } only && only != name)
       return;
-    using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.TrickHint, HossFeatures.Spanish);
+    using var flags = name == "table" ? app.WithFlags(HossFeatures.TapAndSee, HossFeatures.TrickHint) : app.WithFlags(HossFeatures.TapAndSee, HossFeatures.TrickHint, HossFeatures.BidHint);
     var folder = Path.Join(Screens.Directory, "..", "review", name);
     Directory.CreateDirectory(folder);
     var context = await app.Browser.NewContextAsync(new()
@@ -48,12 +46,13 @@ public sealed class TutorialReviewVideo(HossAppFixture app)
       RecordVideoSize = new() { Width = width, Height = height },
     });
     await SmokeDevice.HoldAsync(context);
+    await context.AddInitScriptAsync("localStorage.setItem('hoss-name', 'Sam');");
     var log = new List<object>();
     var clock = Stopwatch.StartNew();
     var page = await context.NewPageAsync();
     try
     {
-      await page.GotoAsync("/");
+      await page.GotoAsync("/learn?hand=4");
       var last = "";
       var shot = 0;
       for (var i = 0; i < 160 && clock.Elapsed < TimeSpan.FromMinutes(12); i++)
@@ -74,10 +73,10 @@ public sealed class TutorialReviewVideo(HossAppFixture app)
         await page.WaitForTimeoutAsync(Math.Min(pause, 14_000));
         await page.ScreenshotAsync(new() { Path = Path.Join(folder, $"{++shot:000}.png") });
         log.Add(new { shot, ready, tapped = clock.Elapsed.TotalSeconds, at = read.RootElement.Clone() });
-        if (name == "wrong" && !naming && i < 40)
+        if ( !naming && i < 40)
         {
           // What a finger on another card says.
-          var other = page.Locator($"{Selectors.HandCards}[disabled], [data-testid=hand] button[disabled]").Last;
+          var other = page.Locator($"{Selectors.HandCards}:not([data-coach=focus])").Last;
           if (await other.CountAsync() > 0 && await other.IsVisibleAsync() && await other.BoundingBoxAsync() is { } box)
           {
             await page.Mouse.ClickAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
@@ -106,14 +105,14 @@ public sealed class TutorialReviewVideo(HossAppFixture app)
       }
 
       // The real table after the last button: what a new player meets. Bids PASS and plays the first card it may.
-      for (var i = 0; i < 70; i++)
+      for (var i = 0; i < 110; i++)
       {
-        await page.WaitForTimeoutAsync(1800);
+        await page.WaitForTimeoutAsync(1300);
         await page.ScreenshotAsync(new() { Path = Path.Join(folder, $"{++shot:000}-real.png") });
         log.Add(new { shot, at = JsonDocument.Parse(await page.EvaluateAsync<string>(Read)).RootElement.Clone(), t = clock.Elapsed.TotalSeconds });
         if (i % 2 == 0)
           continue;
-        foreach (var way in new[] { "[data-testid=trump-choice] button:not([disabled])", "[data-testid=bid-pad] button:not([disabled]):not([data-testid=bid-Pass])", "[data-testid=bid-Pass]:not([disabled])", ".actions .main:not([disabled])", $"{Selectors.HandCards}:not([disabled])" })
+        foreach (var way in new[] { "[data-testid=trump-choice] ~ * .main:not([disabled]), .actions .main:not([disabled]), button.main:not([disabled])", "[data-testid=trump-choice] button.suit:not([disabled])", name == "table" ? "[data-testid=bid-Pass]:not([disabled])" : "[data-testid=bid-pad] button:not([disabled]):not([data-testid=bid-Pass])", "[data-testid=bid-pad] button:not([disabled])", "[data-testid=bid-Pass]:not([disabled])", ".actions .main:not([disabled])", $"{Selectors.HandCards}:not([disabled]):not([aria-disabled])" })
         {
           var control = page.Locator(way).First;
           if (await control.IsVisibleAsync())

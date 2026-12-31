@@ -2,7 +2,7 @@ name: Tutorial review video (temporary)
 
 on:
   push:
-    branches: [claude/tutorial-review-video-3]
+    branches: [claude/tutorial-review-video-4]
     paths-ignore: ['review-output/**']
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [en, wrong, es, en-se]
+        name: [table, table-hint]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -33,4 +33,4 @@ jobs:
           mkdir -p review-output && cp -r test-results/review/. review-output/ || true
           git config user.name Claude && git config user.email noreply@anthropic.com
           git add -f review-output && git commit -m "Recording ${{ matrix.name }}"
-          for i in 1 2 3 4 5; do git push origin HEAD:claude/tutorial-review-video-3 && break; sleep $((i * 5)); git fetch origin claude/tutorial-review-video-3 --depth=20 && git rebase FETCH_HEAD; done
+          for i in 1 2 3 4 5; do git push origin HEAD:claude/tutorial-review-video-4 && break; sleep $((i * 5)); git fetch origin claude/tutorial-review-video-4 --depth=20 && git rebase FETCH_HEAD; done
