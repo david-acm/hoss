@@ -15,6 +15,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Polecat;
 using Wolverine;
+using Wolverine.Persistence.Durability;
 using Wolverine.Polecat;
 
 namespace Hoss;
@@ -128,11 +129,22 @@ public static class CritterStack
       // messages don't use the count. What says that messages pile up: docs/telemetry.md#waiting-messages.
       opts.Durability.DurabilityMetricsEnabled = false;
 
+      // A save can land and still look failed (the connection drops as SQL Server commits). Its messages are then stored as
+      // this server's own, but nobody queued them, and no table hears of the change or gets its next bot. Wolverine hands
+      // out such messages once they are this old; its default is an hour. The look for them runs every 5 s whatever the
+      // age, so a shorter one adds no query. A message a server does hold, waiting or running, is not taken for lost: its
+      // age starts again every third of this time, one small update when a message is held that long (the bot dealer's
+      // 15 s wait). Should one be handed out twice all the same, both runs reload the table, and a turn is played once.
+      opts.Durability.InboxStaleTime = TimeSpan.FromSeconds(30);
+
       // The bot driver waits out the bot's thinking time on its own queue, so a waiting bot neither holds
       // up the realtime push nor another game's bots (docs/decisions/0003-bots.md).
       opts.LocalQueue(BotDriverHandler.Queue).MaximumParallelMessages(64);
     });
 
+    // A game message whose tries ran out while the host keeps running: its game is sent its change again once the database answers.
+    services.AddSingleton(sp => LostGameMessages.For(sp));
+    services.AddSingleton<IDeadLetterInterceptor, GivenUpGameMessages>();
     // #92: on start, every game whose turn is a bot's gets that bot's turn again, so no table waits for good.
     services.AddHostedService<BotRecovery>();
 
