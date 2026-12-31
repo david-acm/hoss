@@ -72,7 +72,7 @@ public sealed record TimelineRing(int Laps, int Us, int Them, bool Full = false,
 }
 
 /// <summary>
-/// One moment of the timeline: how many marbles are out, and the words. Words wait for the viewer's NEXT; a frame without its own
+/// One moment of the timeline: how many marbles are out, and the words. Words wait for the viewer's NEXT (the recap's play on by themselves); a frame without its own
 /// follows by itself after the last one's <paramref name="Pause"/>, under the words on screen.
 /// </summary>
 public sealed record TimelineFrame(Func<TimelineWords, string>? Line, int Marbles, TimeSpan Pause)
@@ -83,29 +83,37 @@ public sealed record TimelineFrame(Func<TimelineWords, string>? Line, int Marble
   public bool Broken { get; init; }
 
   public TimelineRing? Ring { get; init; }
+}
+
+/// <summary>One timeline to play: the marbles of a hand in the order they come out, each column's result last, and its moments.</summary>
+/// <param name="Trump">Trump in the hand the marbles tell.</param>
+public sealed record TimelineReel(IReadOnlyList<TimelineMarble> Marbles, IReadOnlyList<TimelineFrame> Frames, Suit Trump)
+{
+  /// <summary>The cards of the trick in <paramref name="column"/>, in the order they were played.</summary>
+  public IReadOnlyList<Card> TrickAt(int column) => [.. Marbles.Where(m => m.Column == column).Select(m => m.Card).OfType<Card>()];
 
   /// <summary>The phase the newest marble is in; null before the first one and once the hand has become a lap.</summary>
-  public TimelinePhase? Phase => Ring is null && Marbles > 0 ? TimelineScript.Marbles[Marbles - 1].Phase : null;
+  public TimelinePhase? PhaseOf(TimelineFrame frame) => frame.Ring is null && frame.Marbles > 0 ? Marbles[frame.Marbles - 1].Phase : null;
 }
 
 /// <summary>
-/// The game as marbles on a timeline (Components/FirstGame/GameTimeline): the first game's first hand, move by move, then the
-/// ring it bends into. The short one is the recap inside the lesson; the long one goes on to a quick game's end and to 31. Pure.
+/// The game as marbles on a timeline (Components/FirstGame/GameTimeline). The short one is the recap inside the lesson: its
+/// second hand, the learner's own promise, played by itself in about ten seconds. The long one tells the first hand move by
+/// move, then the ring it bends into, a quick game's end and the way to 31. Pure.
 /// </summary>
 public static class TimelineScript
 {
-  /// <summary>Every marble of the hand in the order it comes out, each column's result last.</summary>
-  public static IReadOnlyList<TimelineMarble> Marbles { get; } = Hand();
+  public static TimelineReel Short { get; } = Of(FirstGameHand.All[1], Replay);
 
-  public static IReadOnlyList<TimelineFrame> Short { get; } = Frames(whole: false);
+  public static TimelineReel Whole { get; } = Of(FirstGameHand.All[0], Tour);
 
-  public static IReadOnlyList<TimelineFrame> Whole { get; } = Frames(whole: true);
+  private static TimelineReel Of(FirstGameHand hand, Func<IReadOnlyList<TimelineMarble>, IReadOnlyList<TimelineFrame>> frames)
+  {
+    var marbles = MarblesOf(hand);
+    return new(marbles, frames(marbles), hand.Trump);
+  }
 
-  /// <summary>The cards of the trick in <paramref name="column"/>, in the order they were played.</summary>
-  public static IReadOnlyList<Card> TrickAt(int column) => [.. Marbles.Where(m => m.Column == column).Select(m => m.Card).OfType<Card>()];
-
-  /// <summary>Trump in the hand the marbles tell.</summary>
-  public static Suit Trump { get; } = FirstGameHand.All[0].Trump;
+  private static int Out(IReadOnlyList<TimelineMarble> marbles, int column) => marbles.Count(m => m.Column <= column);
 
   private static TimelineLane LaneOf(int seat) => seat switch
   {
@@ -115,9 +123,8 @@ public static class TimelineScript
     _ => TimelineLane.Cleo,
   };
 
-  private static List<TimelineMarble> Hand()
+  private static List<TimelineMarble> MarblesOf(FirstGameHand hand)
   {
-    var hand = FirstGameHand.All[0];
     List<TimelineMarble> marbles = [.. hand.Bids.Select(b => new TimelineMarble(LaneOf(b.Seat), 0) { Text = "6" })];
     marbles.AddRange(hand.Bids.Select(b => new TimelineMarble(LaneOf(b.Seat), 1) { Text = b.Bid == Bid.Pass ? "–" : $"{(int)b.Bid}", Best = b.Seat == hand.Bidder }));
     marbles.Add(new(TimelineLane.Result, 1) { Text = $"{(int)hand.Bid}", Ours = true });
@@ -135,40 +142,46 @@ public static class TimelineScript
     return marbles;
   }
 
-  private static List<TimelineFrame> Frames(bool whole)
+  /// <summary>The recap: no words of its own on the way, so that it plays through and only its end waits.</summary>
+  private static List<TimelineFrame> Replay(IReadOnlyList<TimelineMarble> marbles)
   {
-    int Out(int column) => Marbles.Count(m => m.Column <= column);
-    var glance = TimeSpan.FromMilliseconds(1000);
-    List<TimelineFrame> frames =
+    TimelineFrame Shown(int column, int milliseconds, TimelineOperator? by = null) =>
+      new(null, Out(marbles, column), TimeSpan.FromMilliseconds(milliseconds)) { Operator = by };
+    return
     [
-      new(whole ? w => w.OneHand : w => w.WatchItAgain, 0, glance),
-      new(w => w.SixCards, Out(0), glance),
-      new(w => w.Promises, Out(0) + 4, glance) { Operator = TimelineOperator.HighestPromise },
-      new(w => w.AdaIsHighest, Out(1), glance) { Operator = TimelineOperator.HighestPromise },
-      new(w => w.PicksTheBoss, Out(2), glance),
+      new(w => w.WatchItAgain, 0, TimeSpan.FromMilliseconds(1000)),
+      Shown(0, 1100),
+      Shown(1, 1700, TimelineOperator.HighestPromise),
+      Shown(2, 1000),
+      .. Enumerable.Range(3, 6).Select(column => Shown(column, 800, TimelineOperator.BestCard)),
+      new(w => w.AskWhy, marbles.Count, TimeSpan.FromMilliseconds(1000)),
     ];
-    Func<TimelineWords, string>?[] lines = whole
-      ? [w => w.FourCards, null, w => w.SameSuit, w => w.BossBeatsAll, w => w.SixTimes, null]
-      : [w => w.FourCards, w => w.SixTimes, null, null, null, null];
-    frames.AddRange(lines.Select((line, i) => new TimelineFrame(line, Out(3 + i), glance) { Operator = TimelineOperator.BestCard }));
-    frames.Add(new(w => w.FourPoints, Out(9), glance));
-    if (!whole)
-    {
-      frames.Add(new(w => w.ThreeMore, Marbles.Count, glance) { Ring = new(1, 4, 0) });
-      return frames;
-    }
+  }
 
+  private static List<TimelineFrame> Tour(IReadOnlyList<TimelineMarble> marbles)
+  {
+    var glance = TimeSpan.FromMilliseconds(1000);
     var lap = TimeSpan.FromMilliseconds(1700);
-    frames.Add(new(w => w.TooFew, Marbles.Count, glance) { Broken = true });
-    frames.Add(new(w => w.AgainNewDealer, Marbles.Count, glance) { Ring = new(1, 4, 0) });
-    frames.Add(new(w => w.QuickGame, Marbles.Count, lap) { Ring = new(2, 9, 0) });
-    frames.Add(new(null, Marbles.Count, lap) { Ring = new(3, 9, -4) });
-    frames.Add(new(null, Marbles.Count, lap + lap) { Ring = new(4, 21, -4, Won: true) });
-    frames.Add(new(w => w.FullGame, Marbles.Count, glance) { Ring = new(4, 21, -4, Full: true) });
-    frames.Add(new(null, Marbles.Count, lap) { Ring = new(5, 24, -4, Full: true) });
-    frames.Add(new(null, Marbles.Count, lap) { Ring = new(6, 24, 1, Full: true) });
-    frames.Add(new(null, Marbles.Count, lap) { Ring = new(7, 28, 1, Full: true) });
-    frames.Add(new(w => w.ThirtyOne, Marbles.Count, glance) { Ring = new(8, 31, 1, Full: true, Won: true) });
-    return frames;
+    Func<TimelineWords, string>?[] tricks = [w => w.FourCards, null, w => w.SameSuit, w => w.BossBeatsAll, w => w.SixTimes, null];
+    return
+    [
+      new(w => w.OneHand, 0, glance),
+      new(w => w.SixCards, Out(marbles, 0), glance),
+      new(w => w.Promises, Out(marbles, 0) + 4, glance) { Operator = TimelineOperator.HighestPromise },
+      new(w => w.AdaIsHighest, Out(marbles, 1), glance) { Operator = TimelineOperator.HighestPromise },
+      new(w => w.PicksTheBoss, Out(marbles, 2), glance),
+      .. tricks.Select((line, i) => new TimelineFrame(line, Out(marbles, 3 + i), glance) { Operator = TimelineOperator.BestCard }),
+      new(w => w.FourPoints, marbles.Count, glance),
+      new(w => w.TooFew, marbles.Count, glance) { Broken = true },
+      new(w => w.AgainNewDealer, marbles.Count, glance) { Ring = new(1, 4, 0) },
+      new(w => w.QuickGame, marbles.Count, lap) { Ring = new(2, 9, 0) },
+      new(null, marbles.Count, lap) { Ring = new(3, 9, -4) },
+      new(null, marbles.Count, lap + lap) { Ring = new(4, 21, -4, Won: true) },
+      new(w => w.FullGame, marbles.Count, glance) { Ring = new(4, 21, -4, Full: true) },
+      new(null, marbles.Count, lap) { Ring = new(5, 24, -4, Full: true) },
+      new(null, marbles.Count, lap) { Ring = new(6, 24, 1, Full: true) },
+      new(null, marbles.Count, lap) { Ring = new(7, 28, 1, Full: true) },
+      new(w => w.ThirtyOne, marbles.Count, glance) { Ring = new(8, 31, 1, Full: true, Won: true) },
+    ];
   }
 }

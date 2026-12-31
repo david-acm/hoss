@@ -20,11 +20,12 @@ public enum CoachTip
   Scoring,
 }
 
-/// <summary>Which part of the trump ladder the felt shows: the trump suit high to low, or the other suits.</summary>
+/// <summary>Which part of the trump ladder the felt shows: the trump suit high to low, the other suits, or one plain suit (the first game).</summary>
 public enum CoachLadder
 {
   Trump,
   OtherSuits,
+  Ranks,
 }
 
 /// <summary>

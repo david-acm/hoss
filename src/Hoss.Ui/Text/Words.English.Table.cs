@@ -318,6 +318,7 @@ public sealed partial record Words
     LeftBar = "LEFT BAR",
     TrumpLadderLabel = suit => $"Trump from high to low: right bar, left bar, then ace, king, queen, ten, nine of {suit}",
     OtherSuitsLabel = suit => $"Other suits from high to low: ace, king, queen, jack, ten, nine; {suit} has no jack",
+    RanksLabel = "A suit from high to low: ace, king, queen, jack, ten, nine",
     LeadTitle = "YOUR LEAD",
     LeadPlain = "You lead: any card you hold.",
     LeadOnly = card => $"You lead {card}: your only card.",

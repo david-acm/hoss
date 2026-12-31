@@ -14,7 +14,7 @@ namespace Hoss.UiTests.FirstGame;
 
 /// <summary>
 /// The first game's page (the TapAndSee flag): one trick, the name after it, four scripted hands with one glowing control at a
-/// time, and on to a real table. The clock is the test's, so the whole lesson plays in a moment.
+/// time (a few where the learner chooses), and on to a real table. The clock is the test's, so the whole lesson plays in a moment.
 /// </summary>
 public sealed class LearnShould : UiTest
 {
@@ -42,8 +42,11 @@ public sealed class LearnShould : UiTest
   private IElement NextTap(IRenderedComponent<Learn> cut)
   {
     RunUntil(cut, () => cut.FindAll(Tap).Count > 0);
-    return cut.FindAll(Tap).Single();
+    return _choose(cut.FindAll(Tap));
   }
+
+  /// <summary>Which of the glowing things to tap: there is one, but where the learner chooses.</summary>
+  private Func<IReadOnlyList<IElement>, IElement> _choose = open => open[0];
 
   /// <summary>Taps the one glowing thing, then waits for the page to answer it.</summary>
   private void TapNext(IRenderedComponent<Learn> cut)
@@ -112,10 +115,10 @@ public sealed class LearnShould : UiTest
   {
     var cut = Opened();
 
-    var ace = NextTap(cut);
+    NextTap(cut);
 
-    ace.GetAttribute("data-testid").Should().Be($"card-{FirstGameScript.FirstTrick.Cards[2]}");
-    TextOf(cut.Find(".question")).Should().Be("Can you beat the Queen of ♦\ufe0e? Tap your Ace of ♦\ufe0e.");
+    cut.FindAll(Tap).Select(c => c.GetAttribute("data-testid")).Should().BeEquivalentTo(["card-AD", "card-KD"], "either beats the queen");
+    TextOf(cut.Find(".question")).Should().Be("Which card beats the Queen of ♦\ufe0e? Tap one.");
     cut.FindAll("[data-testid=first-trick] .playing-card").Should().HaveCount(2, "the two before you have played");
     cut.FindAll("[data-testid=learn-name], [data-testid=table]").Should().BeEmpty();
     Api.Requests.Should().NotContain(r => r.PathAndQuery != "/api/usage", "nothing asks the server");
@@ -161,23 +164,29 @@ public sealed class LearnShould : UiTest
     Services.GetRequiredService<FirstVisit>().KnowsHow.Should().BeTrue("the landing doesn't send them back");
   }
 
+  /// <summary>With the first and with the last of the things to choose from: every answer leads on to the same end.</summary>
   [Theory]
-  [InlineData("en")]
-  [InlineData("es")]
-  public void PlayToTheEndOneTapAtATime(string language)
+  [InlineData("en", false)]
+  [InlineData("es", true)]
+  [InlineData("en", true)]
+  public void PlayToTheEndOneTapAtATime(string language, bool last)
   {
+    if (last)
+      _choose = open => open[^1];
     Session.Name = "Ann";
     var cut = Opened(language == "es" ? Words.Spanish : Words.English);
-    var asked = new List<FirstGameTap>();
+    var asked = new List<string>();
+    var chose = 0;
     WinTheFirstTrick(cut);
 
     while (cut.FindAll("[data-testid=learn-end]").Count == 0)
     {
-      NextTap(cut);   // Single: there is one glowing control
-      if (StepOf(cut) is { } at)
+      NextTap(cut);
+      if (StepOf(cut) is { } at && (asked.Count == 0 || asked[^1] != at))
       {
-        var step = FirstGameScript.Steps[int.Parse(at, System.Globalization.CultureInfo.InvariantCulture)];
-        asked.Add(step.Tap!.Value);
+        var step = StepAt(at);
+        asked.Add(at);
+        chose += step.Choices.Count > 0 ? 1 : 0;
         OnlyTheTapIsOn(cut, step);
         PointsAtWhatIsThere(cut, step);
       }
@@ -186,7 +195,9 @@ public sealed class LearnShould : UiTest
       RunUntil(cut, () => cut.FindAll(Tap).Count > 0);
     }
 
-    asked.Where((tap, i) => tap != FirstGameTap.Timeline || asked[i - 1] != tap).Should().Equal(FirstGameScript.Steps.Where(s => s.Tap is not null and not FirstGameTap.End).Select(s => s.Tap!.Value));
+    chose.Should().Be(2, "and once on the first screen");
+    asked.Where(at => !at.Contains('.')).Should().Equal(FirstGameScript.Steps.Select((s, i) => (s, i)).Where(s => s.s.Tap is not null and not FirstGameTap.End)
+      .Select(s => s.i.ToString(System.Globalization.CultureInfo.InvariantCulture)), "a choice leaves the hand and comes back to it");
     TextOf(cut.Find("[data-testid=learn-final]")).Should().Contain("21").And.Contain("−4");
     var words = language == "es" ? Words.Spanish : Words.English;
     cut.FindAll("[data-testid=learned] .word").Select(TextOf).Should().Equal(words.FirstGame.Learned);
@@ -197,9 +208,22 @@ public sealed class LearnShould : UiTest
   /// <summary>Of the cards, bids and suits on screen, only the step's own answers a tap; SKIP is the one other button, and in the recap a winning card may be asked why.</summary>
   private static void OnlyTheTapIsOn(IRenderedComponent<Learn> cut, FirstGameStep step)
   {
+    if (step.Choices.Count > 0)
+    {
+      cut.FindAll(Tap).Should().HaveCount(step.Choices.Count, "all that may be chosen glows, and nothing else");
+      return;
+    }
     var on = cut.FindAll("button:not([disabled])").Where(b => b.GetAttribute("aria-disabled") != "true").Select(b => b.GetAttribute("data-testid"))
       .Except(["learn-skip", "timeline-skip"]).Where(id => id?.StartsWith("timeline-why-", StringComparison.Ordinal) != true).ToList();
     on.Should().HaveCount(1, "one thing to tap at {0}: {1}", step.Tap, string.Join(", ", on));
+  }
+
+  /// <summary>The step on the page by its name: "54", or "54.1.0" for the first of the second answer's own.</summary>
+  private static FirstGameStep StepAt(string at)
+  {
+    var parts = at.Split('.').Select(p => int.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+    var step = FirstGameScript.Steps[parts[0]];
+    return parts.Length == 1 ? step : step.Choices[parts[1]].Aside[parts[2]];
   }
 
   /// <summary>Each thing the words are about is on the page for the finger and the glow to find.</summary>
@@ -212,6 +236,7 @@ public sealed class LearnShould : UiTest
       {
         FirstGameSpot.Tricks => on.At,
         FirstGameSpot.Hand => cut.FindAll("[data-testid=hand] .playing-card").Count,
+        FirstGameSpot.Rungs => 6,
         _ => 1,
       }, "{0} is what the words are about", look);
   }
@@ -337,22 +362,144 @@ public sealed class LearnShould : UiTest
 
     TextOf(cut.Find("[data-testid=learn-points]")).Should().Be("THEM −4");
     TextOf(cut.Find("[data-testid=learn-score]")).Should().Contain("YOU STOPPED THEM!");
-    TextOf(cut.Find("[data-testid=learn-recap]")).Should().Contain("REMEMBER").And.Contain("A team that is set loses what it bid.");
+    TextOf(cut.Find("[data-testid=learn-recap]")).Should().Contain("REMEMBER").And.Contain("Only the team that won the bid can score.");
   }
 
   [Fact]
-  public void ReplayTheFirstHandAfterItsScore()
+  public void ReplayTheSecondHandAfterItsScore()
   {
     var cut = AtTheTable();
     PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
-    cut.FindAll("[data-testid=learn-recap]").Should().BeEmpty("the marbles are this hand's recap");
+    TextOf(cut.Find("[data-testid=learn-recap]")).Should().Contain("The highest card wins, unless someone plays trump.");
+    cut.Find("[data-testid=learn-next]").Click();
+    cut.WaitForElement("[data-testid=learn-deal]");
+    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
 
     cut.Find("[data-testid=learn-next]").Click();
     cut.WaitForElement("[data-testid=game-timeline]");
     cut.WaitForElement("[data-testid=timeline-skip]").Click();
 
-    cut.WaitForElement("[data-testid=learn-deal]");
-    TextOf(cut.Find("[data-testid=hand-of]")).Should().Be("HAND 2 OF 4");
+    cut.WaitForElement("[data-testid=hand-title]");
+    TextOf(cut.Find("[data-testid=hand-of]")).Should().Be("HAND 3 OF 4");
+  }
+
+  private IRenderedComponent<Learn> AtHand(int hand)
+  {
+    Session.Name = "Ann";
+    Navigation.NavigateTo($"/learn?hand={hand}");
+    return Opened();
+  }
+
+  /// <summary>A new element plays its card's deal again, so once a hand's title is gone no card may still be marked as dealt.</summary>
+  [Fact]
+  public void DealTheCardsOnce()
+  {
+    var cut = AtHand(2);
+    var dealt = 0;
+
+    while (cut.FindAll("[data-testid=learn-end]").Count == 0)
+    {
+      RunUntil(cut, () => cut.FindAll($"[data-testid=hand-title], {Tap}").Count > 0);
+      if (cut.FindAll("[data-testid=hand-title]").Count > 0)
+      {
+        cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().HaveCount(6);
+        dealt++;
+        RunUntil(cut, () => cut.FindAll("[data-testid=hand-title]").Count == 0);
+      }
+      NextTap(cut);
+      cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().BeEmpty("the cards are in the hand already");
+      if (cut.FindAll("[data-testid=learn-end]").Count == 0)
+        TapNext(cut);
+    }
+
+    dealt.Should().Be(3);
+  }
+
+  [Fact]
+  public void ShowTheOrderOfTheCardsAfterTheFirstWin()
+  {
+    var cut = AtTheTable();
+    NextTap(cut);
+
+    cut.Find("[data-testid=coach-ladder]").GetAttribute("data-part").Should().Be("Ranks");
+    cut.FindAll("[data-testid=coach-ladder] .playing-card").Select(c => c.GetAttribute("data-testid")).Should()
+      .Equal("card-AD", "card-KD", "card-QD", "card-JD", "card-10D", "card-9D");
+    Said(cut).Should().Be("From high to low: ace, king, queen, jack, 10, 9.");
+  }
+
+  [Fact]
+  public void WinWithTheKingTooAndKeepTheAceForLater()
+  {
+    Session.Name = "Ann";
+    var cut = Opened();
+    NextTap(cut);
+
+    cut.Find("[data-testid=hand] [data-testid=card-KD]").Click();
+    RunUntil(cut, () => cut.FindAll(GoOn).Count > 0);
+
+    TextOf(cut.Find(".question [role=status]")).Should().Be("Your King of ♦\ufe0e is highest, so you win all four cards!");
+    TextOf(cut.Find("[data-testid=first-trick] [data-testid=card-KD]").ParentElement!).Should().Contain("WON");
+    cut.Find(GoOn).Click();
+    PlayUntil(cut, () => cut.FindAll($"[data-testid=hand] {Tap}[data-testid=card-AD]").Count > 0);
+    Said(cut).Should().Be("You won, so you start again. Try your Ace of ♦\ufe0e.");
+  }
+
+  /// <summary>Each answer to "how many can your team win?": why 3 is a good one, and 3 is what the team promises.</summary>
+  [Theory]
+  [InlineData(Bid.Three, "so 3 is a good promise")]
+  [InlineData(Bid.Five, "That’s brave!")]
+  [InlineData(Bid.Hoss, "That’s brave!")]
+  [InlineData(Bid.Pass, "You could, but")]
+  public void LetTheLearnerPromiseFirstAndThenSayWhyThreeIsGood(Bid bid, string answer)
+  {
+    var cut = AtHand(2);
+    PlayUntil(cut, () => cut.FindAll("[data-testid=bid-pad]").Count > 0);
+    NextTap(cut);
+    cut.FindAll($"[data-testid=bid-pad] {Tap}").Select(b => b.GetAttribute("data-testid")).Should()
+      .Equal("bid-Pass", "bid-Three", "bid-Four", "bid-Five", "bid-Six", "bid-Hoss");
+
+    cut.Find($"[data-testid=bid-{bid}]").Click();
+
+    NextTap(cut);
+    Said(cut).Should().Contain(answer);
+    TapNext(cut);
+    NextTap(cut);
+    Said(cut).Should().StartWith("Yours is highest");
+    TextOf(cut.Find("[data-testid=bid-bottom]")).Should().Contain("3");
+  }
+
+  [Fact]
+  public void LetTheWeakerCardBeTakenBack()
+  {
+    var cut = AtHand(3);
+    PlayUntil(cut, () => cut.FindAll($"[data-testid=hand] {Tap}").Count == 2);
+    cut.FindAll($"[data-testid=hand] {Tap}").Select(c => c.GetAttribute("data-testid")).Should().BeEquivalentTo(["card-AD", "card-QD"]);
+
+    cut.Find("[data-testid=hand] [data-testid=card-QD]").Click();
+
+    NextTap(cut).GetAttribute("data-testid").Should().Be("learn-take-back");
+    Said(cut).Should().StartWith("The King of ♦\ufe0e is higher");
+    cut.FindAll(".felt [data-place] .playing-card").Should().HaveCount(4, "the trick is seen to go to them");
+    cut.FindAll("[data-testid=trick-collect]").Should().BeEmpty("but nothing is lost");
+
+    TapNext(cut);
+
+    NextTap(cut).GetAttribute("data-testid").Should().Be("card-AD");
+    cut.FindAll("[data-testid=hand] .playing-card").Should().HaveCount(5, "the queen is back");
+    cut.FindAll(".felt [data-place] .playing-card").Should().HaveCount(1);
+    TapNext(cut);
+    NextTap(cut);
+    Said(cut).Should().StartWith("That’s 1 for you");
+  }
+
+  /// <summary>The real table asks for a second tap: the last screen names both buttons as they are written there.</summary>
+  [Theory]
+  [InlineData("en")]
+  [InlineData("es")]
+  public void NameTheRealTablesButtons(string language)
+  {
+    var words = language == "es" ? Words.Spanish : Words.English;
+    words.FirstGame.NextARealOne.Should().Contain(words.Table.Play).And.Contain(words.Table.Confirm).And.Contain("31");
   }
 
   [Fact]
@@ -395,7 +542,7 @@ public sealed class LearnShould : UiTest
     cut.Find("[data-testid=play-a-real-one]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().Contain("/games/777002/play"));
-    Navigation.Uri.Should().NotContain("learn=true");
+    Navigation.Uri.Should().NotContain("learn=true").And.Contain("first=true", "its first hands help with the bid");
     Settings.Guided.Should().BeTrue("the cards that can't be played stay gray, as in the lesson");
   }
 

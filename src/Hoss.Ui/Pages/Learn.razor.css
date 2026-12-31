@@ -497,6 +497,15 @@
   pointer-events: none;
 }
 
+/* A bid of the learner's own choosing: every open one is lit, close together, so without the arrows and the pulse. */
+.actions.choosing ::deep [data-coach="focus"] {
+  outline-width: 3px;
+  outline-offset: 0;
+  animation: none;
+}
+
+.actions.choosing ::deep [data-coach="focus"]::before { content: none; }
+
 /* The cards the words are about: raised and bright, not for tapping. */
 .hand-row.look ::deep .playing-card { opacity: .55; }
 

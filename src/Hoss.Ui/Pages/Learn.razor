@@ -12,10 +12,11 @@
 @inject IJSRuntime JS
 @inject FirstVisit Visit
 @using Hoss.Ui.FirstGame
-@* The first game (the TapAndSee flag): the lesson a new player starts on. First one trick on a screen of its own ("Can you beat
-   the queen?"), then the name, then the table, drawn by the game's own components from the scripted game (FirstGameTable).
+@* The first game (the TapAndSee flag): the lesson a new player starts on. First one trick on a screen of its own ("Which card
+   beats the queen?"), then the name, then the table, drawn by the game's own components from the scripted game (FirstGameTable).
    FirstGameScript says each step's words, what on the table they are about, and its one tap; this page runs the clock and takes
-   the tap. Words wait for the learner: with nothing else to tap there is NEXT. What they are about glows white, with an
+   the tap. Three times the learner chooses (the first card, their first bid, a card to follow with): all that is open glows, with
+   no finger, and each answer has its own few steps before the hand goes on as written. Words wait for the learner: with nothing else to tap there is NEXT. What they are about glows white, with an
    arrow from the words; the thing to tap glows gold, with a finger on it (hoss-first-game.js); everything else steps back.
    Nothing here talks to the server until PLAY A REAL ONE. *@
 
@@ -23,13 +24,13 @@
 
 @if (_open)
 {
-<div class="learn @(_scene == Scene.Table ? "at-table" : "")" data-testid="learn" data-scene="@_scene" data-step="@(_scene == Scene.Table ? _at : null)" @ref="_root">
+<div class="learn @(_scene == Scene.Table ? "at-table" : "")" data-testid="learn" data-scene="@_scene" data-step="@(_scene == Scene.Table ? StepKey : null)" @ref="_root">
   @if (_scene is Scene.FirstTrick or Scene.Name)
   {
     <div class="opening" aria-hidden="@(_scene == Scene.Name ? "true" : null)">
       <h1 class="logo"><Logo /></h1>
       <div class="question @(_won ? "with-next" : "")" data-words>
-        <div role="status" aria-live="polite"><LessonWords Text="@(_won ? W.FirstGame.HighestWins : W.FirstGame.BeatTheQueen)" Tap="!_won" /></div>
+        <div role="status" aria-live="polite"><LessonWords Text="@(_won ? W.FirstGame.HighestWins($"{FirstTrick.Cards[2]}") : W.FirstGame.WhichBeatsTheQueen)" Tap="!_won" /></div>
         @if (_won && _waiting && _scene == Scene.FirstTrick)
         {
           @NextButton(GoOnFromTheWinAsync)
@@ -38,7 +39,7 @@
       <div class="strip" data-testid="first-trick">
         @for (var i = 0; i < 4; i++)
         {
-          var card = FirstGameScript.FirstTrick.Cards[i];
+          var card = FirstTrick.Cards[i];
           var mine = i == 2;
           <span class="spot @(mine ? "mine" : "") @(i < _cards ? "played" : "")">
             <span class="place">
@@ -52,7 +53,7 @@
         }
       </div>
       <div class="hand-row">
-        <Hand Cards="@FirstHand" Guided="true" Playable="@(_cards == 2 ? _ace : _none)" Glow="@(_cards == 2 ? _ace : _none)" SelectedChanged="PlayTheAce" />
+        <Hand Cards="@FirstHand" Guided="true" Playable="@(_cards == 2 ? _openers : _none)" Glow="@(_cards == 2 ? _openers : _none)" SelectedChanged="PlayTheFirstAsync" />
       </div>
       <button type="button" class="quiet-link" data-testid="i-know-how" disabled="@(_scene == Scene.Name)" @onclick="IKnowHow">@W.FirstGame.IKnowHow</button>
     </div>
@@ -111,9 +112,9 @@
         <TrickArea Slots="SlotsOf(view, step)" Taken="view.LastTrickSlots" AlreadyHeld="true" Hand="view.Game.HandNumber" Trump="@(step.HideTrump ? null : view.TrumpShown)"
                    Dimmed="view.ShowingLastTrick" Moving="true" Overlay="view.Stage != GameStage.Playing" />
       }
-      @if (step.Ladder && view.Trump is { } boss)
+      @if (step.Ladder is { } ladder)
       {
-        <TrumpLadder Trump="boss" />
+        <TrumpLadder Trump="@(view.Trump ?? FirstTrick.Cards[0].Suit)" Part="ladder" />
       }
       @if (view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Playing)
       {
@@ -177,18 +178,23 @@
       {
         <Hand Cards="view.Hand" Trump="@(step.HideTrump ? null : view.Trump)" Guided="true" Playable="@(raised.Count > 0 || LooksAtTheHand(step) ? null : CardsOf(step))"
               Glow="@(raised.Count > 0 ? raised : CardsOf(step))" SelectedChanged="PlayedAsync"
-              Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" />
+              Dealt="@(_motion.Dealt && step.Title is not null)" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" />
       }
     </div>
 
-    <div class="actions">
+    <div class="actions @(step.Choices.Count > 0 ? "choosing" : "")">
       @if (step.Tap == FirstGameTap.Bid)
       {
-        <BidPad Legal="[step.Bid!.Value]" Suggested="step.Bid" OnBid="bid => TapAsync(FirstGameTap.Bid)" />
+        <BidPad Legal="@(step.Choices.Count > 0 ? [.. step.Choices.Select(c => c.Bid!.Value)] : [step.Bid!.Value])" Suggested="step.Bid" Choose="@(step.Choices.Count > 0)" PlainHoss="true"
+                OnBid="bid => TapAsync(FirstGameTap.Bid, c => c.Bid == bid)" />
       }
       else if (step.Tap == FirstGameTap.Deal)
       {
         <button type="button" class="main" data-testid="learn-deal" data-coach="focus" @onclick="() => TapAsync(FirstGameTap.Deal)">@W.FirstGame.Deal</button>
+      }
+      else if (step.Tap == FirstGameTap.TakeBack)
+      {
+        <button type="button" class="main" data-testid="learn-take-back" data-coach="focus" @onclick="() => TapAsync(FirstGameTap.TakeBack)">@W.FirstGame.TakeItBack</button>
       }
     </div>
 
@@ -201,13 +207,10 @@
           <span class="panel-title">@score.Title(W.FirstGame)</span>
           <span class="points @(score.Ours ? "" : "them")" data-testid="learn-points">@(score.Ours ? "" : $"{W.Table.ThemShort} ")@(score.Points > 0 ? $"+{score.Points}" : $"−{-score.Points}")</span>
           <span class="panel-line">@score.Why(W.FirstGame)</span>
-          @if (score.Recap is { } recap)
-          {
-            <span class="recap" data-testid="learn-recap">
-              <span class="kicker">@W.FirstGame.Remember</span>
-              <span class="panel-line">@recap(W.FirstGame)</span>
-            </span>
-          }
+          <span class="recap" data-testid="learn-recap">
+            <span class="kicker">@W.FirstGame.Remember</span>
+            <span class="panel-line">@score.Recap(W.FirstGame)</span>
+          </span>
         </div>
         <button type="button" class="main" data-testid="learn-next" data-coach="focus" @onclick="() => TapAsync(FirstGameTap.Score)">@(step.Moment.Hand == 4 ? W.FirstGame.SeeTheScore : W.FirstGame.NextHand)</button>
       </div>
@@ -265,7 +268,8 @@
   public int? FromHand { get; set; }
 
   private readonly IReadOnlySet<Card> _none = new HashSet<Card>();
-  private readonly IReadOnlySet<Card> _ace = new HashSet<Card> { FirstGameScript.FirstTrick.Cards[2] };
+  /// <summary>The two cards that beat the queen: either wins the first trick, and the other one is played later.</summary>
+  private readonly IReadOnlySet<Card> _openers = new HashSet<Card> { FirstGameScript.FirstTrick(FirstGameTake.Written).Cards[2], FirstGameScript.FirstTrick(FirstGameTake.KingFirst).Cards[2] };
   private readonly CancellationTokenSource _gone = new();
   private readonly NextCue _nextCue = new();
 
@@ -273,7 +277,10 @@
   private Scene _scene = Scene.FirstTrick;
   private int _cards;              // of the first trick, on the first screen
   private bool _won;               // the first trick, once its last card is down
+  private FirstGameTake _first;    // which card the learner opened with
   private int _at;                 // the step on the table
+  private int _answer;             // the choice the learner made at it, while its own steps are shown
+  private int? _aside;             // which of those
   private bool _waiting;           // for the step's tap: false from the tap until the next one
   private bool _busy;
   private string _name = "";
@@ -292,13 +299,22 @@
 
   private CuePlayer Cues => _cuePlayer ??= new(JS, Settings, Themes, Flags);
 
-  private FirstGameStep Step => FirstGameScript.Steps[_at];
+  private IReadOnlyList<FirstGameStep> Steps => FirstGameScript.StepsAfter(_first);
 
-  private IReadOnlyList<Card> FirstHand => [.. FirstGameHand.All[0].Dealt[FirstGameHand.You].Where(c => _cards < 3 || !_ace.Contains(c))];
+  private FirstGameTrick FirstTrick => FirstGameScript.FirstTrick(_first);
 
-  private static string NameOf(int place) => FirstGameTable.NameOf(FirstGameHand.All[0].SeatOf(FirstGameScript.FirstTrick.Leader, place));
+  private FirstGameStep Step => _aside is { } aside ? Steps[_at].Choices[_answer].Aside[aside] : Steps[_at];
 
-  private IReadOnlySet<Card> CardsOf(FirstGameStep step) => _waiting && step is { Tap: FirstGameTap.Card, Card: { } card } ? new HashSet<Card> { card } : _none;
+  /// <summary>The step in words: "54", or "54.1.0" for the first of the second answer's own.</summary>
+  private string StepKey => _aside is { } aside ? FormattableString.Invariant($"{_at}.{_answer}.{aside}") : FormattableString.Invariant($"{_at}");
+
+  private IReadOnlyList<Card> FirstHand => [.. FirstGameHand.All[0].Dealt[FirstGameHand.You].Where(c => _cards < 3 || c != FirstTrick.Cards[2])];
+
+  private static string NameOf(int place) => FirstGameTable.NameOf(FirstGameHand.All[0].SeatOf(FirstGameHand.All[0].Tricks[0].Leader, place));
+
+  /// <summary>The cards that answer the step's tap: one, or those to choose from.</summary>
+  private IReadOnlySet<Card> CardsOf(FirstGameStep step) =>
+    _waiting && step.Tap == FirstGameTap.Card ? step.Choices.Select(c => c.Card).Append(step.Card).OfType<Card>().ToHashSet() : _none;
 
   protected override async Task OnInitializedAsync()
   {
@@ -314,7 +330,7 @@
     _ = FromHand is >= 1 and <= 4 ? SitDownAsync(FirstGameScript.StartOf(FromHand.Value)) : OpenAsync();
   }
 
-  /// <summary>The first screen: the two cards before the learner's land, then the ace glows.</summary>
+  /// <summary>The first screen: the two cards before the learner's land, then the two that beat them glow.</summary>
   private async Task OpenAsync()
   {
     for (_cards = 0; _cards < 2; _cards++)
@@ -323,10 +339,11 @@
     StateHasChanged();
   }
 
-  private async Task PlayTheAce(Card? card)
+  private async Task PlayTheFirstAsync(Card? card)
   {
-    if (_cards != 2 || card is null || !_ace.Contains(card))
+    if (_cards != 2 || card is null || !_openers.Contains(card))
       return;
+    _first = card == FirstGameScript.FirstTrick(FirstGameTake.KingFirst).Cards[2] ? FirstGameTake.KingFirst : FirstGameTake.Written;
     _ = Usage.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
     _cards = 3;
     if (!await ShowForAsync(TimeSpan.FromMilliseconds(900)))
@@ -371,13 +388,23 @@
   private Task SitDownAsync(int at = 0)
   {
     _scene = Scene.Table;
-    return RunAsync(at);
+    (_at, _aside) = (at, null);
+    return RunAsync();
   }
 
-  /// <summary>Shows the steps from <paramref name="at"/> on, one after another, until one asks for a tap: a card, or NEXT under its words.</summary>
-  private async Task RunAsync(int at)
+  /// <summary>On to the next step: the answer's own first, then the hand's.</summary>
+  private void Advance()
   {
-    for (_at = at; ; _at++)
+    if (_aside + 1 < Steps[_at].Choices.ElementAtOrDefault(_answer)?.Aside.Count)
+      _aside++;
+    else
+      (_at, _aside) = (_at + 1, null);
+  }
+
+  /// <summary>Shows the steps from this one on, one after another, until one asks for a tap: a card, or NEXT under its words.</summary>
+  private async Task RunAsync()
+  {
+    for (; ; Advance())
     {
       Follow(Step);
       if (Step.Tap == FirstGameTap.End)
@@ -407,7 +434,9 @@
       game = game with { Scores = new(0, 0) };
     if (step.HideTrump)
       game = game with { Trump = null };
-    var before = _view;
+    // A card taken back: the table is as it was before it, and nothing on it moves.
+    var back = _moment is { } last && last.Hand == step.Moment.Hand && step.Moment.Moves < last.Moves;
+    var before = back ? null : _view;
     var after = TableView.For(game, FirstGameTable.Me, W);
     _motion = before is null ? TableMotion.None : TableMotion.Next(_motion, before, after);
     if (_moment != step.Moment)   // new words over the same table leave its last trick to be collected
@@ -427,13 +456,16 @@
 
   private static bool LooksAtTheHand(FirstGameStep step) => step.Look.Any(l => l.Spot == FirstGameSpot.Hand);
 
+  /// <summary>More than one thing may be tapped: they glow, and no finger says which.</summary>
+  private bool Choosing => _scene == Scene.FirstTrick || Step.Choices.Count > 0;
+
   /// <summary>What to point at now, once a step (<c>Key</c>), and whether the finger goes to the thing to tap.</summary>
   private (object? Key, IReadOnlyList<string> Looks, bool Tap) Pointing => _scene switch
   {
-    Scene.FirstTrick when _won => ("won", [CardIn(FirstGameScript.FirstTrick.Cards[2])], false),
-    Scene.FirstTrick when _cards == 2 => ("queen", [CardIn(FirstGameScript.FirstTrick.Cards[1])], true),
-    Scene.Table when Step.Tap == FirstGameTap.Next => (_at, [.. Step.Look.Select(SelectorOf)], false),
-    Scene.Table when _waiting && Step.Tap is FirstGameTap.Card or FirstGameTap.Bid or FirstGameTap.Suit or FirstGameTap.Deal => (_at, [.. Step.Look.Select(SelectorOf)], true),
+    Scene.FirstTrick when _won => ("won", [CardIn(FirstTrick.Cards[2])], false),
+    Scene.FirstTrick when _cards == 2 => ("queen", [CardIn(FirstTrick.Cards[1])], true),
+    Scene.Table when Step.Tap == FirstGameTap.Next => (StepKey, [.. Step.Look.Select(SelectorOf)], false),
+    Scene.Table when _waiting && Step.Tap is FirstGameTap.Card or FirstGameTap.Bid or FirstGameTap.Suit or FirstGameTap.Deal or FirstGameTap.TakeBack => (StepKey, [.. Step.Look.Select(SelectorOf)], true),
     _ => (null, [], false),
   };
 
@@ -450,6 +482,7 @@
     FirstGameSpot.Flag => "[data-testid=race-flag]",
     FirstGameSpot.Trump => "[data-testid=trump-mark]",
     FirstGameSpot.Hand => "[data-testid=hand] .playing-card",
+    FirstGameSpot.Rungs => "[data-testid=coach-ladder] .rung .playing-card",
     _ => $"[data-testid=coach-ladder] .rung:nth-child({look.At})",
   };
 
@@ -459,14 +492,23 @@
   };
 
   private Task PlayedAsync(Card? card) =>
-    card == Step.Card && card is not null ? TapAsync(FirstGameTap.Card) : Task.CompletedTask;
+    card is not null && CardsOf(Step).Contains(card) ? TapAsync(FirstGameTap.Card, c => c.Card == card) : Task.CompletedTask;
 
-  private Task TapAsync(FirstGameTap tap)
+  /// <param name="chosen">Where the learner chose: which answer it was.</param>
+  private Task TapAsync(FirstGameTap tap, Func<FirstGameChoice, bool>? chosen = null)
   {
     if (!_waiting || Step.Tap != tap)
       return Task.CompletedTask;   // a second tap on its way while the first is answered
     _waiting = false;
-    return RunAsync(_at + 1);
+    if (Step.Choices is { Count: > 0 } choices && chosen is not null)
+    {
+      _answer = choices.TakeWhile(c => !chosen(c)).Count();
+      _aside = choices[_answer].Aside.Count > 0 ? 0 : null;
+      if (_aside is not null)
+        return RunAsync();
+    }
+    Advance();
+    return RunAsync();
   }
 
   /// <summary>Draws the page and waits; false when the page has gone meanwhile.</summary>
@@ -508,7 +550,7 @@
       if (await Tables.WithBotsAsync(BotLevel.Easy) is not { } table)
         return;
       Settings.SetGuided(true);
-      Navigation.NavigateTo(table);
+      Navigation.NavigateTo($"{table}&first=true");   // its first hands help with the bid (Pages/Game)
     }
     finally
     {
@@ -542,7 +584,7 @@
     if (!_open || Equals(key, _pointed))
       return;
     _pointed = key;
-    await CallAsync("point", _root, looks, tap);
+    await CallAsync("point", _root, looks, tap, Choosing);
   }
 
   /// <summary>Calls the page's script (hoss-first-game.js). Without a browser (a lost circuit) the control is on screen all the same.</summary>
@@ -565,7 +607,7 @@
     object? now = _scene switch
     {
       Scene.Name => Scene.Name,
-      Scene.Table when _waiting && Step.Tap is not null => _at,
+      Scene.Table when _waiting && Step.Tap is not null => StepKey,
       Scene.FirstTrick when _cards == 2 => Scene.FirstTrick,
       Scene.FirstTrick when _won && _waiting => "won",
       _ => null,

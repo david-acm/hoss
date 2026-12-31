@@ -346,6 +346,7 @@ public sealed partial record Words
     LeftBar = "BAR IZQUIERDO",
     TrumpLadderLabel = suit => $"El trump de mayor a menor: bar derecho, bar izquierdo, luego as, rey, reina, diez y nueve de {suit}",
     OtherSuitsLabel = suit => $"Los otros palos de mayor a menor: as, rey, reina, jota, diez, nueve; {suit} no tiene jota",
+    RanksLabel = "Un palo de mayor a menor: as, rey, reina, jota, diez, nueve",
     LeadTitle = "TU SALIDA",
     LeadPlain = "Sales tú: cualquier carta que tengas.",
     LeadOnly = card => $"Sales con {card}: tu única carta.",

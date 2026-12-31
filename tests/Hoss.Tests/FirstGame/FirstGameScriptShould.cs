@@ -11,6 +11,10 @@ public sealed class FirstGameScriptShould
 {
   private static IReadOnlyList<FirstGameStep> Steps => FirstGameScript.Steps;
 
+  /// <summary>The steps, each answer's own among them, after either first card.</summary>
+  private static IReadOnlyList<FirstGameStep> Every { get; } =
+    [.. new[] { FirstGameTake.Written, FirstGameTake.KingFirst }.SelectMany(FirstGameScript.StepsAfter).SelectMany(s => s.Choices.SelectMany(c => c.Aside).Prepend(s))];
+
   public static TheoryData<string> Languages => new() { "en", "es" };
 
   private static Words In(string language) => language == "es" ? Words.Spanish : Words.English;
@@ -18,8 +22,14 @@ public sealed class FirstGameScriptShould
   [Fact]
   public void Ask_for_exactly_one_thing_the_table_allows()
   {
-    foreach (var step in Steps)
+    foreach (var step in Every)
     {
+      if (step.Choices.Count > 0)
+      {
+        new object?[] { step.Card, step.Bid, step.Suit }.Should().OnlyContain(x => x == null, "the learner chooses at {0}", step);
+        step.Choices.Should().HaveCountGreaterThan(1).And.OnlyContain(c => (step.Tap == FirstGameTap.Card ? c.Card != null : c.Bid != null));
+        continue;
+      }
       new object?[] { step.Card, step.Bid, step.Suit }.Count(x => x is not null).Should()
         .Be(step.Tap is FirstGameTap.Card or FirstGameTap.Bid or FirstGameTap.Suit ? 1 : 0, "at {0}", step);
       var game = FirstGameTable.At(step.Moment, "Ann");
@@ -54,7 +64,7 @@ public sealed class FirstGameScriptShould
   public void Say_little_at_a_time(string language)
   {
     var words = In(language).FirstGame;
-    foreach (var line in Steps.Where(s => s.Line is not null).Select(s => Plain(s.Line!(words), In(language).Table)))
+    foreach (var line in Every.Where(s => s.Line is not null).Select(s => Plain(s.Line!(words), In(language).Table)))
     {
       line.Should().NotContain("\n");
       line.Length.Should().BeLessThanOrEqualTo(76, "three rows on a small phone: {0}", line);
@@ -69,9 +79,9 @@ public sealed class FirstGameScriptShould
   [Fact]
   public void Let_the_learner_go_on()
   {
-    Steps.Where(s => s.Line is not null).Should().OnlyContain(s => s.Tap != null);
-    Steps.Where(s => s.Tap == FirstGameTap.Next).Should().OnlyContain(s => s.Line != null && s.Look.Count > 0, "NEXT is for words about something to see");
-    Steps.Where(s => s.Tap is not null).Should().OnlyContain(s => s.Pause == TimeSpan.Zero);
+    Every.Where(s => s.Line is not null).Should().OnlyContain(s => s.Tap != null);
+    Every.Where(s => s.Tap == FirstGameTap.Next).Should().OnlyContain(s => s.Line != null && s.Look.Count > 0, "NEXT is for words about something to see");
+    Every.Where(s => s.Tap is not null).Should().OnlyContain(s => s.Pause == TimeSpan.Zero);
   }
 
   /// <summary>What the words name is what glows: every card pointed at is on the table, or in the learner's hand, and named in the words.</summary>
@@ -80,7 +90,7 @@ public sealed class FirstGameScriptShould
   public void Point_at_what_the_words_say(string language)
   {
     var words = In(language).FirstGame;
-    foreach (var step in Steps.Where(s => s.Line is not null))
+    foreach (var step in Every.Where(s => s.Line is not null))
     {
       var parts = LessonText.Parts(step.Line!(words));
       parts.Count(p => p.From).Should().Be(1, "the finger starts from one place: {0}", step.Line!(words));
@@ -102,7 +112,7 @@ public sealed class FirstGameScriptShould
   public void Name_every_suit_beside_its_sign(string language)
   {
     var words = In(language);
-    foreach (var step in Steps.Where(s => s.Line is not null))
+    foreach (var step in Every.Where(s => s.Line is not null))
     {
       var parts = LessonText.Parts(step.Line!(words.FirstGame));
       foreach (var (sign, i) in parts.Select((p, i) => (p, i)).Where(p => p.p.Run == LessonRun.Suit))
@@ -169,15 +179,15 @@ public sealed class FirstGameScriptShould
     Steps[0].Title.Should().NotBeNull("the first hand is dealt already, so its title comes before anything else");
   }
 
-  /// <summary>Every hand's score has one line to remember; the first hand's recap is the timeline after it.</summary>
+  /// <summary>Every hand's score has one line to remember, and after the learner's own promise the marbles tell the hand again.</summary>
   [Fact]
   public void End_every_hand_with_a_recap()
   {
     var scores = Steps.Where(s => s.Score is not null).ToList();
 
-    scores.Select(s => s.Score!.Recap?.Invoke(Words.English.FirstGame)).Should()
-      .Equal(null, "The highest bid picks trump.", "A team that is set loses what it bid.", "A Hoss is all six tricks, without your partner.");
-    Steps[Steps.ToList().IndexOf(scores[0]) + 1].Tap.Should().Be(FirstGameTap.Timeline);
+    scores.Select(s => s.Score!.Recap(Words.English.FirstGame)).Should()
+      .Equal("The highest card wins, unless someone plays trump.", "The highest bid picks trump.", "Only the team that won the bid can score.", "A Hoss is all six tricks, without your partner.");
+    Steps[Steps.ToList().IndexOf(scores[1]) + 1].Tap.Should().Be(FirstGameTap.Timeline);
   }
 
   [Theory]
@@ -190,11 +200,33 @@ public sealed class FirstGameScriptShould
     words.Means.Should().HaveCount(6).And.OnlyContain(m => m.Length <= 45, "two rows at most beside the word on a small phone");
   }
 
+  /// <summary>Three times the learner decides (the first card is the first screen's), and the hand goes on as written after any answer.</summary>
   [Fact]
-  public void Replay_the_first_hand_as_marbles()
+  public void Let_the_learner_choose_and_come_back_to_the_hand()
   {
-    var hand = FirstGameHand.All[0];
-    var marbles = TimelineScript.Marbles;
+    foreach (var first in new[] { FirstGameTake.Written, FirstGameTake.KingFirst })
+    {
+      var steps = FirstGameScript.StepsAfter(first);
+      var choices = steps.Where(s => s.Choices.Count > 0).ToList();
+      choices.Select(s => (s.Moment.Hand, s.Tap)).Should().Equal((2, FirstGameTap.Bid), (3, FirstGameTap.Card));
+      foreach (var step in choices)
+        foreach (var choice in step.Choices.Where(c => c.Aside.Count > 0))
+        {
+          var last = choice.Aside[^1];
+          last.Moment.Should().Be(step.Moment, "the hand goes on from where it was");
+          last.Tap.Should().NotBeNull();
+        }
+    }
+    FirstGameScript.StepsAfter(FirstGameTake.KingFirst).Should().HaveCount(Steps.Count);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public void Replay_a_hand_as_marbles(bool whole)
+  {
+    var hand = FirstGameHand.All[whole ? 0 : 1];
+    var marbles = (whole ? TimelineScript.Whole : TimelineScript.Short).Marbles;
 
     marbles.Where(m => m.Card is not null).Select(m => m.Card).Should().Equal(hand.Tricks.SelectMany(t => t.Cards));
     marbles.Where(m => m is { Lane: TimelineLane.Result, Text: null }).Select(m => m.Ours).Should()
@@ -208,11 +240,12 @@ public sealed class FirstGameScriptShould
   [InlineData(false)]
   public void Only_ever_add_marbles_then_laps(bool whole)
   {
-    var frames = whole ? TimelineScript.Whole : TimelineScript.Short;
+    var (marbles, frames, _) = whole ? TimelineScript.Whole : TimelineScript.Short;
 
     frames.Select(f => f.Marbles).Should().BeInAscendingOrder();
-    frames[^1].Marbles.Should().Be(TimelineScript.Marbles.Count);
-    frames.SkipWhile(f => f.Ring is null).Should().OnlyContain(f => f.Ring != null);
+    frames[^1].Marbles.Should().Be(marbles.Count);
+    frames.SkipWhile(f => f.Ring is null).Count(f => f.Ring is null).Should().Be(0);
+    frames.Any(f => f.Ring is not null).Should().Be(whole, "the recap ends with the hand");
     frames.Where(f => f.Ring is not null).Select(f => f.Ring!.Laps).Should().BeInAscendingOrder();
     frames[0].Line.Should().NotBeNull("the words on screen are the timeline's own from the start");
   }
@@ -220,7 +253,7 @@ public sealed class FirstGameScriptShould
   [Fact]
   public void End_the_whole_timeline_at_the_lessons_score_then_at_31()
   {
-    var rings = TimelineScript.Whole.Where(f => f.Ring is not null).Select(f => f.Ring!).ToList();
+    var rings = TimelineScript.Whole.Frames.Where(f => f.Ring is not null).Select(f => f.Ring!).ToList();
 
     var quick = rings.Single(r => r is { Full: false, Won: true });
     (quick.Laps, quick.Us, quick.Them).Should().Be((4, FirstGameHand.All[^1].Totals.Us, FirstGameHand.All[^1].Totals.Them));

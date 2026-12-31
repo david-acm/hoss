@@ -9,7 +9,8 @@ namespace Hoss.Ui.FirstGame;
 /// The last bid, or a trick's last card, is down and nothing has been gathered yet: the server moves on at once, but the learner is
 /// still being told what they see.
 /// </param>
-public readonly record struct FirstGameMoment(int Hand, int Moves, bool Held = false);
+/// <param name="Take">Which way the hand goes, where the learner had a choice.</param>
+public readonly record struct FirstGameMoment(int Hand, int Moves, bool Held = false, FirstGameTake Take = FirstGameTake.Written);
 
 /// <summary>
 /// The first game's table at any moment, as the server would send it to the learner's seat (<see cref="GameResponse"/>), so the
@@ -27,7 +28,7 @@ public static class FirstGameTable
   /// <summary>The table at <paramref name="moment"/>, with the learner under <paramref name="name"/>.</summary>
   public static GameResponse At(FirstGameMoment moment, string name)
   {
-    var hand = All[moment.Hand - 1];
+    var hand = Of(moment.Hand, moment.Take);
     var before = moment.Hand > 1 ? All[moment.Hand - 2] : null;
     if (moment.Moves == 0 && before is not null)
       return At(new(before.Number, MovesTo(before, before.Tricks.Count)), name);   // the last hand is over, the next not dealt

@@ -25,29 +25,39 @@ public sealed class FirstGameShould
     Ready(1), Ready(2), Ready(3), Ready(4),
   ];
 
-  /// <summary>Every moment of the first game, in order, with the server's game at it.</summary>
-  private static IEnumerable<(FirstGameMoment Moment, HossGame Game)> Played()
+  /// <summary>Every moment of the first game, in order, with the server's game at it: as written, and the ways the learner's choices make it go.</summary>
+  private static IEnumerable<(FirstGameMoment Moment, HossGame Game)> Played() =>
+    Enum.GetValues<FirstGameTake>().SelectMany(Played);
+
+  private static IEnumerable<(FirstGameMoment Moment, HossGame Game)> Played(FirstGameTake take)
   {
     var game = Given(FourReady);
-    foreach (var hand in FirstGameHand.All)
+    // The queen is taken back at the end of her trick, so that hand goes no further.
+    foreach (var hand in FirstGameHand.All.Take(take == FirstGameTake.QueenOnKing ? 3 : 4).Select(h => FirstGameHand.Of(h.Number, take)))
     {
       var moves = 0;
       game = Move(game, DealHandDecider.Decide(new(new PlayerId(hand.Dealer + 1)), DeckFor(hand), game));
-      yield return (new(hand.Number, ++moves), game);
+      yield return (new(hand.Number, ++moves, Take: take), game);
       foreach (var (seat, bid) in hand.Bids)
       {
         game = Move(game, PlaceBidDecider.Decide(new(new PlayerId(seat + 1), bid), game, Table.AnswerTime().Seconds));
-        yield return (new(hand.Number, ++moves), game);
+        yield return (new(hand.Number, ++moves, Take: take), game);
       }
       game = Move(game, SelectTrumpDecider.Decide(new(new PlayerId(hand.Bidder + 1), hand.Trump), game));
       if (hand.SittingOut is not null)
         game = Move(game, AskPartnerCardDecider.Decide(new(new PlayerId(hand.Bidder + 1), PartnerCardRequest.Skip, null, null), game));   // the lesson leaves the swap out
-      yield return (new(hand.Number, ++moves), game);
+      yield return (new(hand.Number, ++moves, Take: take), game);
       foreach (var trick in hand.Tricks)
         for (var i = 0; i < trick.Cards.Count; i++)
         {
           game = Move(game, PlayCardDecider.Decide(new(new PlayerId(hand.SeatOf(trick.Leader, i) + 1), trick.Cards[i]), game));
-          yield return (new(hand.Number, ++moves), game);
+          if (take == FirstGameTake.QueenOnKing && hand.Number == 3 && ReferenceEquals(trick, hand.Tricks[^1]) && i == trick.Cards.Count - 1)
+          {
+            // The lesson holds this trick until the queen is taken back, so it is never gathered: only its winner is checked.
+            GameView.For(game, null).LastTrick!.WonBy.Should().Be(trick.Winner);
+            yield break;
+          }
+          yield return (new(hand.Number, ++moves, Take: take), game);
         }
     }
   }
@@ -79,7 +89,8 @@ public sealed class FirstGameShould
         .Excluding((FluentAssertions.Equivalency.IMemberInfo m) => answering && m.Path == nameof(GameResponse.CurrentSeat))
         .WithoutStrictOrderingFor(g => g.Hand), "at {0}", moment);
     }
-    moments.Should().Be(1 + 4 + 1 + 24 + 1 + 4 + 1 + 24 + 1 + 4 + 1 + 16 + 1 + 5 + 1 + 18);
+    var twoHands = 2 * (1 + 4 + 1 + 24);
+    moments.Should().Be(2 * (twoHands + 1 + 4 + 1 + 16 + 1 + 5 + 1 + 18) + twoHands + 1 + 4 + 1 + 7, "as written, with the king first, and as far as the queen on the king");
   }
 
   /// <summary>A held moment is the one before the server moves on, with the last bid or card already down.</summary>
@@ -121,5 +132,20 @@ public sealed class FirstGameShould
       lesson.LegalPlays.Should().BeSubsetOf(server.LegalPlays, "at {0}", moment);
       lesson.LegalBids.Should().BeSubsetOf(server.LegalBids, "at {0}", moment);
     }
+  }
+
+  /// <summary>Where the learner chooses, every bid the server allows is open, and both of the cards it allows.</summary>
+  [Fact]
+  public void Let_the_learner_choose_from_all_that_the_server_allows()
+  {
+    var games = Played(FirstGameTake.Written).ToDictionary(p => p.Moment, p => GameView.For(p.Game, new PlayerId(FirstGameTable.Me)));
+    var choices = FirstGameScript.Steps.Where(s => s.Choices.Count > 0).ToList();
+
+    choices.Should().HaveCount(2);
+    foreach (var step in choices)
+      if (step.Tap == FirstGameTap.Bid)
+        step.Choices.Select(c => c.Bid!.Value).Should().BeEquivalentTo(games[step.Moment].LegalBids);
+      else
+        step.Choices.Select(c => c.Card!).Should().BeEquivalentTo(games[step.Moment].LegalPlays);
   }
 }

@@ -127,9 +127,10 @@ let letGo = () => {};
  * Points at what a step is about: `looks` are selectors, each ringed. An arrow means look: it grows from the underlined words to
  * the first of them (to both, of two; to both ends of a whole hand of cards), and the rest of the screen darkens. The finger means tap: with `tap` it goes to the thing
  * to tap, which has a glow of its own, and only another card that the words name gets an arrow. Nothing to point at takes it all away.
+ * With `choose` there is more than one thing to tap: no finger, so the learner decides.
  * The cards may still be landing, so it all follows them for a moment, and again when the screen turns.
  */
-export function point(root, looks, tap) {
+export function point(root, looks, tap, choose = false) {
   letGo();
   letGo = () => {};
   const layer = root?.querySelector('[data-testid="learn-pointing"]');
@@ -138,7 +139,7 @@ export function point(root, looks, tap) {
   layer.dataset.on = tap ? 'tap' : looks.length ? 'look' : '';
   rings.replaceChildren(...looks.map(() => document.createElement('i')));
   arrows.replaceChildren();
-  finger.toggleAttribute('hidden', !tap);
+  finger.toggleAttribute('hidden', !tap || choose);
   if (!layer.dataset.on) return;
 
   const words = root.querySelector('[data-words]');
@@ -178,7 +179,9 @@ export function point(root, looks, tap) {
       dim.children[0].style.clipPath = allBut([...next ? [wider(next, 6)] : [], ...worn.flat().map(pill)], width, height);
     }
 
-    const scale = panel ? clamp(panel.w / 416, .85, 1.6) : 1, cards = each(root, '.felt .playing-card').map(b => here(around([b]))).filter(Boolean);
+    const scale = panel ? clamp(panel.w / 416, .85, 1.6) : 1, ladder = each(root, '[data-testid="coach-ladder"] .playing-card');
+    // A row of cards laid over the felt hides the trick under it: nothing there is in an arrow's way.
+    const cards = (ladder.length ? ladder : each(root, '.felt .playing-card')).map(b => here(around([b]))).filter(Boolean);
     pointed.forEach(({ i, start, other }, nth) => {
       const group = arrows.children[nth], box = boxes[i], word = panel && find(words, start);
       // One arrow on a row of cards would mean the card it lands on; one on each end means them all.
@@ -201,7 +204,7 @@ export function point(root, looks, tap) {
       group.dataset.tip = tip.map(Math.round).join(' ');
     });
 
-    if (!tap) return;
+    if (!tap || choose) return;
     const target = find(root, TAP);
     finger.toggleAttribute('hidden', !target);
     if (!target) return;

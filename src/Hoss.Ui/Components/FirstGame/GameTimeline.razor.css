@@ -379,7 +379,7 @@
   box-sizing: border-box;
 }
 
-/* NEXT, with SKIP beside it. */
+/* NEXT. */
 .goes {
   display: flex;
   align-items: center;

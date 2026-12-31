@@ -43,7 +43,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
 
       await Assertions.Expect(page).ToHaveURLAsync($"{app.BaseUrl.TrimEnd('/')}/learn", new() { Timeout = 15_000 });
       await SaveAndCheckAsync(page, "70-first-game-0-queen", size.Name);
-      await page.Locator(Tap).ClickAsync();
+      await page.Locator(Tap).Last.ClickAsync();   // the king: either card beats the queen
       await page.Locator("[data-testid=learn-go-on]").WaitForAsync(new() { Timeout = 15_000 });
       await SaveAndCheckAsync(page, "70-first-game-1-won", size.Name);
       await page.Locator("[data-testid=learn-go-on]").ClickAsync();
@@ -97,34 +97,30 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       await page.Locator($"{Tap}, [data-testid=timeline-skip]").First.WaitForAsync(new() { Timeout = 60_000 });
       if (await page.Locator("[data-testid=game-timeline]").IsVisibleAsync())
       {
-        // The recap: its marbles, then the ring.
-        await GoOnToFrameAsync(page, 10);
-        await SettledAsync(page);
-        await SaveAsync(page, $"71-first-game-hand{hand}-{taps:00}-marbles", what);
+        // The recap plays by itself; at its end each winning card says why.
+        await page.Locator("[data-testid=timeline-done]:not([disabled])").WaitForAsync(new() { Timeout = 60_000 });
+        await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}-marbles", what);
         await AskWhyEachCardWonAsync(page, $"71-first-game-hand{hand}-{taps:00}-why", what);
-        await GoOnToFrameAsync(page, 12);
-        await page.Locator("[data-testid=timeline-done]").WaitForAsync(new() { Timeout = 60_000 });
-        await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}-ring", what);
         return;
       }
       await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}", what);
       if (await page.Locator("[data-testid=learn-end]").IsVisibleAsync())
         return;
-      if (hand is 2 or 3 && await page.Locator("[data-testid=learn-score]").IsVisibleAsync())
+      if (hand is 1 or 3 && await page.Locator("[data-testid=learn-score]").IsVisibleAsync())
         return;   // on to the next hand, which its own page plays
       var step = await page.Locator("[data-testid=learn]").GetAttributeAsync("data-step");
-      await page.Locator(Tap).ClickAsync();
+      await page.Locator(Tap).Last.ClickAsync();   // where the learner chooses: HOSS, and the weaker card
       await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
     }
   }
 
-  /// <summary>With all six tricks on the board, a tap on each winning card says why it won; nothing scrolls, and NEXT stays where it was.</summary>
+  /// <summary>With the hand on the board, a tap on each winning card says why it won; nothing scrolls, and the button stays where it was.</summary>
   private static async Task AskWhyEachCardWonAsync(IPage page, string step, string viewport)
   {
     var words = page.Locator("[data-testid=timeline-words]");
     var said = new HashSet<string> { await words.InnerTextAsync() };
     var winners = await page.Locator("[data-testid^=timeline-why-]").AllAsync();
-    winners.Should().HaveCount(6, "every trick's winner is on the board at {0}", viewport);
+    winners.Should().HaveCount(5, "the winners in the window beside the points at {0}", viewport);
     foreach (var winner in winners)
     {
       var box = (await winner.BoundingBoxAsync())!;
@@ -135,10 +131,10 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       (await page.EvaluateAsync<string>("""
         () => {
           const page = document.scrollingElement, box = s => document.querySelector(s).getBoundingClientRect();
-          const [words, next, board] = [box('[data-testid=timeline-words]'), box('[data-testid=timeline-next]'), box('[data-testid=game-timeline] .board')];
+          const [words, next, board] = [box('[data-testid=timeline-words]'), box('[data-testid=timeline-done]'), box('[data-testid=game-timeline] .board')];
           return page.scrollHeight > innerHeight + 1 || page.scrollWidth > innerWidth + 1 ? `the page scrolls: ${page.scrollWidth}x${page.scrollHeight}`
-            : next.bottom > innerHeight + .5 ? 'NEXT is off the screen'
-            : words.bottom > next.top + 1 ? 'the words run into NEXT'
+            : next.bottom > innerHeight + .5 ? 'the button is off the screen'
+            : words.bottom > next.top + 1 ? 'the words run into the button'
             : board.bottom > words.top + 1 ? 'the board runs into the words' : '';
         }
         """)).Should().BeEmpty("at {0}", viewport);
@@ -303,7 +299,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
 
   private static async Task SaveAndCheckAsync(IPage page, string step, string viewport)
   {
-    await page.Locator(Tap).WaitForAsync(new() { Timeout = 30_000 });
+    await page.Locator(Tap).First.WaitForAsync(new() { Timeout = 30_000 });
     await page.EvaluateAsync("document.fonts.ready");
     await SettledAsync(page);
     await SaveAsync(page, step, viewport);

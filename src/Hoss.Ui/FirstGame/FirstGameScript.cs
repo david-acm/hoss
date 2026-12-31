@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Ui.Table;
 using Hoss.Ui.Text;
 using static Hoss.Ui.FirstGame.FirstGameHand;
 
@@ -17,6 +18,9 @@ public enum FirstGameTap
 
   /// <summary>The hand's score: on to the next hand, or the end.</summary>
   Score,
+
+  /// <summary>TAKE IT BACK: the weaker of two cards comes back to the hand, and nothing is lost.</summary>
+  TakeBack,
 
   /// <summary>The recap on the timeline is over (or skipped).</summary>
   Timeline,
@@ -52,6 +56,9 @@ public enum FirstGameSpot
 
   /// <summary>A card of the boss suit's row, high to low (<see cref="FirstGameStep.Ladder"/>).</summary>
   Rung,
+
+  /// <summary>That whole row.</summary>
+  Rungs,
 }
 
 /// <summary>One thing the words are about: it glows, and a finger points at the first of them.</summary>
@@ -64,12 +71,22 @@ public readonly record struct FirstGameLook(FirstGameSpot Spot, int At = 0, Card
 /// <summary>What a hand scored, on its card: "PROMISE KEPT!", "+4" and why.</summary>
 public sealed record FirstGameScore(Func<FirstGameWords, string> Title, Func<FirstGameWords, string> Why, int Points, bool Ours)
 {
-  /// <summary>The one thing to remember from the hand; null for the first one, which the timeline replays instead.</summary>
-  public Func<FirstGameWords, string>? Recap { get; init; }
+  /// <summary>The one thing to remember from the hand.</summary>
+  public required Func<FirstGameWords, string> Recap { get; init; }
+}
+
+/// <summary>One of the things a learner may tap where the lesson lets them choose. None of them is wrong.</summary>
+/// <param name="Aside">What the lesson says and shows for this answer, before it goes on with the hand as written.</param>
+public sealed record FirstGameChoice(IReadOnlyList<FirstGameStep> Aside)
+{
+  public Card? Card { get; init; }
+
+  public Bid? Bid { get; init; }
 }
 
 /// <summary>
-/// One step of the first game: the table's moment, the words, and either the one thing to tap (<see cref="Tap"/>) or, while the
+/// One step of the first game: the table's moment, the words, and either the thing to tap (<see cref="Tap"/>: one, or one of
+/// the <see cref="Choices"/>) or, while the
 /// others play, how long it stays before the next step comes by itself. Words never move on alone.
 /// </summary>
 /// <param name="Line">The words (their marks: <see cref="LessonText"/>), or null when the ones on screen stay.</param>
@@ -85,6 +102,9 @@ public sealed record FirstGameStep(FirstGameMoment Moment, Func<FirstGameWords, 
   public Bid? Bid { get; init; }
 
   public Suit? Suit { get; init; }
+
+  /// <summary>The learner picks: each of these glows, and no finger says which.</summary>
+  public IReadOnlyList<FirstGameChoice> Choices { get; init; } = [];
 
   /// <summary>The learner has made this kind of move before, so the glow comes a moment later: time to find it first.</summary>
   public bool Known { get; init; }
@@ -103,14 +123,14 @@ public sealed record FirstGameStep(FirstGameMoment Moment, Func<FirstGameWords, 
 
   public bool HideBid { get; init; }
 
-  /// <summary>The boss suit's cards in a row over the felt, both jacks on top.</summary>
-  public bool Ladder { get; init; }
+  /// <summary>Cards in a row over the felt, high to low: one plain suit, or the boss suit with both jacks on top.</summary>
+  public CoachLadder? Ladder { get; init; }
 
   public FirstGameScore? Score { get; init; }
 }
 
 /// <summary>
-/// The first game, step by step: four fixed hands, one thing to tap at a time, a word for each thing right after it has been
+/// The first game, step by step: four fixed hands, one tap at a time (three times the learner chooses which), a word for each thing right after it has been
 /// seen. The order is the lesson: hand 1 plays cards, hand 2 makes a promise and picks trump, hand 3 breaks one, hand 4 goes Hoss.
 /// Pure: the page (Pages/Learn) runs the clock.
 /// </summary>
@@ -126,35 +146,38 @@ public static class FirstGameScript
   private static readonly TimeSpan TrumpShown = TimeSpan.FromMilliseconds(900);
 
   /// <summary>The first screen's step is the first trick; the table opens as it lies there won.</summary>
-  public static IReadOnlyList<FirstGameStep> Steps { get; } = Write();
+  public static IReadOnlyList<FirstGameStep> Steps { get; } = Write(FirstGameTake.Written);
+
+  private static readonly IReadOnlyList<FirstGameStep> StepsAfterTheKing = Write(FirstGameTake.KingFirst);
+
+  /// <summary>The same steps after the learner's card on the first screen: only the card kept for later differs.</summary>
+  public static IReadOnlyList<FirstGameStep> StepsAfter(FirstGameTake first) => first == FirstGameTake.KingFirst ? StepsAfterTheKing : Steps;
 
   /// <summary>Where hand <paramref name="hand"/> (1 to 4) starts among the <see cref="Steps"/>.</summary>
   public static int StartOf(int hand) => Steps.TakeWhile(s => s.Moment.Hand < hand).Count();
 
   /// <summary>The first trick on the first screen: before the learner's card, and after the last one.</summary>
-  public static FirstGameTrick FirstTrick => All[0].Tricks[0];
+  public static FirstGameTrick FirstTrick(FirstGameTake take) => Of(1, take).Tricks[0];
 
   private static IReadOnlyList<FirstGameLook> Cards(string cards) => FirstGameLook.Cards(cards);
 
   private static IReadOnlyList<FirstGameLook> On(FirstGameSpot spot, int at = 0) => [new(spot, at)];
 
-  private static List<FirstGameStep> Write()
+  private static List<FirstGameStep> Write(FirstGameTake first)
   {
     var s = new Writer();
 
     // Hand 1: only cards. Ada's promise and trump are already made, and stay a surprise.
-    s.HandAfterItsFirstTrick(1);
+    s.HandAfterItsFirstTrick(1, first);
     s.Title(w => w.WinTricks);
+    s.Say(w => w.HighToLow, On(FirstGameSpot.Rungs), step => step with { Ladder = CoachLadder.Ranks });
     s.Say(w => w.MeetAda, On(FirstGameSpot.Seat, Ada), step => step with { MeetAda = true });
-    s.Say(w => w.FourCards, Cards("AD QD 10D 9D"));
+    s.Say(w => w.FourCards, [.. FirstTrick(first).Cards.Reverse().Select(c => new FirstGameLook(FirstGameSpot.Card, Card: c))]);
     s.Gather();
-    s.Say(w => w.YourFirst, On(FirstGameSpot.Trick, 1));
     s.Play("9C", w => w.YouStart);
     s.Say(w => w.AdaWinsIt, Cards("AC"));
     s.Gather();
-    s.Say(w => w.CountsForYou, On(FirstGameSpot.Trick, 2));
     s.OthersPlay();
-    s.Say(w => w.AdaStartsSpades, Cards("10S"));
     s.Play("QS", w => w.GotASpade);
     s.Say(w => w.BixIsHigher, Cards("AS"));
     s.Gather();
@@ -164,7 +187,8 @@ public static class FirstGameScript
     s.Say(w => w.HeartsAreBoss, Cards("9H"));
     s.Gather();
     s.Say(w => w.CalledTrump, On(FirstGameSpot.Trump));
-    s.Play("KD", w => w.TryYourKing);
+    var kept = first == FirstGameTake.KingFirst ? "AD" : "KD";
+    s.Play(kept, w => w.TryYours(kept));
     s.Say(w => w.TheyHaveHearts, Cards("AH"));
     s.Gather();
     s.OthersPlay();
@@ -172,8 +196,7 @@ public static class FirstGameScript
     s.Say(w => w.AdaSavesIt, Cards("JH"));
     s.Gather();
     s.Say(w => w.AdaPromised, On(FirstGameSpot.Flag), step => step with { HideBid = false });
-    s.Score(new(w => w.PromiseKept, w => w.AdaKept, 4, Ours: true));
-    s.Ask(null, FirstGameTap.Timeline);
+    s.Score(new(w => w.PromiseKept, w => w.AdaKept, 4, Ours: true) { Recap = w => w.HighestUnlessTrump });
 
     // Hand 2: your own promise, and the boss suit you pick.
     s.Hand(2);
@@ -182,7 +205,8 @@ public static class FirstGameScript
     s.Say(w => w.HowManyTricks, On(FirstGameSpot.Hand));
     s.OthersBid();
     s.Say(w => w.EveryonePromises, On(FirstGameSpot.Bid, Cleo));
-    s.Bid(w => w.SayThree, Cards("AH AC KS"));
+    s.BidOneOf(w => w.HowManyDoYouSay, [Domain.Bid.Pass, Domain.Bid.Three, Domain.Bid.Four, Domain.Bid.Five, Domain.Bid.Six, Domain.Bid.Hoss],
+      fits: w => w.ThreeFits, brave: w => w.Brave, pass: w => w.CouldPass, Cards("AH AC KS"));
     s.Say(w => w.HighestPromise, On(FirstGameSpot.Bid, You));
     s.Gather();
     s.NameTrump(w => w.PickSpades, Cards("KS JS 10S"));
@@ -198,6 +222,7 @@ public static class FirstGameScript
     s.PlayOn("KS", w => w.ExtraOnes);
     s.PlayOn("AC", w => w.LastCard);
     s.Score(new(w => w.PromiseKept, w => w.YouKept, 5, Ours: true) { Recap = w => w.HighestPicksTrump });
+    s.Ask(null, FirstGameTap.Timeline);   // the hand again as marbles, by itself: now a bid means something
 
     // Hand 3: their promise, and how to break it.
     s.Hand(3);
@@ -213,7 +238,7 @@ public static class FirstGameScript
     s.OthersPlay();
     s.PlayOn("9C", w => w.PlayYourClub);
     s.OthersPlay();
-    s.PlayOn("AD", w => w.StopTheKing, Cards("KD"));
+    s.PlayOneOf("AD", "QD", w => w.WhichStopsTheKing, FirstGameTake.QueenOnKing, w => w.KingIsHigher, w => w.StopTheKing, Cards("KD"));
     s.Say(w => w.ThatsOne, On(FirstGameSpot.Trick, 1));
     s.PlayOn("AS", w => w.YourBestCard);
     s.Say(w => w.ThatsTwo, On(FirstGameSpot.Tricks, 2));
@@ -221,7 +246,7 @@ public static class FirstGameScript
     s.Say(w => w.AdasAce, Cards("AH"));
     s.Gather();
     s.Say(w => w.TheHandStops, On(FirstGameSpot.Flag));
-    s.Score(new(w => w.YouStoppedThem, w => w.TheyBroke, -4, Ours: false) { Recap = w => w.ASetCosts });
+    s.Score(new(w => w.YouStoppedThem, w => w.TheyBroke, -4, Ours: false) { Recap = w => w.OnlyBiddersScore });
 
     // Hand 4: a Hoss, with cards that can't lose.
     s.Hand(4);
@@ -237,7 +262,7 @@ public static class FirstGameScript
     s.Say(w => w.RedToo, Cards("JD"));
     s.Play("JD", w => w.RedJack);
     s.Say(w => w.ItBeatHearts, Cards("10H"));
-    s.Say(w => w.BothJacks, [new(FirstGameSpot.Rung, 1), new(FirstGameSpot.Rung, 2)], step => step with { Ladder = true });
+    s.Say(w => w.BothJacks, [new(FirstGameSpot.Rung, 1), new(FirstGameSpot.Rung, 2)], step => step with { Ladder = CoachLadder.Trump });
     s.Gather();
     s.PlayOn("AH", w => w.ToGo(4, "AH"));
     s.PlayOn("KH", w => w.ToGo(3, "KH"));
@@ -252,6 +277,7 @@ public static class FirstGameScript
   private sealed class Writer
   {
     private FirstGameHand _hand = All[0];
+    private FirstGameTake _take;
     private int _moves;
     private int _trick;
     private bool _held;   // the last bid, or a trick's last card, is down: the table waits for Gather
@@ -264,18 +290,18 @@ public static class FirstGameScript
     private bool AllBid => _moves == 1 + _hand.Bids.Count;
 
     /// <summary>A new hand, not dealt yet.</summary>
-    public void Hand(int number) => (_hand, _trick, _moves) = (All[number - 1], 0, 0);
+    public void Hand(int number, FirstGameTake take = FirstGameTake.Written) => (_hand, _take, _trick, _moves) = (Of(number, take), take, 0, 0);
 
     /// <summary>A hand whose first trick was played on the first screen: it still lies there.</summary>
-    public void HandAfterItsFirstTrick(int number)
+    public void HandAfterItsFirstTrick(int number, FirstGameTake take)
     {
-      Hand(number);
+      Hand(number, take);
       _moves = FirstGameTable.MovesTo(_hand, 1);
       _held = true;
     }
 
     private FirstGameStep At(Func<FirstGameWords, string>? line) =>
-      new(new(_hand.Number, _moves, _held), line) { HideTrump = HideTrump, HideBid = _hand.Number == 1 };
+      new(new(_hand.Number, _moves, _held, _take), line) { HideTrump = HideTrump, HideBid = _hand.Number == 1 };
 
     /// <summary>The table moves by itself for a moment, under the words already there.</summary>
     private void Wait(TimeSpan pause) => Steps.Add(At(null) with { Pause = pause });
@@ -327,6 +353,22 @@ public static class FirstGameScript
       BidLands();
     }
 
+    /// <summary>
+    /// The learner's own bid, any that may be made. The hand's own is said to be a good one and why; the others hear why it is
+    /// the safer one, and tap it.
+    /// </summary>
+    public void BidOneOf(Func<FirstGameWords, string> line, IReadOnlyList<Bid> open,
+      Func<FirstGameWords, string> fits, Func<FirstGameWords, string> brave, Func<FirstGameWords, string> pass, IReadOnlyList<FirstGameLook> look)
+    {
+      var good = _hand.Bids[_moves - 1].Bid;
+      FirstGameStep Again(Bid bid) => At(bid == Domain.Bid.Pass ? pass : brave) with { Tap = FirstGameTap.Bid, Bid = good, Look = look };
+      Ask(line, FirstGameTap.Bid, step => step with
+      {
+        Choices = [.. open.Select(bid => new FirstGameChoice([bid == good ? At(fits) with { Tap = FirstGameTap.Next, Look = look } : Again(bid)]) { Bid = bid })],
+      });
+      BidLands();
+    }
+
     private void BidLands()
     {
       _moves++;
@@ -358,15 +400,46 @@ public static class FirstGameScript
     public void Play(string card, Func<FirstGameWords, string> ask, IReadOnlyList<FirstGameLook>? look = null)
     {
       Ask(ask, FirstGameTap.Card, step => step with { Card = Card.Parse(card), Look = look ?? [] });
+      TrickEnds();
+    }
+
+    /// <summary>The learner's card lands, then the others'.</summary>
+    private void TrickEnds()
+    {
       CardLands(_moves + 1 == FirstGameTable.MovesTo(_hand, _trick + 1));
       if (!_held)
         OthersPlay();
+    }
+
+    /// <summary>
+    /// Two cards that may both be played. With the <paramref name="weaker"/> one the trick is seen to go to the others
+    /// (<paramref name="take"/>), then the card is taken back and the better one played: the hand goes on as written.
+    /// </summary>
+    public void PlayOneOf(string better, string weaker, Func<FirstGameWords, string> ask, FirstGameTake take,
+      Func<FirstGameWords, string> lost, Func<FirstGameWords, string> again, IReadOnlyList<FirstGameLook> look)
+    {
+      var aside = new Writer { _hand = Of(_hand.Number, take), _take = take, _trick = _trick, _moves = _moves };
+      aside.TrickEnds();
+      aside.Ask(lost, FirstGameTap.TakeBack, step => step with { Look = look });
+      aside.Steps.Add(At(again) with { Tap = FirstGameTap.Card, Card = Card.Parse(better), Look = look });
+      Ask(ask, FirstGameTap.Card, step => step with
+      {
+        Look = look,
+        Choices = [new([]) { Card = Card.Parse(better) }, new(aside.Steps) { Card = Card.Parse(weaker) }],
+      });
+      TrickEnds();
+      SeenThenGathered();
     }
 
     /// <summary>A trick that says nothing new: it is seen, and gathered by itself.</summary>
     public void PlayOn(string card, Func<FirstGameWords, string> ask, IReadOnlyList<FirstGameLook>? look = null)
     {
       Play(card, ask, look);
+      SeenThenGathered();
+    }
+
+    private void SeenThenGathered()
+    {
       Steps[^1] = Steps[^1] with { Pause = TrickSeen };
       Gather();
     }

@@ -6,10 +6,11 @@
 @using Hoss.Ui.FirstGame
 @* The game as marbles on a timeline: a lane a player, a marble a move, left to right; under the lanes, what comes of each
    column; and at the end the line bends into a ring, a lap a hand (FirstGame/TimelineScript). Short: the recap after the first
-   game's first hand, which ends on HAND 2. Whole (the how-to-play page): it starts on WATCH.
+   game's second hand, which plays by itself in about ten seconds and then waits on HAND 3. Whole (the how-to-play page): it starts on WATCH.
    Over the board stand the hand's phases (deal, bid, trump, play, points), the one the marbles are in lit. While the words
    wait, a tap on a winning marble says why that card won, in the words' place; NEXT goes on (Table/WhyItWon).
-   The marbles play by themselves, the words wait for NEXT. With reduced motion NEXT goes from still picture to still picture. *@
+   In the whole one the marbles play by themselves and the words wait for NEXT. With reduced motion NEXT goes from still
+   picture to still picture, and the recap is its last picture. *@
 
 <div class="timeline @(Short ? "short" : "")" data-testid="game-timeline" data-frame="@_at" role="group" aria-label="@T.Title" @ref="_board">
   @if (_at is not { } at)
@@ -25,7 +26,8 @@
     <ol class="phases" data-testid="timeline-phases">
       @foreach (var (name, i) in T.Phases.Select((n, i) => (n, i)))
       {
-        <li class="@(frame.Phase is not { } now ? (frame.Ring is null ? "" : "done") : (int)now == i ? "now" : (int)now > i ? "done" : "")" aria-current="@((int?)frame.Phase == i ? "step" : null)">@name</li>
+        var phase = Reel.PhaseOf(frame);
+        <li class="@(phase is not { } now ? (frame.Ring is null ? "" : "done") : (int)now == i ? "now" : (int)now > i ? "done" : "")" aria-current="@((int?)phase == i ? "step" : null)">@name</li>
       }
     </ol>
     <div class="board">
@@ -81,7 +83,7 @@
               {
                 <line class="@(lane == TimelineLane.Result ? "result" : "")" x1="0" x2="640" y1="@Y(lane)" y2="@Y(lane)" />
               }
-              @foreach (var (marble, i) in TimelineScript.Marbles.Take(frame.Marbles).Select((m, i) => (m, i)))
+              @foreach (var (marble, i) in Reel.Marbles.Take(frame.Marbles).Select((m, i) => (m, i)))
               {
                 <g transform="translate(@X(marble.Column) @Y(marble.Lane))" @key="i">
                   <g class="marble @ClassOf(marble, frame) @(_asked is not null && marble.Card == _asked ? "asked" : "")" style="@($"--i: {Math.Max(0, i - _shown)}")">
@@ -134,15 +136,15 @@
     <div class="says" role="status" aria-live="polite" data-testid="timeline-words"><LessonWords Text="@(_why ?? _words)" /></div>
     @if (Over)
     {
-      <button type="button" class="main" data-testid="timeline-done" data-coach="focus" disabled="@(!_waiting)" @ref="_go" @onclick="DoneAsync">@(Short ? T.SecondHand : T.Again)</button>
+      <button type="button" class="main" data-testid="timeline-done" data-coach="focus" disabled="@(!_waiting)" @ref="_go" @onclick="DoneAsync">@(Short ? T.ThirdHand : T.Again)</button>
+    }
+    else if (Short)
+    {
+      <button type="button" class="quiet-link" data-testid="timeline-skip" @onclick="DoneAsync">@T.Skip</button>
     }
     else
     {
       <div class="goes">
-        @if (Short)
-        {
-          <button type="button" class="quiet-link" data-testid="timeline-skip" @onclick="DoneAsync">@T.Skip</button>
-        }
         <button type="button" class="main" data-testid="timeline-next" data-coach="focus" disabled="@(!_waiting)" @ref="_go" @onclick="NextAsync">@T.Next</button>
       </div>
     }
@@ -151,7 +153,7 @@
 
 @code {
   private static readonly TimelineLane[] Lanes = Enum.GetValues<TimelineLane>();
-  private static readonly IReadOnlyList<TimelineMarble> Results = [.. TimelineScript.Marbles.Where(m => m is { Lane: TimelineLane.Result, Text: null })];
+  private IReadOnlyList<TimelineMarble> Results => [.. Reel.Marbles.Where(m => m is { Lane: TimelineLane.Result, Text: null })];
 
   /// <summary>NEXT comes on a moment after the words, so a second tap on the last one never skips a line.</summary>
   private static readonly TimeSpan BeforeNext = TimeSpan.FromMilliseconds(650);
@@ -184,7 +186,9 @@
 
   private TimelineWords T => W.FirstGame.Timeline;
 
-  private IReadOnlyList<TimelineFrame> Frames => Short ? TimelineScript.Short : TimelineScript.Whole;
+  private TimelineReel Reel => Short ? TimelineScript.Short : TimelineScript.Whole;
+
+  private IReadOnlyList<TimelineFrame> Frames => Reel.Frames;
 
   private bool Over => _at == Frames.Count - 1;
 
@@ -217,13 +221,13 @@
 
   private Task NextAsync() => _waiting ? PlayAsync(_at!.Value + 1) : Task.CompletedTask;
 
-  /// <summary>The words of the frame at <paramref name="at"/> and its marbles, and the frames after it that say nothing new; then it waits.</summary>
+  /// <summary>The words of the frame at <paramref name="at"/> and its marbles, and the frames after it that say nothing new; then it waits. The recap goes through to its end.</summary>
   private async Task PlayAsync(int at)
   {
     _waiting = false;
     for (Show(at); ; Show(_at!.Value + 1))
     {
-      var more = !Over && Frames[_at!.Value + 1].Line is null;
+      var more = !Over && (Short || Frames[_at!.Value + 1].Line is null);
       if (!_still)
       {
         StateHasChanged();
@@ -253,8 +257,8 @@
   }
 
   /// <summary>The cards that won the tricks on the board and are in its window: each can be asked why.</summary>
-  private static IEnumerable<TimelineMarble> WinnersIn(TimelineFrame frame) =>
-    TimelineScript.Marbles.Take(frame.Marbles).Where(m => m is { Card: not null, Best: true } && Settled(m, frame) && m.Column >= PanOf(frame) - .4);
+  private IEnumerable<TimelineMarble> WinnersIn(TimelineFrame frame) =>
+    Reel.Marbles.Take(frame.Marbles).Where(m => m is { Card: not null, Best: true } && Settled(m, frame) && m.Column >= PanOf(frame) - .4);
 
   /// <summary>Why the tapped card won, in the lesson's own marks; tapped again, the words come back.</summary>
   private void Ask(TimelineMarble marble)
@@ -263,7 +267,7 @@
       return;
     var card = marble.Card!;
     (_asked, _why) = _asked == card ? (null, null)
-      : (card, WhyItWon.Say(TimelineScript.TrickAt(marble.Column), card, TimelineScript.Trump, W.Table, c => $"{{{c}}}", MarkedSuit) + ".");
+      : (card, WhyItWon.Say(Reel.TrickAt(marble.Column), card, Reel.Trump, W.Table, c => $"{{{c}}}", MarkedSuit) + ".");
   }
 
   /// <summary>"♦ {r:diamonds}": a suit as the lesson writes one, its sign before its name.</summary>
@@ -310,16 +314,16 @@
   private static int Y(TimelineLane lane) => lane == TimelineLane.Result ? 318 : 42 + (int)lane * 63;
 
   /// <summary>How far the time has moved on, so the newest column is in the window with a few before it.</summary>
-  private static double PanOf(TimelineFrame frame) =>
-    frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1.2 : 0) + TimelineScript.Marbles.Take(frame.Marbles).Max(m => m.Column) - 4.8);
+  private double PanOf(TimelineFrame frame) =>
+    frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1.2 : 0) + Reel.Marbles.Take(frame.Marbles).Max(m => m.Column) - 4.8);
 
-  private static string Pan(TimelineFrame frame) => N(PanOf(frame));   // CSS: a point in every language
+  private string Pan(TimelineFrame frame) => N(PanOf(frame));   // CSS: a point in every language
 
   /// <summary>The result of the marble's column is out.</summary>
-  private static bool Settled(TimelineMarble marble, TimelineFrame frame) =>
-    TimelineScript.Marbles.Take(frame.Marbles).Any(m => m.Lane == TimelineLane.Result && m.Column == marble.Column);
+  private bool Settled(TimelineMarble marble, TimelineFrame frame) =>
+    Reel.Marbles.Take(frame.Marbles).Any(m => m.Lane == TimelineLane.Result && m.Column == marble.Column);
 
-  private static string ClassOf(TimelineMarble marble, TimelineFrame frame)
+  private string ClassOf(TimelineMarble marble, TimelineFrame frame)
   {
     // The best of a column is lit, and the other cards of its trick fade, once its result is out.
     var settled = Settled(marble, frame);

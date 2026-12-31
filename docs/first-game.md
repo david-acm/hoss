@@ -1,18 +1,24 @@
 # The first game (`TapAndSee`)
 
-The lesson a new player starts on, at `/learn`: a scripted four-hand game where each step has one thing to tap, and a thing gets
+The lesson a new player starts on, at `/learn`: a scripted four-hand game where each step has one tap, three of them the player's own choice, and a thing gets
 its name right after the player has seen it happen. The owner chose it on Dec 28, 2026 over a lesson that follows the marbles
 and one with every card face up.
 
 ## What the player sees
 
-1. **One trick**, before anything else: can you beat the Q♦? The ace glows. "I know how to play" goes to the landing page.
+1. **One trick**, before anything else: which card beats the Q♦? The ace and the king both glow, and either wins. "I know how to
+   play" goes to the landing page.
 2. **Their name**, after that first win (left out when the device remembers one).
-3. **Four hands**: 1 is cards only (trick, trump), 2 is a promise of their own (bid), 3 breaks the other team's (set), 4 is a Hoss
-   (bars). Each opens with its title over the felt while the cards are dealt ("Make a promise"), and ends on its score with one
-   line to remember ("The highest bid picks trump."). Hand 1's recap is a short timeline that replays it as marbles.
+3. **Four hands**: 1 is cards only (the order of the cards, trick, trump), 2 is a promise of their own (bid), 3 breaks the other
+   team's (set), 4 is a Hoss (bars). Each opens with its title over the felt while the cards are dealt ("Make a promise"), and ends
+   on its score with one line to remember ("The highest bid picks trump."). After hand 2 a timeline plays that hand again as
+   marbles, by itself, in about ten seconds.
 4. **The summary**: the six words of the lesson, each with what it means.
-5. **PLAY A REAL ONE**: an ordinary table of Easy bots with Guided on, to 31. "Not now" goes to the landing page.
+5. **PLAY A REAL ONE**: an ordinary table of Easy bots with Guided on, to 31. The last screen says that a card and a trump suit take
+   a second tap there (PLAY, CONFIRM). In its first three hands (`?first=true`) the bid hint shows on the player's bid ("≈ 3 tricks
+   if ♠ is trump") and the bid it comes to is lit; every other bid stays open. It needs this flag and Guided, not `BidHint`. With
+   this flag on, HOSS looks like the other bids at every table: the lesson teaches that gold is the thing to tap. "Not now" goes to
+   the landing page.
 
 The how-to-play page has the long timeline, behind WATCH.
 
@@ -20,13 +26,25 @@ Both timelines name the hand's phases over the board (DEAL, BID, TRUMP, PLAY, PO
 words wait, a tap on a winning card says why it won ("9♥ won: trump beats ♠"); a second tap, or NEXT, brings the words back.
 In a real game Guided mode says the same about the trick just taken, with the `TrickHint` flag on ([feature-flags.md](feature-flags.md)).
 
+## Where the player chooses
+
+| Where | Open | What each answer leads to |
+|---|---|---|
+| The first card | A♦, K♦ | Both win. The other one is played later in hand 1, on the same trick, with the same end. |
+| The first bid (hand 2) | every bid the rules allow | 3: why it is a good promise. Another: why 3 is the safer one, and 3 is the one to tap. |
+| Hand 3, second trick | A♦, Q♦ on Cleo's K♦ | The ace wins. The queen is seen to lose, then TAKE IT BACK brings it to the hand and the ace is played. |
+
+All that is open glows and no finger points. Each answer has its own steps (`FirstGameStep.Choices`), then the hand goes on as
+written. `FirstGameShould` plays every way through the deciders and checks that all the server allows is open.
+
 ## Rules it keeps
 
-- **One tap per step.** The one control glows gold: its border pulses three times, then stays lit, with an arrow over it.
+- **One tap per step**, on the one thing that glows, or on any of them where the player chooses. A single control glows gold: its border pulses three times, then stays lit, with an arrow over it.
   Everything else is grayed.
 - **The player sets the pace.** Words never move on alone: with nothing else to tap there is NEXT, which comes a moment after the
   words so a double tap skips none. A won trick, and the last bid, stay on the table until then. Only cards, bids and marbles
-  move by themselves. The timeline keeps the same rule.
+  move by themselves. The how-to-play page's timeline keeps the same rule. The recap after hand 2 is the exception (the owner's pick of Dec 31, 2026): it
+  plays through by itself, says nothing new on the way, and waits at its end.
 - **An arrow means look, the finger means tap** (the owner's pick of Dec 29, 2026). Every line names one thing: that gets a white
   glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way
   (two, one on each end, when it means the whole hand).
@@ -39,8 +57,9 @@ In a real game Guided mode says the same about the trick just taken, with the `T
   sign on a small card ("Ace of ♦"), a suit's sign beside its name. A black suit's name keeps the panel's light ink, where black can't be read.
 - **Titles and recaps cost no tap.** A title goes by itself with the deal; a recap stands on the score card that was there already.
 - **The words are short**, three rows on a small phone at most.
-- **Nobody is told off.** The only move on offer is a good one.
-- **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, and the timeline turns into still pictures.
+- **Nobody is told off.** A weaker answer is a fair try: its line says what is safer and why, and a card can be taken back.
+- **Cards are dealt once.** Only the title's step plays the deal; later steps may draw the cards anew.
+- **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, and the timeline turns into still pictures (the recap is one).
 - **Screen readers**: the words are a live region, a small card is read by its name, and the focus moves to each step's control.
   The arrows, the finger and the rings are hidden from them.
 

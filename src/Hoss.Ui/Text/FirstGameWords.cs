@@ -10,8 +10,9 @@ namespace Hoss.Ui.Text;
 public sealed record FirstGameWords
 {
   // The first screen: one trick, before anything else.
-  public required string BeatTheQueen { get; init; }
-  public required string HighestWins { get; init; }
+  public required string WhichBeatsTheQueen { get; init; }
+  /// <summary>(the card they chose, "AD"): it won.</summary>
+  public required Func<string, string> HighestWins { get; init; }
   public required string IKnowHow { get; init; }
   public required string OneWin { get; init; }
   public required string YourName { get; init; }
@@ -30,31 +31,31 @@ public sealed record FirstGameWords
   /// <summary>The button under words that ask for nothing else: "NEXT".</summary>
   public required string Next { get; init; }
 
-  // Each hand: its title while the cards are dealt, and what to remember on its score (the first is replayed as marbles instead).
+  // Each hand: its title while the cards are dealt, and what to remember on its score.
   public required string WinTricks { get; init; }
   public required string MakeAPromise { get; init; }
   public required string BreakTheirPromise { get; init; }
   public required string GoForAllSix { get; init; }
   public required string Remember { get; init; }
+  public required string HighestUnlessTrump { get; init; }
   public required string HighestPicksTrump { get; init; }
-  public required string ASetCosts { get; init; }
+  public required string OnlyBiddersScore { get; init; }
   public required string AHossIs { get; init; }
 
   // Hand 1: the cards.
+  public required string HighToLow { get; init; }
   public required string MeetAda { get; init; }
   public required string FourCards { get; init; }
-  public required string YourFirst { get; init; }
   public required string YouStart { get; init; }
   public required string AdaWinsIt { get; init; }
-  public required string CountsForYou { get; init; }
-  public required string AdaStartsSpades { get; init; }
   public required string GotASpade { get; init; }
   public required string BixIsHigher { get; init; }
   public required string NoSpadesLeft { get; init; }
   public required string CanANineWin { get; init; }
   public required string HeartsAreBoss { get; init; }
   public required string CalledTrump { get; init; }
-  public required string TryYourKing { get; init; }
+  /// <summary>(the diamond they kept, "KD" or "AD").</summary>
+  public required Func<string, string> TryYours { get; init; }
   public required string TheyHaveHearts { get; init; }
   public required string OneCardLeft { get; init; }
   public required string AdaSavesIt { get; init; }
@@ -66,7 +67,12 @@ public sealed record FirstGameWords
   public required string YouDeal { get; init; }
   public required string HowManyTricks { get; init; }
   public required string EveryonePromises { get; init; }
-  public required string SayThree { get; init; }
+  public required string HowManyDoYouSay { get; init; }
+  /// <summary>They said 3.</summary>
+  public required string ThreeFits { get; init; }
+  /// <summary>They said more.</summary>
+  public required string Brave { get; init; }
+  public required string CouldPass { get; init; }
   public required string HighestPromise { get; init; }
   public required string PickSpades { get; init; }
   public required string WinThree { get; init; }
@@ -86,6 +92,10 @@ public sealed record FirstGameWords
   public required string CleoPicks { get; init; }
   public required string WinThreeToBreak { get; init; }
   public required string PlayYourClub { get; init; }
+  public required string WhichStopsTheKing { get; init; }
+  public required string KingIsHigher { get; init; }
+  /// <summary>The button that brings their card back.</summary>
+  public required string TakeItBack { get; init; }
   public required string StopTheKing { get; init; }
   public required string ThatsOne { get; init; }
   public required string YourBestCard { get; init; }
@@ -128,7 +138,7 @@ public sealed record FirstGameWords
   public required TimelineWords Timeline { get; init; }
 }
 
-/// <summary>One game as marbles on a timeline (Components/GameTimeline): the recap after the first hand, and the whole game on the how-to-play page.</summary>
+/// <summary>One game as marbles on a timeline (Components/GameTimeline): the recap after the second hand, and the whole game on the how-to-play page.</summary>
 public sealed record TimelineWords
 {
   public required string Title { get; init; }
@@ -137,10 +147,13 @@ public sealed record TimelineWords
   public required string Next { get; init; }
   public required string Again { get; init; }
   public required string Skip { get; init; }
-  public required string SecondHand { get; init; }
+  public required string ThirdHand { get; init; }
 
   public required string OneHand { get; init; }
+  /// <summary>Under the recap while it plays by itself.</summary>
   public required string WatchItAgain { get; init; }
+  /// <summary>Its end, once it stands still.</summary>
+  public required string AskWhy { get; init; }
   public required string SixCards { get; init; }
   public required string Promises { get; init; }
   public required string AdaIsHighest { get; init; }
@@ -152,7 +165,6 @@ public sealed record TimelineWords
   public required string FourPoints { get; init; }
   public required string TooFew { get; init; }
   public required string AgainNewDealer { get; init; }
-  public required string ThreeMore { get; init; }
   public required string QuickGame { get; init; }
   public required string FullGame { get; init; }
   public required string ThirtyOne { get; init; }

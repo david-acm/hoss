@@ -11,6 +11,18 @@ public sealed record FirstGameTrick(int Leader, IReadOnlyList<Card> Cards, IRead
   public int Winner => Best[^1];
 }
 
+/// <summary>How a hand of the first game goes where the learner has a choice: as written, or with their other card.</summary>
+public enum FirstGameTake
+{
+  Written,
+
+  /// <summary>Hand 1 with the K♦ on the first trick and the A♦ kept for the fifth: both win the one and lose the other.</summary>
+  KingFirst,
+
+  /// <summary>Hand 3 as far as its second trick, with the Q♦ on Cleo's K♦ instead of the A♦. The learner takes it back.</summary>
+  QueenOnKing,
+}
+
 /// <summary>
 /// One hand of the first game (the lesson behind the <c>TapAndSee</c> flag), written down in full: the deal, the bids, trump,
 /// every card, who takes each trick and what it scores. Nothing here is worked out on the device: the app plays back what is
@@ -131,6 +143,27 @@ public sealed record FirstGameHand
       Totals = (21, -4),
     },
   ];
+
+  private static readonly FirstGameHand KingFirst = All[0] with
+  {
+    Tricks =
+    [
+      Trick(Ada, "10D QD KD 9D", "0122"),
+      .. All[0].Tricks.Skip(1).Take(3),
+      Trick(You, "AD QH KH AH", "2301"),
+      All[0].Tricks[5],
+    ],
+  };
+
+  private static readonly FirstGameHand QueenOnKing = All[2] with { Tricks = [All[2].Tricks[0], Trick(Cleo, "KD QD 9D 10D", "1111")] };
+
+  /// <summary>Hand <paramref name="number"/> (1 to 4) as the learner's choice makes it go.</summary>
+  public static FirstGameHand Of(int number, FirstGameTake take) => (number, take) switch
+  {
+    (1, FirstGameTake.KingFirst) => KingFirst,
+    (3, FirstGameTake.QueenOnKing) => QueenOnKing,
+    _ => All[number - 1],
+  };
 
   /// <summary>Who plays the <paramref name="place"/>th card of a trick <paramref name="leader"/> leads: clockwise, past the seat that sits out.</summary>
   public int SeatOf(int leader, int place)

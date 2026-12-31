@@ -233,6 +233,27 @@ test('an arrow goes round a card on its way', () => {
   point(null, [], false);
 });
 
+test('a row of cards over the felt hides what lies under it, so an arrow goes straight to it', () => {
+  const row = '[data-testid="coach-ladder"] .playing-card';
+  const p = page({ ...WORDS, [row]: [at(100, 80, 60, 84), at(166, 80, 60, 84)], '.felt .playing-card': [at(100, 80, 60, 84), at(140, 300, 60, 84)] }, { still: true });
+
+  point(p.root, [row], false);
+
+  assert.equal(p.rings.children.length, 1, 'ringed as one');
+  assert.deepEqual(tipOf(p.arrows.children[0]), [163, 173], 'to its foot');
+  point(null, [], false);
+});
+
+test('where the learner chooses, no finger says what to tap', () => {
+  const p = page({ ...WORDS, 'button[data-coach="focus"]:not(:disabled)': [at(40, 720, 54, 76), at(110, 720, 54, 76)] }, { still: true });
+
+  point(p.root, [], true, true);
+
+  assert.equal(p.finger.hidden, true);
+  assert.equal(p.finger.style.translate, undefined);
+  point(null, [], false);
+});
+
 test('the finger goes to the thing to tap, nothing darkens, and another card the words name gets an arrow', () => {
   const [king, queen] = ['[data-testid=card-KS]', '[data-testid=card-QS]'];
   const p = page({
