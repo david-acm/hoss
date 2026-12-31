@@ -18,7 +18,7 @@ the commit's CI being green.
 |---|---|---|
 | Resource group | `rg-hoss-prod` | Holds everything. Deleting it removes Hoss completely. |
 | User-assigned identity | `id-hoss-prod` | The app's only credential: it pulls the image (AcrPull) and logs in to SQL. |
-| Log Analytics | `log-hoss-prod` | Container logs and Application Insights data. Retention is 30 days, with a 0.5 GB/day cap. |
+| Log Analytics | `log-hoss-prod` | Container logs and Application Insights data. Retention is 30 days (`AppEvents` 90, [telemetry.md](telemetry.md#launch-scorecard)), with a 0.5 GB/day cap. |
 | Application Insights | `appi-hoss-prod` | Workspace-based, on `log-hoss-prod`. The app gets its connection string as the secret env var `APPLICATIONINSIGHTS_CONNECTION_STRING`; see [`telemetry.md`](telemetry.md). |
 | Container registry | `crhossprod<suffix>` | Basic SKU, admin user off. Images are built in it by `az acr build`. |
 | SQL logical server | `sql-hoss-prod-<suffix>` | **Entra-only auth.** The deploying identity is the Entra admin. Firewall: "allow Azure services". |
