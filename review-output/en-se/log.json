@@ -1,0 +1,4200 @@
+[
+  {
+    "shot": 1,
+    "ready": 2.8050319,
+    "tapped": 7.6374191,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Can you beat the Queen of \u2666\uFE0E? Tap your Ace of \u2666\uFE0E.",
+      "all": "HOSS BID BIG. GO HOSS. Can you beat the Queen of \u2666\uFE0E? Tap your Ace of \u2666\uFE0E. 10 Ada Q Cleo You Bix Q 9 K 9 A K I know how to play",
+      "taps": [
+        "Ace of diamonds, playable"
+      ],
+      "small": []
+    }
+  },
+  {
+    "shot": 2,
+    "ready": 10.3761268,
+    "tapped": 15.4388529,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Your Ace of \u2666\uFE0E is highest, so you win all four cards! NEXT",
+      "all": "HOSS BID BIG. GO HOSS. Your Ace of \u2666\uFE0E is highest, so you win all four cards! NEXT 10 Ada Q Cleo A WON You 9 Bix Q 9 K 9 K I know how to play",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 3,
+    "ready": 15.8210855,
+    "tapped": 20.6129973,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Your Ace of \u2666\uFE0E is highest, so you win all four cards!",
+      "all": "HOSS BID BIG. GO HOSS. Your Ace of \u2666\uFE0E is highest, so you win all four cards! 10 Ada Q Cleo A WON You 9 Bix Q 9 K 9 K I know how to play ONE WIN ALREADY What\u2019s your name? Ada, your partner, would like to know. PLAY ON",
+      "taps": [
+        "PLAY ON"
+      ],
+      "small": [
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 5,
+    "ready": 25.0362111,
+    "tapped": 29.0351256,
+    "at": {
+      "url": "/learn",
+      "step": "1",
+      "frame": null,
+      "words": "This is Ada. You two are a team. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 10 ADA \u00B7 LED Q CLEO A WON YOU 9 BIX Bix Ada YOUR TEAM Cleo This is Ada. You two are a team. NEXT Q 9 K 9 K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12.0133,
+          "Q"
+        ],
+        [
+          12.0133,
+          "A"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12.0133,
+          "9"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 6,
+    "ready": 29.9831023,
+    "tapped": 33.7197832,
+    "at": {
+      "url": "/learn",
+      "step": "2",
+      "frame": null,
+      "words": "Four cards, one winner: that\u2019s a TRICK. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 10 ADA \u00B7 LED Q CLEO A WON YOU 9 BIX Bix Ada Cleo Four cards, one winner: that\u2019s a TRICK. NEXT Q 9 K 9 K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12.0133,
+          "Q"
+        ],
+        [
+          12.0133,
+          "A"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12.0133,
+          "9"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 7,
+    "ready": 35.4343703,
+    "tapped": 39.9656103,
+    "at": {
+      "url": "/learn",
+      "step": "4",
+      "frame": null,
+      "words": "You won it, so your team has its first trick. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo You won it, so your team has its first trick. NEXT Q 9 K 9 K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 8,
+    "ready": 40.8834341,
+    "tapped": 45.9316389,
+    "at": {
+      "url": "/learn",
+      "step": "5",
+      "frame": null,
+      "words": "You won, so you start the next one. Tap your Nine of \u2663\uFE0E.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo You won, so you start the next one. Tap your Nine of \u2663\uFE0E. Q 9 K 9 K",
+      "taps": [
+        "Nine of clubs, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 9,
+    "ready": 49.655514,
+    "tapped": 54.1981144,
+    "at": {
+      "url": "/learn",
+      "step": "10",
+      "frame": null,
+      "words": "Ada\u2019s Ace of \u2663\uFE0E is highest, so Ada wins it. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK 9 YOU \u00B7 LED Q BIX A WON ADA 10 CLEO Bix Ada Cleo Ada\u2019s Ace of \u2663\uFE0E is highest, so Ada wins it. NEXT Q 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "9"
+        ],
+        [
+          12.0133,
+          "Q"
+        ],
+        [
+          12.0133,
+          "A"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12.0133,
+          "10"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 10,
+    "ready": 55.8951002,
+    "tapped": 60.6833325,
+    "at": {
+      "url": "/learn",
+      "step": "12",
+      "frame": null,
+      "words": "Ada is on your team, so it counts for you too! NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo Ada is on your team, so it counts for you too! NEXT Q 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 11,
+    "ready": 62.9121833,
+    "tapped": 67.6985951,
+    "at": {
+      "url": "/learn",
+      "step": "15",
+      "frame": null,
+      "words": "Ada won, so now Ada starts, with a Ten of \u2660\uFE0E. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK 10 WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU Bix Ada Cleo Ada won, so now Ada starts, with a Ten of \u2660\uFE0E. NEXT Q 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12.0133,
+          "9"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 12,
+    "ready": 68.6166105,
+    "tapped": 73.9471952,
+    "at": {
+      "url": "/learn",
+      "step": "16",
+      "frame": null,
+      "words": "You have a \u2660\uFE0E spade too, so you must play it: Queen of \u2660\uFE0E.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK 10 WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU Bix Ada Cleo You have a \u2660\uFE0E spade too, so you must play it: Queen of \u2660\uFE0E. Q 9 K K",
+      "taps": [
+        "Queen of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12.0133,
+          "9"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 13,
+    "ready": 76.1693166,
+    "tapped": 81.2252801,
+    "at": {
+      "url": "/learn",
+      "step": "19",
+      "frame": null,
+      "words": "But Bix\u2019s Ace of \u2660\uFE0E is higher, so they get this one. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK 10 ADA \u00B7 LED 9 CLEO Q YOU A WON BIX Bix Ada Cleo But Bix\u2019s Ace of \u2660\uFE0E is higher, so they get this one. NEXT 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12.0133,
+          "9"
+        ],
+        [
+          12.0133,
+          "Q"
+        ],
+        [
+          12.0133,
+          "A"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 14,
+    "ready": 84.9512291,
+    "tapped": 90.7806114,
+    "at": {
+      "url": "/learn",
+      "step": "24",
+      "frame": null,
+      "words": "\u2660\uFE0E Spades again, but your hand has none left. So you can play any card. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK K WINNING BIX \u00B7 LED J ADA J CLEO YOUR CARD YOU Bix Ada Cleo \u2660\uFE0E Spades again, but your hand has none left. So you can play any card. NEXT 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "K"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12.0133,
+          "J"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 15,
+    "ready": 91.7134305,
+    "tapped": 97.0312704,
+    "at": {
+      "url": "/learn",
+      "step": "25",
+      "frame": null,
+      "words": "Can your Nine of \u2665\uFE0E beat a King of \u2660\uFE0E? Tap it and see.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK K WINNING BIX \u00B7 LED J ADA J CLEO YOUR CARD YOU Bix Ada Cleo Can your Nine of \u2665\uFE0E beat a King of \u2660\uFE0E? Tap it and see. 9 K K",
+      "taps": [
+        "Nine of hearts, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "K"
+        ],
+        [
+          12,
+          "WINNING"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12.0133,
+          "J"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 16,
+    "ready": 98.7464258,
+    "tapped": 104.3167382,
+    "at": {
+      "url": "/learn",
+      "step": "27",
+      "frame": null,
+      "words": "It did, because \u2665\uFE0E hearts are the boss suit: they beat the other suits. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK K BIX \u00B7 LED J ADA J CLEO 9 WON YOU Bix Ada Cleo It did, because \u2665\uFE0E hearts are the boss suit: they beat the other suits. NEXT K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "K"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12.0133,
+          "9"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 17,
+    "ready": 106.039141,
+    "tapped": 111.0962946,
+    "at": {
+      "url": "/learn",
+      "step": "29",
+      "frame": null,
+      "words": "The boss suit is called TRUMP. The big \u2665\uFE0E heart shows it. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo The boss suit is called TRUMP. The big \u2665\uFE0E heart shows it. NEXT K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 18,
+    "ready": 112.014538,
+    "tapped": 116.5481639,
+    "at": {
+      "url": "/learn",
+      "step": "30",
+      "frame": null,
+      "words": "You won, so you start again. Try your King of \u2666\uFE0E.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo You won, so you start again. Try your King of \u2666\uFE0E. K K",
+      "taps": [
+        "King of diamonds, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 19,
+    "ready": 120.293293,
+    "tapped": 126.1348396,
+    "at": {
+      "url": "/learn",
+      "step": "35",
+      "frame": null,
+      "words": "But they all played \u2665\uFE0E hearts, so the highest one wins: Cleo\u2019s Ace of \u2665\uFE0E. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK K YOU \u00B7 LED Q BIX K ADA A WON CLEO Bix Ada Cleo But they all played \u2665\uFE0E hearts, so the highest one wins: Cleo\u2019s Ace of \u2665\uFE0E. NEXT K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "K"
+        ],
+        [
+          12.0133,
+          "Q"
+        ],
+        [
+          12.0133,
+          "K"
+        ],
+        [
+          12.0133,
+          "A"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 20,
+    "ready": 128.8614542,
+    "tapped": 133.6622404,
+    "at": {
+      "url": "/learn",
+      "step": "38",
+      "frame": null,
+      "words": "You have just one card left, so tap it: King of \u2663\uFE0E.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK J L CLEO \u00B7 LED YOUR CARD YOU Bix Ada Cleo You have just one card left, so tap it: King of \u2663\uFE0E. K",
+      "taps": [
+        "King of clubs, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 21,
+    "ready": 136.3795349,
+    "tapped": 142.2289537,
+    "at": {
+      "url": "/learn",
+      "step": "42",
+      "frame": null,
+      "words": "Your card can\u2019t win, but Ada saves it with a \u2665\uFE0E heart: Jack of \u2665\uFE0E. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK J L CLEO \u00B7 LED K YOU 10 BIX J R WON ADA Bix Ada Cleo Your card can\u2019t win, but Ada saves it with a \u2665\uFE0E heart: Jack of \u2665\uFE0E. NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12.0133,
+          "K"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 22,
+    "ready": 143.9252127,
+    "tapped": 149.7588985,
+    "at": {
+      "url": "/learn",
+      "step": "44",
+      "frame": null,
+      "words": "Before the cards, Ada promised 3 tricks. You two won 4, so you kept it! NEXT",
+      "all": "HAND 1 OF 4 SKIP US THEM 0 3 \u002B1 TRICK Bix Ada Cleo Before the cards, Ada promised 3 tricks. You two won 4, so you kept it! NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 23,
+    "ready": 150.6908338,
+    "tapped": 157.3023486,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": null,
+      "words": "HAND 1 OF 4 PROMISE KEPT! \u002B4 Ada promised 3 and you won 4 tricks, so that\u2019s 4 points.",
+      "all": "HAND 1 OF 4 SKIP US THEM 0 3 \u002B1 TRICK Bix Ada Cleo HAND 1 OF 4 PROMISE KEPT! \u002B4 Ada promised 3 and you won 4 tricks, so that\u2019s 4 points. NEXT HAND",
+      "taps": [
+        "NEXT HAND"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 24,
+    "ready": 158.2587553,
+    "tapped": 161.7275209,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "0",
+      "words": "That was one hand. Watch it again.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT That was one hand. Watch it again. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11,
+          "RESULT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 25,
+    "ready": 162.6462507,
+    "tapped": 165.5886586,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "1",
+      "words": "First, everyone gets 6 cards.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 First, everyone gets 6 cards. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11,
+          "RESULT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 26,
+    "ready": 166.5115583,
+    "tapped": 172.3270933,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "2",
+      "words": "A promise, or BID Then each says how many of the 6 their team will win.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 HIGHEST PROMISE A promise, or BID Then each says how many of the 6 their team will win. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11,
+          "RESULT"
+        ],
+        [
+          11.186,
+          "HIGHEST PROMISE"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 27,
+    "ready": 173.2462628,
+    "tapped": 177.4990442,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "3",
+      "words": "Ada\u2019s 3 is highest, so her team goes for 3.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 HIGHEST PROMISE Ada\u2019s 3 is highest, so her team goes for 3. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11,
+          "RESULT"
+        ],
+        [
+          11.186,
+          "HIGHEST PROMISE"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 28,
+    "ready": 178.4295137,
+    "tapped": 184.5024153,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "4",
+      "words": "The boss suit, or TRUMP Ada promised most, so Ada picks the suit that beats the others.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 The boss suit, or TRUMP Ada promised most, so Ada picks the suit that beats the others. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11,
+          "RESULT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 29,
+    "ready": 185.4277124,
+    "tapped": 190.2000967,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "5",
+      "words": "A TRICK Now four cards are played, and the best one wins.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 FIRST Q A 9 BEST CARD WINS A TRICK Now four cards are played, and the best one wins. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11,
+          "RESULT"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11.186,
+          "BEST CARD WINS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 30,
+    "ready": 194.9166464,
+    "tapped": 200.7342979,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "10",
+      "words": "Six times, and the hand is over. Tap a winning card to see why it won.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 FIRST Q A 9 9 FIRST Q A 10 10 FIRST 9 Q A K FIRST J J 9 K FIRST Q K A J FIRST K 10 J BEST CARD WINS Six times, and the hand is over. Tap a winning card to see why it won. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11,
+          "RESULT"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 31,
+    "ready": 201.6621799,
+    "tapped": 205.6529735,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "11",
+      "words": "4 won and 3 promised, so that\u2019s 4 points!",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 FIRST Q A 9 9 FIRST Q A 10 10 FIRST 9 Q A K FIRST J J 9 K FIRST Q K A J FIRST K 10 J \u002B4 4 won and 3 promised, so that\u2019s 4 points! Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11,
+          "RESULT"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 32,
+    "ready": 206.5801295,
+    "tapped": 209.7835129,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": "12",
+      "words": "Three more hands. Most points wins.",
+      "all": "DEAL BID TRUMP PLAY POINTS HAND 2 OF 4 US 4 THEM 0 Three more hands. Most points wins. HAND 2",
+      "taps": [
+        "HAND 2"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 33,
+    "ready": 210.7113331,
+    "tapped": 214.7204405,
+    "at": {
+      "url": "/learn",
+      "step": "47",
+      "frame": null,
+      "words": "New hand, and now it\u2019s your turn to deal.",
+      "all": "HAND 2 OF 4 SKIP US THEM 0 3 Bix Ada Cleo New hand, and now it\u2019s your turn to deal. DEAL",
+      "taps": [
+        "DEAL"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 35,
+    "ready": 215.7108176,
+    "tapped": 218.1642378,
+    "at": {
+      "url": "/learn",
+      "step": "48",
+      "frame": null,
+      "words": "Make a promise",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 BIX BIDS NEXT Bix Ada Cleo HAND 2 OF 4 Make a promise Make a promise K J 10 A A 9",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "BIX BIDS NEXT"
+        ],
+        [
+          12,
+          "BIX"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 36,
+    "ready": 219.1183826,
+    "tapped": 224.1773069,
+    "at": {
+      "url": "/learn",
+      "step": "51",
+      "frame": null,
+      "words": "First, look at your 6 cards. How many tricks can your team win?",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 PASS BIX PASS ADA CLEO BIDS NEXT Bix Ada Cleo First, look at your 6 cards. How many tricks can your team win? K J 10 A A 9",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          12,
+          "CLEO BIDS NEXT"
+        ],
+        [
+          12,
+          "CLEO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 37,
+    "ready": 225.1104685,
+    "tapped": 231.7229686,
+    "at": {
+      "url": "/learn",
+      "step": "54",
+      "frame": null,
+      "words": "Ace of \u2665\uFE0E, Ace of \u2663\uFE0E and King of \u2660\uFE0E are strong, so you can beat that. Say 3.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 PASS BIX PASS ADA HIGH BID 2 BID CLEO YOUR BID Bix Ada Cleo Ace of \u2665\uFE0E, Ace of \u2663\uFE0E and King of \u2660\uFE0E are strong, so you can beat that. Say 3. K J 10 A A 9 PASS 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Bid 3"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          8.84,
+          "PASS"
+        ],
+        [
+          8.84,
+          "PASS"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          5.44,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 38,
+    "ready": 232.6622986,
+    "tapped": 238.5083268,
+    "at": {
+      "url": "/learn",
+      "step": "56",
+      "frame": null,
+      "words": "Yours is highest, so your team goes for it. A promise is called a BID. NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 PASS BIX PASS ADA 2 BID CLEO HIGH BID 3 BID YOU Bix Ada Cleo Yours is highest, so your team goes for it. A promise is called a BID. NEXT K J 10 A A 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          5.65333,
+          "BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 39,
+    "ready": 240.2061559,
+    "tapped": 245.7677258,
+    "at": {
+      "url": "/learn",
+      "step": "58",
+      "frame": null,
+      "words": "You promised most, so pick the boss suit: \u2660\uFE0E spades, as you have the most.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 BIX ADA CLEO YOU NAME TRUMP HEARTS DIAMONDS SPADES CLUBS Bix Ada Cleo You promised most, so pick the boss suit: \u2660\uFE0E spades, as you have the most. K J 10 A A 9",
+      "taps": [
+        "Trump spades"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 40,
+    "ready": 247.4914605,
+    "tapped": 252.8085289,
+    "at": {
+      "url": "/learn",
+      "step": "60",
+      "frame": null,
+      "words": "The flag shows your promise. If you win 3 tricks, you keep it. NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 Bix Ada Cleo The flag shows your promise. If you win 3 tricks, you keep it. NEXT J R K 10 A A 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 41,
+    "ready": 253.7244599,
+    "tapped": 259.5648597,
+    "at": {
+      "url": "/learn",
+      "step": "61",
+      "frame": null,
+      "words": "You promised most, so you start. Can your Jack of \u2660\uFE0E beat an ace? Tap it!",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 Bix Ada Cleo You promised most, so you start. Can your Jack of \u2660\uFE0E beat an ace? Tap it! J R K 10 A A 9",
+      "taps": [
+        "Jack of spades, right bar, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 42,
+    "ready": 263.2968029,
+    "tapped": 268.6080543,
+    "at": {
+      "url": "/learn",
+      "step": "66",
+      "frame": null,
+      "words": "Yes, because in the boss suit the Jack of \u2660\uFE0E is on top. NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 J R WON YOU \u00B7 LED 9 BIX J L ADA A CLEO Bix Ada Cleo Yes, because in the boss suit the Jack of \u2660\uFE0E is on top. NEXT K 10 A A 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12.0133,
+          "9"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12.0133,
+          "A"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 43,
+    "ready": 270.3053387,
+    "tapped": 275.0889917,
+    "at": {
+      "url": "/learn",
+      "step": "68",
+      "frame": null,
+      "words": "You won, so you start again. Now tap your Ace of \u2665\uFE0E.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 \u002B1 TRICK Bix Ada Cleo You won, so you start again. Now tap your Ace of \u2665\uFE0E. K 10 A A 9",
+      "taps": [
+        "Ace of hearts, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 44,
+    "ready": 280.3361202,
+    "tapped": 286.1736728,
+    "at": {
+      "url": "/learn",
+      "step": "74",
+      "frame": null,
+      "words": "You need just one more trick, so get rid of your weak Nine of \u2666\uFE0E now.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 \u002B1 TRICK Bix Ada Cleo You need just one more trick, so get rid of your weak Nine of \u2666\uFE0E now. K 10 A 9",
+      "taps": [
+        "Nine of diamonds, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 45,
+    "ready": 291.9023662,
+    "tapped": 297.9896851,
+    "at": {
+      "url": "/learn",
+      "step": "81",
+      "frame": null,
+      "words": "No \u2665\uFE0E hearts left? Then beat the King of \u2665\uFE0E with the boss suit: Ten of \u2660\uFE0E.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 \u002B1 TRICK K CLEO \u00B7 LED YOUR CARD YOU Bix Ada Cleo No \u2665\uFE0E hearts left? Then beat the King of \u2665\uFE0E with the boss suit: Ten of \u2660\uFE0E. K 10 A",
+      "taps": [
+        "Ten of spades, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "K"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 46,
+    "ready": 302.7151383,
+    "tapped": 306.7170284,
+    "at": {
+      "url": "/learn",
+      "step": "86",
+      "frame": null,
+      "words": "That\u2019s 3 tricks, so your promise is kept! NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 \u002B1 TRICK Bix Ada Cleo That\u2019s 3 tricks, so your promise is kept! NEXT K A",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 47,
+    "ready": 307.6395077,
+    "tapped": 311.9219359,
+    "at": {
+      "url": "/learn",
+      "step": "87",
+      "frame": null,
+      "words": "Extra tricks count too, so keep going: King of \u2660\uFE0E.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 \u002B1 TRICK Bix Ada Cleo Extra tricks count too, so keep going: King of \u2660\uFE0E. K A",
+      "taps": [
+        "King of spades, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 48,
+    "ready": 317.1518821,
+    "tapped": 320.9041094,
+    "at": {
+      "url": "/learn",
+      "step": "93",
+      "frame": null,
+      "words": "And now your last one: Ace of \u2663\uFE0E.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 \u002B1 TRICK Bix Ada Cleo And now your last one: Ace of \u2663\uFE0E. A",
+      "taps": [
+        "Ace of clubs, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 49,
+    "ready": 325.6337487,
+    "tapped": 333.5579236,
+    "at": {
+      "url": "/learn",
+      "step": "99",
+      "frame": null,
+      "words": "HAND 2 OF 4 PROMISE KEPT! \u002B5 You promised 3 and won 5 tricks, so that\u2019s 5 points. REMEMBER The highest bid picks trump.",
+      "all": "HAND 2 OF 4 SKIP US THEM 0 3 \u002B1 TRICK Bix Ada Cleo HAND 2 OF 4 PROMISE KEPT! \u002B5 You promised 3 and won 5 tricks, so that\u2019s 5 points. REMEMBER The highest bid picks trump. NEXT HAND",
+      "taps": [
+        "NEXT HAND"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 51,
+    "ready": 334.5732834,
+    "tapped": 337.0200337,
+    "at": {
+      "url": "/learn",
+      "step": "100",
+      "frame": null,
+      "words": "Break their promise",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 ADA BIDS NEXT Bix Ada Cleo HAND 3 OF 4 Break their promise Break their promise A 10 9 9 A Q",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "ADA BIDS NEXT"
+        ],
+        [
+          12,
+          "ADA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 52,
+    "ready": 339.238696,
+    "tapped": 343.765999,
+    "at": {
+      "url": "/learn",
+      "step": "104",
+      "frame": null,
+      "words": "Your cards can\u2019t beat that, so let them try: tap PASS.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 PASS ADA HIGH BID 4 BID CLEO YOUR BID Bix Ada Cleo Your cards can\u2019t beat that, so let them try: tap PASS. A 10 9 9 A Q PASS 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Pass"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          8.84,
+          "PASS"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          5.44,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 53,
+    "ready": 344.7115212,
+    "tapped": 345.9858442,
+    "at": {
+      "url": "/learn",
+      "step": "106",
+      "frame": null,
+      "words": "Your cards can\u2019t beat that, so let them try: tap PASS.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 PASS ADA HIGH BID 4 BID CLEO PASS YOU PASS BIX Bix Ada Cleo Your cards can\u2019t beat that, so let them try: tap PASS. A 10 9 9 A Q",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 54,
+    "ready": 349.7062861,
+    "tapped": 355.2730718,
+    "at": {
+      "url": "/learn",
+      "step": "110",
+      "frame": null,
+      "words": "They need 4 of the 6, so if you win 3, their promise breaks. NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 Bix Ada Cleo bid 4 They need 4 of the 6, so if you win 3, their promise breaks. NEXT 9 A Q A 10 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 55,
+    "ready": 357.0095038,
+    "tapped": 362.8518646,
+    "at": {
+      "url": "/learn",
+      "step": "112",
+      "frame": null,
+      "words": "Cleo starts with a \u2663\uFE0E club. You have one too, so play it: Nine of \u2663\uFE0E.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 J R CLEO \u00B7 LED YOUR CARD YOU Bix Ada Cleo bid 4 Cleo starts with a \u2663\uFE0E club. You have one too, so play it: Nine of \u2663\uFE0E. 9 A Q A 10 9",
+      "taps": [
+        "Nine of clubs, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12,
+          "R"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 56,
+    "ready": 368.0834848,
+    "tapped": 373.9200843,
+    "at": {
+      "url": "/learn",
+      "step": "118",
+      "frame": null,
+      "words": "Cleo won, so Cleo starts again. Stop the King of \u2666\uFE0E with your Ace of \u2666\uFE0E.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 \u002B1 TRICK K CLEO \u00B7 LED YOUR CARD YOU Bix Ada Cleo bid 4 Cleo won, so Cleo starts again. Stop the King of \u2666\uFE0E with your Ace of \u2666\uFE0E. A Q A 10 9",
+      "taps": [
+        "Ace of diamonds, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "K"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 57,
+    "ready": 378.6989373,
+    "tapped": 382.9695469,
+    "at": {
+      "url": "/learn",
+      "step": "123",
+      "frame": null,
+      "words": "That\u2019s 1 for you, so you need two more! NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 \u002B1 TRICK Bix Ada Cleo bid 4 That\u2019s 1 for you, so you need two more! NEXT Q A 10 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 58,
+    "ready": 383.9039539,
+    "tapped": 388.6852485,
+    "at": {
+      "url": "/learn",
+      "step": "124",
+      "frame": null,
+      "words": "You won, so you start. Tap your best card: Ace of \u2660\uFE0E.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 \u002B1 TRICK Bix Ada Cleo bid 4 You won, so you start. Tap your best card: Ace of \u2660\uFE0E. Q A 10 9",
+      "taps": [
+        "Ace of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 59,
+    "ready": 393.9150961,
+    "tapped": 397.9269697,
+    "at": {
+      "url": "/learn",
+      "step": "130",
+      "frame": null,
+      "words": "That\u2019s 2 for you, so just one more! NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 \u002B1 TRICK Bix Ada Cleo bid 4 That\u2019s 2 for you, so just one more! NEXT Q 10 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 60,
+    "ready": 398.852905,
+    "tapped": 403.9015267,
+    "at": {
+      "url": "/learn",
+      "step": "131",
+      "frame": null,
+      "words": "You start again, but your Ten of \u2665\uFE0E is low. Will Ada help?",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 \u002B1 TRICK Bix Ada Cleo bid 4 You start again, but your Ten of \u2665\uFE0E is low. Will Ada help? Q 10 9",
+      "taps": [
+        "Ten of hearts, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 61,
+    "ready": 407.6416515,
+    "tapped": 412.7019609,
+    "at": {
+      "url": "/learn",
+      "step": "136",
+      "frame": null,
+      "words": "Yes: Ada\u2019s Ace of \u2665\uFE0E! That\u2019s 3, so their promise is broken. NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 \u002B1 TRICK 10 YOU \u00B7 LED Q BIX A WON ADA K CLEO Bix Ada Cleo bid 4 Yes: Ada\u2019s Ace of \u2665\uFE0E! That\u2019s 3, so their promise is broken. NEXT Q 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12.0133,
+          "Q"
+        ],
+        [
+          12.0133,
+          "A"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12.0133,
+          "K"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 62,
+    "ready": 414.3988428,
+    "tapped": 419.4688289,
+    "at": {
+      "url": "/learn",
+      "step": "138",
+      "frame": null,
+      "words": "A broken promise is called a SET, and the hand stops there. NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 4 \u002B1 TRICK Bix Ada Cleo A broken promise is called a SET, and the hand stops there. NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 63,
+    "ready": 420.3982688,
+    "tapped": 430.1376549,
+    "at": {
+      "url": "/learn",
+      "step": "139",
+      "frame": null,
+      "words": "HAND 3 OF 4 YOU STOPPED THEM! THEM \u22124 They promised 4 but won only 1, so they lose 4 points. REMEMBER A team that is set loses what it bid.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 4 \u002B1 TRICK Bix Ada Cleo HAND 3 OF 4 YOU STOPPED THEM! THEM \u22124 They promised 4 but won only 1, so they lose 4 points. REMEMBER A team that is set loses what it bid. NEXT HAND",
+      "taps": [
+        "NEXT HAND"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 65,
+    "ready": 431.1514689,
+    "tapped": 433.8694438,
+    "at": {
+      "url": "/learn",
+      "step": "140",
+      "frame": null,
+      "words": "Go for all six",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 CLEO BIDS NEXT Bix Ada Cleo HAND 4 OF 4 Go for all six Go for all six A K A K J J",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "CLEO BIDS NEXT"
+        ],
+        [
+          12,
+          "CLEO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 66,
+    "ready": 434.8878545,
+    "tapped": 439.1616596,
+    "at": {
+      "url": "/learn",
+      "step": "143",
+      "frame": null,
+      "words": "So promise all 6, and play without Ada. Tap HOSS!",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 PASS CLEO YOUR BID Bix Ada Cleo So promise all 6, and play without Ada. Tap HOSS! A K A K J J PASS 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Hoss: play alone, 12"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          8.84,
+          "PASS"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 67,
+    "ready": 440.1181436,
+    "tapped": 441.3841989,
+    "at": {
+      "url": "/learn",
+      "step": "145",
+      "frame": null,
+      "words": "So promise all 6, and play without Ada. Tap HOSS!",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 PASS CLEO HIGH BID HOSS BID YOU PASS BIX ADA BIDS NEXT Bix Ada Cleo So promise all 6, and play without Ada. Tap HOSS! A K A K J J",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.18667,
+          "HOSS"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          12,
+          "ADA BIDS NEXT"
+        ],
+        [
+          12,
+          "ADA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 68,
+    "ready": 446.4339791,
+    "tapped": 451.4938296,
+    "at": {
+      "url": "/learn",
+      "step": "151",
+      "frame": null,
+      "words": "You said HOSS, so Ada sits this one out. It\u2019s all you! NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 Bix Ada OUT Cleo You said HOSS, so Ada sits this one out. It\u2019s all you! NEXT J R J L A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 69,
+    "ready": 452.417094,
+    "tapped": 458.2675219,
+    "at": {
+      "url": "/learn",
+      "step": "152",
+      "frame": null,
+      "words": "\u2665\uFE0E Hearts are the boss suit, so the Jack of \u2665\uFE0E is on top. Tap it.",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 Bix Ada OUT Cleo \u2665\uFE0E Hearts are the boss suit, so the Jack of \u2665\uFE0E is on top. Tap it. J R J L A K A K",
+      "taps": [
+        "Jack of hearts, right bar, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 70,
+    "ready": 463.000075,
+    "tapped": 468.0569756,
+    "at": {
+      "url": "/learn",
+      "step": "157",
+      "frame": null,
+      "words": "This Jack of \u2666\uFE0E is red too, but it\u2019s a \u2666\uFE0E diamond. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 \u002B1 TRICK Bix Ada OUT Cleo This Jack of \u2666\uFE0E is red too, but it\u2019s a \u2666\uFE0E diamond. NEXT J L A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 71,
+    "ready": 468.9826486,
+    "tapped": 474.0336112,
+    "at": {
+      "url": "/learn",
+      "step": "158",
+      "frame": null,
+      "words": "So can it beat \u2665\uFE0E hearts? Tap the Jack of \u2666\uFE0E and see.",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 \u002B1 TRICK Bix Ada OUT Cleo So can it beat \u2665\uFE0E hearts? Tap the Jack of \u2666\uFE0E and see. J L A K A K",
+      "taps": [
+        "Jack of diamonds, left bar, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 72,
+    "ready": 476.7697566,
+    "tapped": 480.7746165,
+    "at": {
+      "url": "/learn",
+      "step": "162",
+      "frame": null,
+      "words": "Yes! It even beat the Ten of \u2665\uFE0E. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 \u002B1 TRICK J L WON YOU \u00B7 LED 10 BIX 9 CLEO Bix Ada OUT Cleo Yes! It even beat the Ten of \u2665\uFE0E. NEXT A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12.0133,
+          "9"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 73,
+    "ready": 481.7071328,
+    "tapped": 486.7620871,
+    "at": {
+      "url": "/learn",
+      "step": "163",
+      "frame": null,
+      "words": "That\u2019s because both red jacks top the \u2665\uFE0E hearts. They\u2019re the BARS. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 \u002B1 TRICK J L WON YOU \u00B7 LED 10 BIX 9 CLEO HIGH LOW J R RIGHT BAR J L LEFT BAR A K Q 10 9 Bix Ada OUT Cleo That\u2019s because both red jacks top the \u2665\uFE0E hearts. They\u2019re the BARS. NEXT A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12.0133,
+          "J"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12.0133,
+          "10"
+        ],
+        [
+          12.0133,
+          "9"
+        ],
+        [
+          11,
+          "HIGH"
+        ],
+        [
+          11,
+          "LOW"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          9,
+          "RIGHT BAR"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 74,
+    "ready": 488.4766153,
+    "tapped": 491.697718,
+    "at": {
+      "url": "/learn",
+      "step": "165",
+      "frame": null,
+      "words": "4 to go! Ace of \u2665\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 \u002B1 TRICK Bix Ada OUT Cleo 4 to go! Ace of \u2665\uFE0E A K A K",
+      "taps": [
+        "Ace of hearts, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 75,
+    "ready": 496.4672396,
+    "tapped": 499.6969292,
+    "at": {
+      "url": "/learn",
+      "step": "170",
+      "frame": null,
+      "words": "3 to go! King of \u2665\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 \u002B1 TRICK Bix Ada OUT Cleo 3 to go! King of \u2665\uFE0E K A K",
+      "taps": [
+        "King of hearts, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 76,
+    "ready": 504.4272294,
+    "tapped": 507.6470433,
+    "at": {
+      "url": "/learn",
+      "step": "175",
+      "frame": null,
+      "words": "2 to go! Ace of \u2660\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 \u002B1 TRICK Bix Ada OUT Cleo 2 to go! Ace of \u2660\uFE0E A K",
+      "taps": [
+        "Ace of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 77,
+    "ready": 512.3799231,
+    "tapped": 515.3488137,
+    "at": {
+      "url": "/learn",
+      "step": "180",
+      "frame": null,
+      "words": "Last one! King of \u2660\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 \u002B1 TRICK Bix Ada OUT Cleo Last one! King of \u2660\uFE0E K",
+      "taps": [
+        "King of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 78,
+    "ready": 519.5713951,
+    "tapped": 528.2804004,
+    "at": {
+      "url": "/learn",
+      "step": "185",
+      "frame": null,
+      "words": "HAND 4 OF 4 HOSS! \u002B12 You won all 6 on your own, so that\u2019s 12 points. REMEMBER A Hoss is all six tricks, without your partner.",
+      "all": "HAND 4 OF 4 SKIP US THEM -4 \u002B1 TRICK Bix Ada Cleo HAND 4 OF 4 HOSS! \u002B12 You won all 6 on your own, so that\u2019s 12 points. REMEMBER A Hoss is all six tricks, without your partner. SEE THE SCORE",
+      "taps": [
+        "SEE THE SCORE"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 79,
+    "ready": 529.2298838,
+    "tapped": 543.9939156,
+    "at": {
+      "url": "/learn",
+      "step": "186",
+      "frame": null,
+      "words": "YOU WON! 21 to \u22124 You now know Trick four cards, one winner. Trump the boss suit. It beats the others. Bid how many tricks you promise. Set a broken promise. You lose what you bid. Bars both jacks in trump\u2019s color, on top. Hoss all six tricks, on your own. Next, a real one with easy bots. You choose the cards, and the first team to 31 points wins.",
+      "all": "HAND 4 OF 4 SKIP US THEM -4 \u002B1 TRICK Bix Ada Cleo YOU WON! 21 to \u22124 You now know Trick four cards, one winner. Trump the boss suit. It beats the others. Bid how many tricks you promise. Set a broken promise. You lose what you bid. Bars both jacks in trump\u2019s color, on top. Hoss all six tricks, on your own. Next, a real one with easy bots. You choose the cards, and the first team to 31 points wins. PLAY A REAL ONE Not now",
+      "taps": [
+        "PLAY A REAL ONE"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 80,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 0 THEM 0 SAM Dealing the cards\u2026 TEAMS Sam \u0026 Ada vs. Bix \u0026 Cleo",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 546.8256556
+  },
+  {
+    "shot": 81,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 0 THEM 0 SAM Dealing the cards\u2026 K 10 9 Q K 10 Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    },
+    "t": 548.6866325
+  },
+  {
+    "shot": 82,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 0 THEM 0 2 BID ADA HIGH BID 3 BID CLEO YOUR BID SAM YOUR BID Beat 3 K 10 9 Q K 10 Arrange your cards PASS 1 2 3 4 5 6 HOSS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    },
+    "t": 550.5800875
+  },
+  {
+    "shot": 83,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo US 0 THEM 0 2 BID ADA HIGH BID 3 BID CLEO YOUR BID SAM YOUR BID Beat 3 K 10 9 Q K 10 Arrange your cards PASS 1 2 3 4 5 6 HOSS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    },
+    "t": 552.4473844
+  },
+  {
+    "shot": 84,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo 2 BID ADA 3 BID CLEO HIGH BID 4 BID YOU PASS BIX YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards",
+      "taps": [],
+      "small": [
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          5.65333,
+          "BID"
+        ],
+        [
+          9.18667,
+          "PASS"
+        ],
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 554.3599944
+  },
+  {
+    "shot": 85,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo ADA CLEO YOU BIX NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 556.2345048
+  },
+  {
+    "shot": 86,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 558.1456556
+  },
+  {
+    "shot": 87,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 560.0100505
+  },
+  {
+    "shot": 88,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 561.9094887
+  },
+  {
+    "shot": 89,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 563.7600869
+  },
+  {
+    "shot": 90,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 565.6448143
+  },
+  {
+    "shot": 91,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 567.5094829
+  },
+  {
+    "shot": 92,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 569.4128257
+  },
+  {
+    "shot": 93,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 571.2602337
+  },
+  {
+    "shot": 94,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 573.1484119
+  },
+  {
+    "shot": 95,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 574.9921763
+  },
+  {
+    "shot": 96,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 576.8761583
+  },
+  {
+    "shot": 97,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 578.7245539
+  },
+  {
+    "shot": 98,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 580.6253308
+  },
+  {
+    "shot": 99,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 582.4822731
+  },
+  {
+    "shot": 100,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 584.3774029
+  },
+  {
+    "shot": 101,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 586.2262539
+  },
+  {
+    "shot": 102,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 588.1095964
+  },
+  {
+    "shot": 103,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 589.9759858
+  },
+  {
+    "shot": 104,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 591.8779447
+  },
+  {
+    "shot": 105,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 593.7443946
+  },
+  {
+    "shot": 106,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 595.6426898
+  },
+  {
+    "shot": 107,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 597.4920367
+  },
+  {
+    "shot": 108,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 599.3917469
+  },
+  {
+    "shot": 109,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 601.2450734
+  },
+  {
+    "shot": 110,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 603.1424004
+  },
+  {
+    "shot": 111,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 604.9916235
+  },
+  {
+    "shot": 112,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 606.8917345
+  },
+  {
+    "shot": 113,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 608.7541295
+  },
+  {
+    "shot": 114,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 610.6739729
+  },
+  {
+    "shot": 115,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 612.5252601
+  },
+  {
+    "shot": 116,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 614.4284795
+  },
+  {
+    "shot": 117,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 616.2723489
+  },
+  {
+    "shot": 118,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 618.1740619
+  },
+  {
+    "shot": 119,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 620.0263993
+  },
+  {
+    "shot": 120,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 621.9070235
+  },
+  {
+    "shot": 121,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 623.7647199
+  },
+  {
+    "shot": 122,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 625.6572355
+  },
+  {
+    "shot": 123,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 627.5057455
+  },
+  {
+    "shot": 124,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 629.3917463
+  },
+  {
+    "shot": 125,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 631.2525129
+  },
+  {
+    "shot": 126,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 633.1396615
+  },
+  {
+    "shot": 127,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 634.9888496
+  },
+  {
+    "shot": 128,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 636.8737095
+  },
+  {
+    "shot": 129,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 638.7389236
+  },
+  {
+    "shot": 130,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 640.6232973
+  },
+  {
+    "shot": 131,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 642.4731337
+  },
+  {
+    "shot": 132,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 644.3567223
+  },
+  {
+    "shot": 133,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 646.205836
+  },
+  {
+    "shot": 134,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 648.0915071
+  },
+  {
+    "shot": 135,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 649.9393894
+  },
+  {
+    "shot": 136,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 651.8250479
+  },
+  {
+    "shot": 137,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 653.6754749
+  },
+  {
+    "shot": 138,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 655.5712299
+  },
+  {
+    "shot": 139,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 657.4222414
+  },
+  {
+    "shot": 140,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 659.3106835
+  },
+  {
+    "shot": 141,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 661.1558776
+  },
+  {
+    "shot": 142,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 663.0387287
+  },
+  {
+    "shot": 143,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 664.888699
+  },
+  {
+    "shot": 144,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 666.7724739
+  },
+  {
+    "shot": 145,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 668.6219136
+  },
+  {
+    "shot": 146,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 670.5394743
+  },
+  {
+    "shot": 147,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 672.3908977
+  },
+  {
+    "shot": 148,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 674.2725293
+  },
+  {
+    "shot": 149,
+    "at": {
+      "url": "/games/639549/play?playerId=1",
+      "step": null,
+      "frame": null,
+      "words": "",
+      "all": "FIRST TO 31 Bix Ada Cleo NAME TRUMP HEARTS DIAMONDS SPADES CLUBS YOU bid 4 SAM NAME TRUMP K 10 9 Q K 10 Arrange your cards CONFIRM HEARTS",
+      "taps": [],
+      "small": [
+        [
+          12,
+          "YOU bid 4"
+        ],
+        [
+          12,
+          "YOU"
+        ]
+      ]
+    },
+    "t": 676.1217055
+  }
+]
