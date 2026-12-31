@@ -79,8 +79,25 @@ public static class Screens
       if (!scroll)
         pngHeight.Should().Be(height, $"{step} must not scroll vertically at {name} {width}x{height}");
       pngWidth.Should().Be(width, $"{step} must not scroll horizontally at {name} {width}x{height}");
+      await SayGoodbyeAsync(page);
     }
   }
+
+  /// <summary>
+  /// Ends the page's circuit, as a browser does when a player closes the tab. Closing a Playwright context doesn't: the
+  /// server then keeps the page for three minutes, and records two errors when it can't move it to a game that starts
+  /// (<see cref="ScreensShould"/>). Blazor's own goodbye is a beacon, which nothing can wait for and a closing context may
+  /// drop, so here it goes out as a request whose answer says that the server has let the page go. A page without a
+  /// circuit has nothing to end.
+  /// </summary>
+  private static Task SayGoodbyeAsync(IPage page) => page.EvaluateAsync("""
+    async () => {
+      let sent;
+      navigator.sendBeacon = (url, body) => { sent = fetch(url, { method: 'POST', body }); return true; };
+      window.Blazor?.disconnect?.();
+      await sent;
+    }
+    """);
 
   /// <summary>
   /// The trump watermark on the felt (design option C) as laid out now: whether it is there, the share of its glyph's
