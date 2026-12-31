@@ -75,6 +75,7 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Keys/                       ASP.NET Core Data Protection's keys in the database (#295): KeyStorage.AddHossDataProtection
                               (application name Hoss), PolecatKeyRepository (an IXmlRepository over ProtectionKey documents),
                               so a restart or redeploy keeps the antiforgery cookie and circuits readable
+  GameMessageRetries.cs, LostGameMessages.cs   the retries of GameChanged and BotTurn, and what is done for a game once they run out (ADR 0003)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
@@ -255,7 +256,9 @@ live, docs/hoss-answer-time.md). The Hoss's event keeps it (`BidPlaced.AnswerSec
 the bots' pace and the server's wait (that and 0.5 s, from the Hoss's own time in the stream) all read it from there: then `BotTurn.TimeUp`'s turn passes for them (`PlaceBidDecider.TimeUp`).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
-stop, a crash or a dead-lettered turn never leaves a bot table waiting; the version check makes a repeat harmless. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
+stop or a crash never leaves a bot table waiting; the version check makes a repeat harmless. On a host that keeps running,
+`LostGameMessages` does it for a dead-lettered message: it reads that game until the database answers (2 s, doubling to 30 s), then
+sends its `GameChanged` again; nothing runs while nothing is lost. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
 four-bot games through the deciders: every one must finish, no move rejected. **Hard** (`HardBot`) looks ahead: for each
 bid, trump, exchange and card it guesses the hidden cards many times (counts, cards played, shown voids; for bidding and
@@ -296,7 +299,8 @@ command; nothing was written) is re-read and sent again by `GameSession.SendAsyn
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
 (about 20 s after a restart, about 65 s after a crash). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
-0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters. A
+0.5 s / 2 s), requeues a run cancelled by shutdown, and when it dead-letters logs one Error (`MessageType`, `GameId`) and hands the game to
+`LostGameMessages`. A
 `BotTurn` that lost its race (`ConcurrencyException`) is discarded on every attempt, a retry's too (#402: Wolverine's
 `Discard()` covers the first attempt only; `BotTurnHandler.Configure`).
 Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is

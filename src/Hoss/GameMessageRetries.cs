@@ -17,7 +17,8 @@ namespace Hoss;
 /// and <see cref="BotTurn"/>. Without it, one transient failure (a SQL blip on the snapshot load, a failed send) dead-
 /// lettered the message at once: the other players never heard of the change, and a due bot never moved, so the table
 /// stalled for good. Two immediate retries absorb a blip, three cooled-down ones a short outage; only then is the
-/// message dead-lettered, with one Error line naming its game.
+/// message dead-lettered, with one Error line naming its game, and <see cref="LostGameMessages"/> sends that game's change
+/// again once the database answers.
 /// </summary>
 /// <remarks>
 /// Retrying is safe because every one of these handlers is idempotent on what is stored, not on the message: the push
@@ -41,11 +42,11 @@ public sealed class GameMessageRetries : IHandlerPolicy
         .RetryTimes(2)
         .Then.RetryWithCooldown(Cooldowns)
         .Then.MoveToErrorQueue()
-        .And(LogDeadLetterAsync, "Log the dead-lettered message at Error with its game");
+        .And(DeadLetteredAsync, "Log the dead-lettered message at Error with its game, and have the game sent its change again");
     }
   }
 
-  private static ValueTask LogDeadLetterAsync(IWolverineRuntime runtime, IEnvelopeLifecycle lifecycle, Exception ex)
+  private static ValueTask DeadLetteredAsync(IWolverineRuntime runtime, IEnvelopeLifecycle lifecycle, Exception ex)
   {
     var message = lifecycle.Envelope?.Message;
     var gameId = message switch
@@ -57,6 +58,8 @@ public sealed class GameMessageRetries : IHandlerPolicy
     runtime.Services.GetRequiredService<ILogger<GameMessageRetries>>().LogError(ex,
       "{MessageType} for game {GameId} was dead-lettered after {Attempts} attempts",
       message?.GetType().Name, gameId, lifecycle.Envelope?.Attempts);
+    if (gameId is { } lost)
+      runtime.Services.GetRequiredService<LostGameMessages>().Lost(lost);
     return ValueTask.CompletedTask;
   }
 }

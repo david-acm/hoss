@@ -74,7 +74,10 @@ tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAI
    `RateLimitRules`. `Live per client at once` is one address holding 30 live connections (tabs or apps). To stop
    refusing at once, switch the flag off (docs/feature-flags.md): it takes effect within about five minutes, no deploy.
 5. **Dead-lettered messages** (a game stuck waiting): `GameMessageRetries` logs one Error per dead letter, with
-   `MessageType` and `GameId`; `BotRecovery` sends due bot turns again on the next start, so a restart unsticks bot tables.
+   `MessageType` and `GameId`. The server sends that game its change again by itself once the database answers
+   (`LostGameMessages`: an Information line when it has), so look at the database first. Only an Error line "keeps losing its
+   messages" is a table it gave up on, after about ten minutes: a bug rather than an outage. `BotRecovery` tries that
+   table's bot once more on the next start.
 
 ## Too many players
 

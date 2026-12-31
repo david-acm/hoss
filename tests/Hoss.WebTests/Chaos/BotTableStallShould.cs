@@ -109,9 +109,10 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await TrackAsync(() => ann.ReadyAsync());
     var ready = (await DueTurnAsync(gameId)).Version;
     (await SteadyState.DeadLettersAsync(Host)).Should().ContainSingle().Which.Should().Contain(nameof(BotTurn));
-    Bots.Clear();   // the database is back
 
-    await Fixture.RestartAsync();
+    await Fixture.ScaleToZeroAsync();
+    Bots.Clear();   // the database is back only now, so it is the next start that moves the bot, not the host that stopped
+    await Fixture.StartFromZero();
 
     await BotMovesWithNobodyAskingAsync(gameId, ready);
     (await Fixture.Logs.WaitForAsync(e => e.Category == "Hoss.Features.Bots.BotRecovery" && Equals(e.Properties.GetValueOrDefault("BotTurns"), 1), ChaosHold.Patience))
@@ -398,6 +399,9 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await SteadyState.BotMovesAsync(() => ReadStoreAsync(gameId), Pushes, [], version, within: TimeSpan.FromSeconds(30));
     output.WriteLine($"The bot due at v{version} moved {TimeProvider.System.GetElapsedTime(back).TotalSeconds:0.0}s after the database was back");
     Fixture.HostsStarted.Should().Be(hosts, "no restart moved it");
+    (await Fixture.Logs.WaitForAsync(e => e.Category == typeof(LostGameMessages).FullName && e.Level == LogLevel.Information
+        && Equals(e.Properties.GetValueOrDefault("GameId"), gameId), ChaosHold.Patience))
+      .Should().NotBeEmpty("a line says the game was sent its change again (docs/telemetry.md)");
 
     await SteadyState.SettleAsync(() => ReadServerAsync(gameId), Pushes, [ann]);
     await ConvergeAsync(gameId, ann);

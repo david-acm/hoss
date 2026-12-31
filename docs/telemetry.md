@@ -66,6 +66,11 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   Category `Hoss.GameMessageRetries`; properties `MessageType`, `GameId` and `Attempts`, with the last exception. The
   message itself stays in Wolverine's dead-letter table (`hoss.wolverine_dead_letters`). Pinned by the chaos experiment
   `GameChangedDeliveryShould.Log_one_error_with_the_game_when_a_push_keeps_failing`.
+- **A lost message made good:** written by `LostGameMessages`, category `Hoss.LostGameMessages`, property `GameId`: one
+  Information line when a game whose message was dead-lettered was sent its change again (`Times`: how often at this
+  version of the table), one Warning, with the exception, when it could not be read or sent at first (once per loss, however long the
+  outage), and one Error when it is given up after 20 times (`Times`; docs/decisions/0003-bots.md). Pinned by
+  `BotTableStallShould` and `LostGameMessagesShould`.
 - **The database did not answer:** one Warning per API call that a database exception ended (the 503
   `DatabaseUnavailable` ProblemDetails, #96), written by `Features/DatabaseUnavailable`. Category
   `Hoss.Features.DatabaseUnavailable`; properties `Method` and `Path`, plus the exception. A burst of these right after
