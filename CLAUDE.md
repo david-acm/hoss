@@ -110,14 +110,14 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
                               TexturesShould: our own files, 150 KB at most), GameSession (scoped
                               state + HTTP calls), VisitClient (the visit's one HttpClient, which every class that calls the API sends through: it carries the
-                              visit, device and seat headers), VisitUsage (the usage events a visit reports), JustStarted (the note that a game was just started, which the table takes once for the pairing reveal), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
+                              visit and device headers), VisitUsage (the usage events a visit reports), JustStarted (the note that a game was just started, which the table takes once for the pairing reveal), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
                               SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
                               theme's three carols in its style instead, shuffled, each played through), CuePlayer (sends the table's sounds and taps to hoss-feedback.js), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               way back, a slim strip under the logo, and its question before a new game, "You're still
                               in game N" RESUME / START NEW; LeaveGuard asks before an in-progress game is left;
-                              GameSession sends the token on every call, set in one place, UseSeat),
+                              GameSession sends the token on its own calls only, set in one place, SendAsSeatAsync),
                               PushedView (when a push's public view can stand in for a seat's own read, and what it then sees),
                               WhatsNew/ (ReleaseNoteParser: one release note's markdown, pure; ReleaseNotes: the players'
                               notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),

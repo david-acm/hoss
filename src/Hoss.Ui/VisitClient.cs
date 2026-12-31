@@ -4,8 +4,8 @@ namespace Hoss.Ui;
 
 /// <summary>
 /// This visit's HTTP client, one per page load (a circuit) or app launch (scoped): every class that calls the API sends
-/// through it, so every call carries the visit's id, this device's once it is known, and the seat's token
-/// (<see cref="GameSession"/>). Not disposed with the page: a call still on its way as the player leaves goes out.
+/// through it, so every call carries the visit's id and this device's once it is known. The seat's token is not here:
+/// only <see cref="GameSession"/>'s own calls carry it. Not disposed with the page: a call still on its way as the player leaves goes out.
 /// </summary>
 public sealed class VisitClient
 {

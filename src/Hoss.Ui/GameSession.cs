@@ -46,7 +46,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
 
   /// <summary>
   /// The seat's secret from the join (docs/decisions/0005-seat-tokens.md); null for a seat taken before seat tokens.
-  /// Every call sends it (<see cref="UseSeat"/>).
+  /// Every call of this session sends it, and no other class's call does (<see cref="SendAsSeatAsync"/>).
   /// </summary>
   public string? Token { get; private set; }
 
@@ -94,7 +94,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
     Error = null;
     for (var attempt = 0; attempt < 3; attempt++)
     {
-      using var response = await AnswerOf(() => _http.PostAsync("api/games", content: null, ct));
+      using var response = await AnswerOf(() => PostAsync("api/games", ct));
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
       // No answer: nothing to show yet, so say the server can't be reached (a game it did create is simply never used).
@@ -148,7 +148,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
     for (var attempt = 0; attempt < 3; attempt++)
     {
       // 409: the server's random game code was taken, and nothing was written: ask again for a fresh one.
-      using var response = await AnswerOf(() => _http.PostAsJsonAsync(PlayWithBots.Route.TrimStart('/'), table, ct));
+      using var response = await AnswerOf(() => PostAsync(PlayWithBots.Route.TrimStart('/'), table, ct));
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
       if (response.StatusCode == NoAnswer)
@@ -159,7 +159,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
       GameId = joined.GameId;
       PlayerId = joined.PlayerId;
       Game = null;
-      UseSeat(joined.SeatToken);
+      Token = joined.SeatToken;
       await RefreshAsync(ct);
       return Error is null ? joined.GameId : null;
     }
@@ -177,7 +177,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
     if (gameId != GameId)
       Game = null;
     if (token is not null || playerId != PlayerId)
-      UseSeat(token);
+      Token = token;
     GameId = gameId;
     PlayerId = playerId;
     Error = null;
@@ -200,7 +200,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
       return;
 
     var url = PlayerId is { } me ? $"api/games/{gameId}?playerId={me}{(WantsAdvice ? "&advice=true" : "")}" : $"api/games/{gameId}";
-    using var response = await AnswerOf(() => _http.GetAsync(url, ct));
+    using var response = await AnswerOf(() => GetAsync(url, ct));
     if (response.StatusCode == NoAnswer)
     {
       if (Error is null or Unreachable)
@@ -286,10 +286,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   /// </summary>
   public async Task<GameResponse?> PeekAsync(int gameId, int playerId, string? token, CancellationToken ct = default)
   {
-    using var request = new HttpRequestMessage(HttpMethod.Get, $"api/games/{gameId}?playerId={playerId}");
-    if (token is not null)
-      request.Headers.Add(SeatToken.Header, token);
-    using var response = await _http.SendAsync(request, ct);
+    using var response = await SendAsSeatAsync(HttpMethod.Get, $"api/games/{gameId}?playerId={playerId}", content: null, token ?? Token, ct);
     if (response.StatusCode == HttpStatusCode.NotFound)
       return null;
     response.EnsureSuccessStatusCode();
@@ -305,7 +302,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   {
     try
     {
-      using var response = await _http.GetAsync($"api/games/{gameId}", ct);
+      using var response = await GetAsync($"api/games/{gameId}", ct);
       return response.StatusCode == HttpStatusCode.NotFound ? false : response.IsSuccessStatusCode ? true : null;
     }
     catch (Exception e) when (VisitClient.Dropped(e))
@@ -323,11 +320,11 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
     Error = null;
     if (NameTurnedDown())
       return null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct), ct);
+    using var response = await SendAsync(() => PostAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct), ct);
     if (await Succeeded(response, ct) && await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct) is { } joined)
     {
       PlayerId = joined.PlayerId;
-      UseSeat(joined.SeatToken);
+      Token = joined.SeatToken;
     }
 
     await RefreshAsync(ct);
@@ -349,7 +346,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
 
   /// <summary>The dealer deals the next hand.</summary>
   public Task DealAsync(CancellationToken ct = default) =>
-    MoveAsync((gameId, me) => _http.PostAsJsonAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct), ct);
+    MoveAsync((gameId, me) => PostAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct), ct);
 
   /// <summary>Plays <paramref name="card"/> to the trick. Returns whether the server took it.</summary>
   public Task<bool> PlayCardAsync(Card card, CancellationToken ct = default) =>
@@ -386,7 +383,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
       return started;
 
     Error = null;
-    using var response = await AnswerOf(() => _http.PostAsync($"api/games/{gameId}/players/{me}/rematch", content: null, ct));
+    using var response = await AnswerOf(() => PostAsync($"api/games/{gameId}/players/{me}/rematch", ct));
     if (response.StatusCode == HttpStatusCode.Conflict)
     {
       await RefreshAsync(ct);
@@ -410,11 +407,11 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
 
   /// <summary>A move that says it all by its name (<c>POST api/games/{id}/players/{me}/{action}</c>).</summary>
   private Task<bool> MoveAsync(string action, CancellationToken ct) =>
-    MoveAsync((gameId, me) => _http.PostAsync($"api/games/{gameId}/players/{me}/{action}", content: null, ct), ct);
+    MoveAsync((gameId, me) => PostAsync($"api/games/{gameId}/players/{me}/{action}", ct), ct);
 
   /// <summary>A move with a body, to the same address.</summary>
   private Task<bool> MoveAsync<T>(string action, T body, CancellationToken ct) =>
-    MoveAsync((gameId, me) => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/{action}", body, ct), ct);
+    MoveAsync((gameId, me) => PostAsync($"api/games/{gameId}/players/{me}/{action}", body, ct), ct);
 
   /// <summary>
   /// The one path of a seated player's moves: sent (again when it lost a race, <see cref="SendAsync"/>), its refusal
@@ -432,13 +429,25 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
     return taken;
   }
 
-  /// <summary>The one place the seat's token goes on the wire: every call of this session sends it in its header.</summary>
-  private void UseSeat(string? token)
+  private Task<HttpResponseMessage> GetAsync(string url, CancellationToken ct) =>
+    SendAsSeatAsync(HttpMethod.Get, url, content: null, Token, ct);
+
+  private Task<HttpResponseMessage> PostAsync(string url, CancellationToken ct) =>
+    SendAsSeatAsync(HttpMethod.Post, url, content: null, Token, ct);
+
+  private Task<HttpResponseMessage> PostAsync<T>(string url, T body, CancellationToken ct) =>
+    SendAsSeatAsync(HttpMethod.Post, url, JsonContent.Create(body), Token, ct);
+
+  /// <summary>
+  /// The one place the seat's token goes on the wire: on the request itself, never on the visit's client, whose other
+  /// callers (usage reports, feedback, the server's settings) have no use for it.
+  /// </summary>
+  private async Task<HttpResponseMessage> SendAsSeatAsync(HttpMethod method, string url, HttpContent? content, string? token, CancellationToken ct)
   {
-    Token = token;
-    _http.DefaultRequestHeaders.Remove(SeatToken.Header);
+    using var request = new HttpRequestMessage(method, url) { Content = content };
     if (token is not null)
-      _http.DefaultRequestHeaders.Add(SeatToken.Header, token);
+      request.Headers.Add(SeatToken.Header, token);
+    return await _http.SendAsync(request, ct);
   }
 
   /// <summary>How many more times a command that lost a race is sent (#95).</summary>

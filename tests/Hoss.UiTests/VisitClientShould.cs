@@ -1,3 +1,4 @@
+using Hoss.Features.SubmitFeedback;
 using Hoss.Features.Usage;
 using Hoss.Ui;
 using Hoss.UiTests.Harness;
@@ -8,7 +9,7 @@ namespace Hoss.UiTests;
 
 /// <summary>
 /// The one client a visit's calls all go through: the visit's random id from the first call, the device's once it is
-/// known, and the seat's token, whichever class makes the call. Nothing about the player goes into the ids.
+/// known, whichever class makes the call; the seat's token stays on the game's own calls. Nothing about the player goes into the ids.
 /// </summary>
 public sealed class VisitClientShould
 {
@@ -48,7 +49,7 @@ public sealed class VisitClientShould
 
   /// <summary>As the hosts put the UI together (<c>AddHossUi</c>): a class with a client of its own would send none of this.</summary>
   [Fact]
-  public async Task Carry_the_visit_the_device_and_the_seat_on_the_sessions_calls_and_the_usage_reports_alike()
+  public async Task Carry_the_visit_and_the_device_on_the_sessions_calls_and_the_usage_reports_alike()
   {
     await using var services = Ui();
     await using var page = services.CreateAsyncScope();
@@ -63,7 +64,34 @@ public sealed class VisitClientShould
     _api.Requests.Select(r => r.Method).Should().Equal(HttpMethod.Get, HttpMethod.Post);
     _api.Visits.Should().Equal(client.VisitId.ToString(), client.VisitId.ToString());
     _api.Devices.Select(d => d.Device).Should().Equal(Device.ToString(), Device.ToString());
-    _api.SeatTokens.Select(s => s.Token).Should().Equal("the-seats-token", "the-seats-token");
+  }
+
+  /// <summary>Only the game's calls need the seat's token, so nothing else this visit sends while seated carries it.</summary>
+  [Fact]
+  public async Task Keep_the_seats_token_on_the_games_calls_only()
+  {
+    await using var services = Ui();
+    await using var page = services.CreateAsyncScope();
+    var session = page.ServiceProvider.GetRequiredService<GameSession>();
+    var settings = page.ServiceProvider.GetRequiredService<ServerSettingsClient>();
+    await session.LoadAsync(123456, playerId: 1, token: "the-seats-token");
+
+    await page.ServiceProvider.GetRequiredService<VisitUsage>().SendUsageAsync(UsageEvent.TipSheetOpened);
+    await page.ServiceProvider.GetRequiredService<FeedbackClient>().SendFeedbackAsync(new SubmitFeedback("Hi"));
+    await page.ServiceProvider.GetRequiredService<FeedbackClient>().ReadFeedbackInboxAsync("the-inbox-key", page: 1, category: null);
+    await settings.ReadFeaturesAsync();
+    await settings.ReadAppVersionAsync();
+    await session.ReadyAsync();
+
+    _api.SeatTokens.Select(s => (s.PathAndQuery, s.Token)).Should().Equal(
+      ("/api/games/123456?playerId=1", "the-seats-token"),
+      ("/api/usage", null),
+      ("/api/feedback", null),
+      ("/api/feedback?page=1", null),
+      ("/api/features", null),
+      ("/api/app-version", null),
+      ("/api/games/123456/players/1/ready", "the-seats-token"),
+      ("/api/games/123456?playerId=1", "the-seats-token"));
   }
 
   [Fact]
