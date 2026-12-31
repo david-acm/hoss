@@ -1,0 +1,29 @@
+name: Tutorial review video (temporary)
+
+on:
+  push:
+    branches: [claude/tutorial-review-video]
+    paths-ignore: ['review-output/**']
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build tests/Hoss.E2eTests -c Release
+      - uses: ./.github/actions/chromium
+      - name: Record
+        run: dotnet test tests/Hoss.E2eTests --no-build -c Release --filter "Category=TutorialReview" --logger "console;verbosity=normal"
+      - name: Keep the recording on this branch
+        if: always()
+        run: |
+          mkdir -p review-output && cp -r test-results/review/. review-output/ || true
+          git config user.name Claude && git config user.email noreply@anthropic.com
+          git add -f review-output && git commit -m "Recording" && git push origin HEAD:claude/tutorial-review-video
