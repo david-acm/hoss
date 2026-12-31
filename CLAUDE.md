@@ -390,6 +390,8 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 12. **An unreadable JSON body is a 400, set by hand (#347):** Wolverine.HTTP 7.2 answers a malformed, empty or
     wrong-typed body (an enum name off the list, say) with `InvalidRequestBodyStatusCode`, 422 by default; `Program.cs`
     sets it back to 400, the status the released app shows a `detail` for. `UsageShould` pins it.
+13. **Wolverine's count of its stored messages is off** (`DurabilityMetricsEnabled = false`): it needs `VIEW DATABASE STATE`,
+    which the app's database user hasn't got, so it failed every 5 s ([`docs/telemetry.md`](docs/telemetry.md#waiting-messages)).
 
 ## Testing layers
 
