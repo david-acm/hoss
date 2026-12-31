@@ -47,6 +47,10 @@
   to { transform: translate(-50%, 0); opacity: 1; }
 }
 
+@keyframes connection-rise {
+  from { transform: translateY(16px); opacity: 0; }
+}
+
 @keyframes connection-blink {
   50% { opacity: .25; }
 }
@@ -56,6 +60,47 @@
   .waiting .connection-dot {
     animation: none;
   }
+}
+
+/* While the server wakes the waiting card is the notice, and the plain words are for a screen reader. The state decides,
+   not the class: offline, the page's script shows the plain notice in the same element (hoss-connection.js). */
+.connection-banner.telling[data-state="trying"]:not(.on-table) {
+  bottom: calc(8px + var(--hoss-safe-bottom));
+  z-index: 38;   /* a card this size would lie on the feedback dialog, which is the corner bar's (40) */
+  padding: 9px 14px;
+}
+
+/* A wide screen has room beside the page: the card keeps to the corner, clear of everything in the middle. */
+@media (min-width: 1000px) {
+  .connection-banner.telling[data-state="trying"]:not(.on-table) {
+    left: auto;
+    right: calc(20px + var(--hoss-safe-right));
+    bottom: calc(20px + var(--hoss-safe-bottom));
+    transform: none;
+    animation-name: connection-rise;
+  }
+}
+
+.connection-banner.telling[data-state="trying"].on-table {
+  width: max-content;   /* on one line wherever it fits: left: 50% alone would hold it to half the screen */
+  padding: 6px 14px;
+}
+
+.connection-banner.telling[data-state="trying"] .connection-dot {
+  display: none;
+}
+
+.connection-banner.telling[data-state="trying"] .connection-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.connection-banner:not([data-state="trying"]) ::deep .waiting-card {
+  display: none;
 }
 
 /* Always rendered, hidden while there is nothing to say (the display above would override the hidden attribute). */

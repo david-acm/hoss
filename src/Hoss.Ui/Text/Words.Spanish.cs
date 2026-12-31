@@ -253,6 +253,23 @@ public sealed partial record Words
     Table = SpanishTable(),
     Coach = SpanishCoach(),
     Errors = SpanishErrors(),
+    Waiting = new()
+    {
+      ReadOut = "Estamos preparando Hoss. Un momento.",
+      Line = scene => scene switch
+      {
+        WaitingScene.Table => "Estamos poniendo la mesa...",
+        WaitingScene.Shuffle => "Barajando las cartas...",
+        WaitingScene.Bots => "Despertando a los bots...",
+        WaitingScene.Jacks => "Sacándoles brillo a las jotas...",
+        WaitingScene.Seat => "Guardándote un buen asiento...",
+        WaitingScene.Suit => "Recordándoles a los bots que sigan el palo...",
+        WaitingScene.Count => "Practicando cómo contar hasta 31...",
+        WaitingScene.Crown => "Alguien siente que viene un Hoss...",
+        _ => "Seguimos en eso. ¡Gracias por esperar!",
+      },
+      Support = "Esta espera va por nuestra cuenta. Tu apoyo ayuda a que Hoss siga siendo rápido.",
+    },
     Rules = new()
     {
       Lines =

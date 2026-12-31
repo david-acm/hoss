@@ -1,0 +1,81 @@
+@namespace Hoss.Ui.Components
+@* The little picture beside a waiting line (Components/WaitingCard, Layout/ReconnectModal), one for each scene: what the line
+   says, acted out in the theme's own cards, felt and colours. It moves for as long as it is on the page, at the theme's
+   pace, and with reduced motion it stands still with everything in place. Decoration: the line beside it says it all. *@
+
+<span class="art @Name" data-scene="@Name" aria-hidden="true">
+  @switch (Scene)
+  {
+    case WaitingScene.Table:
+      <span class="felt"></span>
+      @for (var i = 0; i < 4; i++)
+      {
+        <span class="stool s@(i)" style="--i: @i"></span>
+      }
+      <span class="mini back deck"></span>
+      break;
+    case WaitingScene.Shuffle:
+      @for (var i = 0; i < 6; i++)
+      {
+        <span class="mini back riffle @(i % 2 == 0 ? "left" : "right")" style="--i: @i"></span>
+      }
+      break;
+    case WaitingScene.Bots:
+      @Robot("robot")
+      <span class="zed" style="--i: 0">z</span>
+      <span class="zed" style="--i: 1">z</span>
+      break;
+    case WaitingScene.Jacks:
+      <span class="mini jack behind"><span>J</span><SuitIcon Suit="Suit.Diamonds" /></span>
+      <span class="mini jack front"><span>J</span><SuitIcon Suit="Suit.Hearts" /><span class="shine"></span></span>
+      <svg class="glint" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z" /></svg>
+      break;
+    case WaitingScene.Seat:
+      <span class="edge"></span>
+      <svg class="chair" viewBox="0 0 32 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M24 3v35M24 22H8v16M24 8h-5M24 14h-5" />
+      </svg>
+      <span class="saved"><SupportHeart /></span>
+      break;
+    case WaitingScene.Suit:
+      @Robot("robot small")
+      <span class="bubble">
+        @foreach (var (suit, i) in new[] { Suit.Spades, Suit.Hearts, Suit.Clubs, Suit.Diamonds }.Select((s, i) => (s, i)))
+        {
+          <span class="thought @(suit is Suit.Hearts or Suit.Diamonds ? "warm" : "")" style="--i: @i"><SuitIcon Suit="suit" /></span>
+        }
+      </span>
+      break;
+    case WaitingScene.Count:
+      <span class="tally"></span>
+      break;
+    case WaitingScene.Crown:
+      <span class="mini jack ace"><span>A</span><SuitIcon Suit="Suit.Spades" /></span>
+      <svg class="crowning" viewBox="0 0 22 18" fill="currentColor"><path d="M1 4l5 5 5-8 5 8 5-5-2 13H3z" /></svg>
+      break;
+    default:
+      <span class="mini back deck"></span>
+      @for (var i = 0; i < 4; i++)
+      {
+        <span class="mini back dealt d@(i)" style="--i: @i"></span>
+      }
+      break;
+  }
+</span>
+
+@code {
+  [Parameter, EditorRequired]
+  public WaitingScene Scene { get; set; }
+
+  private string Name => Scene.ToString().ToLowerInvariant();
+
+  /// <summary>The bots' own head (Components/BotMarker), eyes shut and open.</summary>
+  private static RenderFragment Robot(string looks) => @<svg class="@looks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3.4v2.6" />
+    <circle class="lamp" cx="12" cy="2.4" r="1.4" />
+    <rect x="4" y="6" width="16" height="13" rx="3" />
+    <path class="shut" d="M7.8 11.6q1.2 1 2.4 0M13.8 11.6q1.2 1 2.4 0" />
+    <path class="open" d="M9 11v1.4M15 11v1.4" />
+    <path d="M9.5 15.6q2.5 1.4 5 0" />
+  </svg>;
+}

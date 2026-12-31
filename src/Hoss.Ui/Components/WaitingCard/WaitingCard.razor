@@ -1,0 +1,73 @@
+@namespace Hoss.Ui.Components
+@implements IDisposable
+@inject TimeProvider Clock
+@inject FeatureFlags Flags
+@inject Tips Tips
+@inject SupporterMemory Supporter
+@inject NavigationManager Navigation
+@* What a player sees while the server wakes or is slow to answer (Layout/ConnectionBanner; owner, docs/waiting.md): the
+   table being set, one line and one little scene at a time, and under it a word on what keeps Hoss fast, with the way to
+   Support Hoss. It says plainly that a tip doesn't shorten this wait. With the tip jar off, no way to tip, or a player
+   who has tipped, only the lines show. Compact is the table's: the line alone, as the hand and the bid pad need the room.
+   A screen reader hears the banner's one sentence instead of the changing lines. *@
+
+<div class="waiting-card @(Compact ? "compact" : "")" data-testid="waiting-card">
+  <div class="waiting-scene" @key="_scene" aria-hidden="true">
+    <WaitingArt Scene="_scene" />
+    <span class="waiting-line" data-testid="waiting-line">@W.Waiting.Line(_scene)</span>
+  </div>
+  @if (AsksForSupport)
+  {
+    <div class="waiting-support">
+      <span class="support-line" data-testid="waiting-support-line">@W.Waiting.Support</span>
+      <button type="button" class="support-button" data-testid="waiting-support" @onclick="OnSupport"><SupportHeart />@W.Settings.SupportHoss</button>
+    </div>
+  }
+</div>
+
+@code {
+  /// <summary>How long each line stays: long enough to read it and see its scene once.</summary>
+  public static readonly TimeSpan LineFor = TimeSpan.FromSeconds(3);
+
+  private WaitingScene _scene;
+  private ITimer? _next;
+  private bool _hasTipped = true;   // until the device says otherwise, so the question never shows for a moment to someone who has
+
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>At the table: the line alone.</summary>
+  [Parameter]
+  public bool Compact { get; set; }
+
+  /// <summary>The player taps Support Hoss.</summary>
+  [Parameter]
+  public EventCallback OnSupport { get; set; }
+
+  private bool AsksForSupport => !Compact && !_hasTipped && CanTip;
+
+  // The website's outside link, never on a page the iOS app opened in Safari (issue 305, as on the support page).
+  private bool CanTip => Flags.IsOn(HossFeatures.TipJar) && (Tips.Native || (Tips.OutsideLink is not null && !ExternalLinks.OpenedByApp(Navigation.Uri)));
+
+  protected override void OnInitialized() => _next = Clock.CreateTimer(_ => _ = InvokeAsync(ShowNext), null, LineFor, Timeout.InfiniteTimeSpan);
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender || Compact || !CanTip)
+      return;
+    _hasTipped = await Supporter.IsSupporterAsync();
+    if (!_hasTipped)
+      StateHasChanged();
+  }
+
+  private void ShowNext()
+  {
+    _scene++;
+    if (_scene < WaitingScene.Still)
+      _next?.Change(LineFor, Timeout.InfiniteTimeSpan);
+    StateHasChanged();
+  }
+
+  public void Dispose() => _next?.Dispose();
+}

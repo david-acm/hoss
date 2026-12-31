@@ -10,7 +10,6 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
-using Microsoft.Extensions.Configuration.Memory;
 using Hoss.Tables;
 using Hoss.Ui.Theme;
 using Hoss.Web;
@@ -80,14 +79,23 @@ public sealed class HossAppFixture : IAsyncLifetime
     await ReadFlagsAsync(services);
     return new Restore(() =>
     {
-      _flags.Clear();
+      _flags.Off(names);
       ReadFlagsAsync(services).GetAwaiter().GetResult();
     });
+  }
+
+  /// <summary>Reads the flags from the host's configuration, as its own refresh does every 30 s.</summary>
+  public async Task<FeatureFlags> RefreshFlagsAsync()
+  {
+    var services = _factory?.Services ?? throw new InvalidOperationException("Only the local host's flags can be read again.");
+    await ReadFlagsAsync(services);
+    return services.GetRequiredService<FeatureFlags>();
   }
 
   private static async Task ReadFlagsAsync(IServiceProvider services) =>
     services.GetRequiredService<FeatureFlags>().Set(await FeatureFlagsSetup.ReadAsync(
       services.GetRequiredService<IFeatureManager>(), services.GetRequiredService<IFeatureDefinitionProvider>()));
+
   /// <summary>
   /// Pages opened until the result is disposed see the feature flags <paramref name="on"/> switched on (the local host
   /// only), as the owner would switch them in App Configuration (docs/feature-flags.md): set in the host's configuration
@@ -95,25 +103,12 @@ public sealed class HossAppFixture : IAsyncLifetime
   /// </summary>
   public IDisposable WithFlags(params string[] on)
   {
-    var services = _factory?.Services ?? throw new InvalidOperationException("Flags can only be switched on the local host.");
-    var config = (IConfigurationRoot)services.GetRequiredService<IConfiguration>();
-    var flags = services.GetRequiredService<FeatureFlags>();
-    var memory = config.Providers.OfType<MemoryConfigurationProvider>().Last();
-
-    void Switch(IEnumerable<string> names, string? value)
-    {
-      foreach (var name in names)
-        memory.Set($"FeatureManagement:{name}", value);
-      config.Reload();   // Microsoft.FeatureManagement reads the section afresh
-      flags.Set(HostDefaults.ToDictionary(d => d.Key, d => d.Value || (value is not null && names.Contains(d.Key))));
-    }
-
-    Switch(on, "true");
+    var flags = _factory?.Services.GetRequiredService<FeatureFlags>() ?? throw new InvalidOperationException("Flags can only be switched on the local host.");
+    _flags.On(on);
+    flags.Set(HostDefaults.ToDictionary(d => d.Key, d => d.Value || on.Contains(d.Key)));
     return new Restore(() =>
     {
-      foreach (var name in on)
-        memory.Set($"FeatureManagement:{name}", null);
-      config.Reload();
+      _flags.Off(on);
       flags.Set(HostDefaults);
     });
   }
@@ -125,17 +120,16 @@ public sealed class HossAppFixture : IAsyncLifetime
   /// </summary>
   public IDisposable WithFeature(string name)
   {
-    if (_factory is null)
-      throw new InvalidOperationException("A feature flag can only be switched on the local host.");
-    Switch(name, true);
-    return new Restore(() => Switch(name, false));
-  }
+    var flags = _factory?.Services.GetRequiredService<FeatureFlags>() ?? throw new InvalidOperationException("A feature flag can only be switched on the local host.");
+    _flags.On([name]);
+    Set(true);
+    return new Restore(() =>
+    {
+      _flags.Off([name]);
+      Set(HostDefaults[name]);
+    });
 
-  private void Switch(string name, bool on)
-  {
-    _factory!.Switches.Set(name, on);
-    var flags = _factory.Services.GetRequiredService<FeatureFlags>();
-    flags.Set(flags.All.ToDictionary(f => f.Key, f => f.Key == name ? on : f.Value));
+    void Set(bool on) => flags.Set(flags.All.ToDictionary(f => f.Key, f => f.Key == name ? on : f.Value));
   }
 
   /// <summary>
@@ -161,6 +155,17 @@ public sealed class HossAppFixture : IAsyncLifetime
       ?? throw new InvalidOperationException("The time a player may be away can only be set on the local host.");
     config[Hoss.Features.LeaveGame.AwayTime.Key] = $"{seconds}";
     return new Restore(() => config[Hoss.Features.LeaveGame.AwayTime.Key] = "0");
+  }
+
+  /// <summary>
+  /// The server is asleep until the result is disposed (the local host only): what a page asks of it from here on gets no
+  /// answer, as Azure holds the requests that wake it (docs/waiting.md).
+  /// </summary>
+  public IDisposable WithTheServerAsleep()
+  {
+    var server = _factory?.Sleeper ?? throw new InvalidOperationException("Only the local host can be put to sleep.");
+    server.FallAsleep();
+    return new Restore(server.WakeUp);
   }
 
   private sealed class Restore(Action undo) : IDisposable
@@ -219,7 +224,8 @@ public sealed class HossAppFixture : IAsyncLifetime
 
   private sealed class HostFactory(string connectionString, E2eFlags flags) : WebApplicationFactory<Program>
   {
-    public FlagSwitches Switches { get; } = new();
+
+    public SleepingServer Sleeper { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -233,16 +239,14 @@ public sealed class HossAppFixture : IAsyncLifetime
           [Hoss.Features.PlaceBid.HossAnswerTime.Key] = "0",   // no limit: the captures of an answer take longer
           [Hoss.Features.LeaveGame.AwayTime.Key] = "0",   // a test closes pages as it likes; AwayShould switches it on
         }));
-      builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
-      builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
-      // Last, so it wins: where WithFlags switches flags on for a test.
-      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection());
+      builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlags, WithFeature)
       builder.ConfigureServices(services =>
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
         services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
         services.AddSingleton(new SeasonCalendar(TimeProvider.System) { Forced = DefaultSeason });   // InSeason forces one
         services.AddSingleton(new Hoss.Ui.Tips(webLink: new Uri("https://ko-fi.com/hoss")));   // TipJar web link in E2E (flag stays off by default)
+        services.AddSingleton<HttpMessageHandler>(Sleeper);   // the pages' own calls (WithTheServerAsleep)
         services.AddSingleton(new Shuffler(new SeededDeck()));                   // one deck for every deal (#122)
         services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(2));   // not 30 s at the end
         services.Configure<BotSettings>(bots =>                                  // bots move quickly, still visibly
@@ -257,15 +261,26 @@ public sealed class HossAppFixture : IAsyncLifetime
   }
 }
 
-/// <summary>The E2E host's <c>FeatureManagement</c> switches (<see cref="HossAppFixture.WithFeature"/>), last of its configuration.</summary>
-public sealed class FlagSwitches : ConfigurationProvider, IConfigurationSource
+/// <summary>The way from the pages to their server: open, or held while it is asleep (<see cref="HossAppFixture.WithTheServerAsleep"/>).</summary>
+public sealed class SleepingServer() : DelegatingHandler(new HttpClientHandler())
 {
-  public IConfigurationProvider Build(IConfigurationBuilder builder) => this;
+  private volatile TaskCompletionSource _awake = Awake();
 
-  public void Set(string name, bool on)
+  public void FallAsleep() => _awake = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+  public void WakeUp() => _awake.TrySetResult();
+
+  protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
   {
-    Data[$"FeatureManagement:{name}"] = on ? "true" : "false";
-    OnReload();
+    await _awake.Task.WaitAsync(ct);
+    return await base.SendAsync(request, ct);
+  }
+
+  private static TaskCompletionSource Awake()
+  {
+    var awake = new TaskCompletionSource();
+    awake.SetResult();
+    return awake;
   }
 }
 
