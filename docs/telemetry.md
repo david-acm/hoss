@@ -164,7 +164,7 @@ when the page closes (it is in no storage). `VisitClient` sends it as the `X-Hos
 (`hoss.visit_id`, `microsoft.session.id`, which Application Insights reads as `session_Id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
 commits carry it, and `HossLogProcessor` stamps it on their customEvent as `VisitId` and `session_Id`. Feedback sent from
 the visit stores it too (`FeedbackSubmittedV2.VisitId`, shown in the owner's inbox), which is how a note is joined to what
-its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention) and the milestone
+its sender did before sending it (query below). Telemetry keeps it 30 days (each table's retention) and the milestone
 and usage customEvents 90 ([launch scorecard](#launch-scorecard)); a note keeps it as long as the note.
 
 ### Devices
@@ -265,9 +265,10 @@ To see whether anything else fails, count the failed SQL calls by the hour (Appl
   background call that failed or took 250 ms or longer. So a count or an average over the background calls that are
   left says nothing about how many ran or how fast they usually are; the database's own metrics (`sqldb-hoss` →
   Metrics) do.
-- Everything lands in the Log Analytics workspace, whose **0.5 GB/day cap** and 30-day retention cover
-  Application Insights too; `AppEvents` alone keeps 90 days for the [launch scorecard](#launch-scorecard), which
-  Application Insights tables get at no charge.
+- Everything lands in the Log Analytics workspace, whose **0.5 GB/day cap** covers Application Insights too. Its 30-day
+  retention does not: Azure keeps Application Insights tables 90 days unless each one is set, so `workload.bicep` sets
+  them to 30 by name (`diagnosticsTables`). `AppEvents` alone keeps the 90 days, at no charge, for the
+  [launch scorecard](#launch-scorecard).
 
 ## Saved queries
 
@@ -654,9 +655,9 @@ How the counts behave:
   table make a friend table, you and a tester included, unless their devices are in `leftOut`. With a handful of players
   a week, read the counts, not the percentages.
 
-**The history.** The workspace keeps 30 days, but the scorecard needs 90, so `workload.bicep` keeps the one table it reads,
+**The history.** Diagnostics are kept 30 days, but the scorecard needs 90, so `workload.bicep` keeps the one table it reads,
 `AppEvents` (the milestone and usage customEvents), for 90 days. Application Insights tables keep 90 days at no charge,
-so the budget is untouched; requests, traces and the rest stay at the workspace's 30. A longer retention also keeps the
+so the budget is untouched; requests, traces and the rest are set to 30 in the same file. A longer retention also keeps the
 launch-week rows already ingested, so nothing needs a snapshot. Ninety days is just short of the whole window: week 1
 starts to empty on Mar 23, 2027, the last day of week 13, and week 12's `BackNextWeekPct` needs week 13 to end. Read the
 day-90 numbers by Mar 22 (copy the panel's rows), or keep `AppEvents` longer: about 120 days covers it, at Log Analytics'
