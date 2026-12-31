@@ -1,0 +1,2344 @@
+[
+  {
+    "shot": 1,
+    "ready": 2.8988262,
+    "tapped": 7.7813368,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "\u00BFLe ganas a la Reina de \u2666\uFE0E? Toca tu As de \u2666\uFE0E.",
+      "all": "HOSS BID BIG. GO HOSS. \u00BFLe ganas a la Reina de \u2666\uFE0E? Toca tu As de \u2666\uFE0E. 10 Ada Q Cleo T\u00FA Bix Q 9 K 9 A K Ya s\u00E9 jugar",
+      "taps": [
+        "As de diamantes, se puede jugar"
+      ],
+      "small": []
+    }
+  },
+  {
+    "shot": 2,
+    "ready": 10.4725796,
+    "tapped": 16.0925322,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Tu As de \u2666\uFE0E es el m\u00E1s alto, as\u00ED que ganas las cuatro cartas. SIGUIENTE",
+      "all": "HOSS BID BIG. GO HOSS. Tu As de \u2666\uFE0E es el m\u00E1s alto, as\u00ED que ganas las cuatro cartas. SIGUIENTE 10 Ada Q Cleo A GAN\u00D3 T\u00FA 9 Bix Q 9 K 9 K Ya s\u00E9 jugar",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 3,
+    "ready": 16.4634257,
+    "tapped": 21.8053594,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Tu As de \u2666\uFE0E es el m\u00E1s alto, as\u00ED que ganas las cuatro cartas.",
+      "all": "HOSS BID BIG. GO HOSS. Tu As de \u2666\uFE0E es el m\u00E1s alto, as\u00ED que ganas las cuatro cartas. 10 Ada Q Cleo A GAN\u00D3 T\u00FA 9 Bix Q 9 K 9 K Ya s\u00E9 jugar YA GANASTE UNA \u00BFC\u00F3mo te llamas? Ada, tu pareja, quiere saberlo. SEGUIR",
+      "taps": [
+        "SEGUIR"
+      ],
+      "small": [
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 4,
+    "ready": 24.1638448,
+    "tapped": 28.231418,
+    "at": {
+      "url": "/learn",
+      "step": "0",
+      "frame": null,
+      "words": "Esta es Ada. Ustedes dos son un equipo. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 10 ADA \u00B7 SALI\u00D3 Q CLEO A GAN\u00D3 T\u00DA 9 BIX Bix Ada TU EQUIPO Cleo Esta es Ada. Ustedes dos son un equipo. SIGUIENTE Q 9 K 9 K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 5,
+    "ready": 29.396126,
+    "tapped": 33.4601341,
+    "at": {
+      "url": "/learn",
+      "step": "1",
+      "frame": null,
+      "words": "Cuatro cartas, una gana: eso es una MANO. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 10 ADA \u00B7 SALI\u00D3 Q CLEO A GAN\u00D3 T\u00DA 9 BIX Bix Ada Cleo Cuatro cartas, una gana: eso es una MANO. SIGUIENTE Q 9 K 9 K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 6,
+    "ready": 35.112423,
+    "tapped": 39.9489549,
+    "at": {
+      "url": "/learn",
+      "step": "3",
+      "frame": null,
+      "words": "La ganaste, as\u00ED que tu equipo ya tiene su primera mano. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo La ganaste, as\u00ED que tu equipo ya tiene su primera mano. SIGUIENTE Q 9 K 9 K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 7,
+    "ready": 40.3413425,
+    "tapped": 44.9262595,
+    "at": {
+      "url": "/learn",
+      "step": "4",
+      "frame": null,
+      "words": "Ganaste, as\u00ED que empiezas la siguiente. Toca tu Nueve de \u2663\uFE0E.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo Ganaste, as\u00ED que empiezas la siguiente. Toca tu Nueve de \u2663\uFE0E. Q 9 K 9 K",
+      "taps": [
+        "Nueve de tr\u00E9boles, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 8,
+    "ready": 48.6029147,
+    "tapped": 54.2235457,
+    "at": {
+      "url": "/learn",
+      "step": "9",
+      "frame": null,
+      "words": "El As de \u2663\uFE0E de Ada es el m\u00E1s alto, as\u00ED que gana Ada. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO 9 T\u00DA \u00B7 SALI\u00D3 Q BIX A GAN\u00D3 ADA 10 CLEO Bix Ada Cleo El As de \u2663\uFE0E de Ada es el m\u00E1s alto, as\u00ED que gana Ada. SIGUIENTE Q 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 9,
+    "ready": 55.8759104,
+    "tapped": 60.7288879,
+    "at": {
+      "url": "/learn",
+      "step": "11",
+      "frame": null,
+      "words": "Ada es de tu equipo, as\u00ED que \u00A1tambi\u00E9n cuenta para ti! SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo Ada es de tu equipo, as\u00ED que \u00A1tambi\u00E9n cuenta para ti! SIGUIENTE Q 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 10,
+    "ready": 62.9009187,
+    "tapped": 68.0227214,
+    "at": {
+      "url": "/learn",
+      "step": "14",
+      "frame": null,
+      "words": "Ada gan\u00F3, as\u00ED que ahora empieza Ada, con un Diez de \u2660\uFE0E. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO 10 GANA ADA \u00B7 SALI\u00D3 9 CLEO TU CARTA T\u00DA Bix Ada Cleo Ada gan\u00F3, as\u00ED que ahora empieza Ada, con un Diez de \u2660\uFE0E. SIGUIENTE Q 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GANA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 11,
+    "ready": 69.174449,
+    "tapped": 74.5393427,
+    "at": {
+      "url": "/learn",
+      "step": "15",
+      "frame": null,
+      "words": "T\u00FA tambi\u00E9n tienes una \u2660\uFE0E pica, as\u00ED que tienes que jugarla: Reina de \u2660\uFE0E.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO 10 GANA ADA \u00B7 SALI\u00D3 9 CLEO TU CARTA T\u00DA Bix Ada Cleo T\u00FA tambi\u00E9n tienes una \u2660\uFE0E pica, as\u00ED que tienes que jugarla: Reina de \u2660\uFE0E. Q 9 K K",
+      "taps": [
+        "Reina de picas, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GANA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 12,
+    "ready": 76.7205159,
+    "tapped": 82.8796472,
+    "at": {
+      "url": "/learn",
+      "step": "18",
+      "frame": null,
+      "words": "Pero el As de \u2660\uFE0E de Bix es m\u00E1s alto, as\u00ED que esta es de ellos. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO 10 ADA \u00B7 SALI\u00D3 9 CLEO Q T\u00DA A GAN\u00D3 BIX Bix Ada Cleo Pero el As de \u2660\uFE0E de Bix es m\u00E1s alto, as\u00ED que esta es de ellos. SIGUIENTE 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 13,
+    "ready": 86.5484058,
+    "tapped": 91.9198695,
+    "at": {
+      "url": "/learn",
+      "step": "23",
+      "frame": null,
+      "words": "Otra vez \u2660\uFE0E picas, pero en tu mano no quedan. Juega cualquier carta. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO K GANA BIX \u00B7 SALI\u00D3 J ADA J CLEO TU CARTA T\u00DA Bix Ada Cleo Otra vez \u2660\uFE0E picas, pero en tu mano no quedan. Juega cualquier carta. SIGUIENTE 9 K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GANA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 14,
+    "ready": 93.0821123,
+    "tapped": 98.4714088,
+    "at": {
+      "url": "/learn",
+      "step": "24",
+      "frame": null,
+      "words": "\u00BFTu Nueve de \u2665\uFE0E le gana a un Rey de \u2660\uFE0E? Toca y mira.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO K GANA BIX \u00B7 SALI\u00D3 J ADA J CLEO TU CARTA T\u00DA Bix Ada Cleo \u00BFTu Nueve de \u2665\uFE0E le gana a un Rey de \u2660\uFE0E? Toca y mira. 9 K K",
+      "taps": [
+        "Nueve de corazones, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GANA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 15,
+    "ready": 100.1640722,
+    "tapped": 105.7865447,
+    "at": {
+      "url": "/learn",
+      "step": "26",
+      "frame": null,
+      "words": "S\u00ED, porque \u2665\uFE0E corazones es el palo que manda: les gana a los dem\u00E1s. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO K BIX \u00B7 SALI\u00D3 J ADA J CLEO 9 GAN\u00D3 T\u00DA Bix Ada Cleo S\u00ED, porque \u2665\uFE0E corazones es el palo que manda: les gana a los dem\u00E1s. SIGUIENTE K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 16,
+    "ready": 107.446014,
+    "tapped": 112.5359075,
+    "at": {
+      "url": "/learn",
+      "step": "28",
+      "frame": null,
+      "words": "El palo que manda se llama TRUMP. Mira el \u2665\uFE0E coraz\u00F3n grande. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo El palo que manda se llama TRUMP. Mira el \u2665\uFE0E coraz\u00F3n grande. SIGUIENTE K K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 17,
+    "ready": 113.6851429,
+    "tapped": 118.2724875,
+    "at": {
+      "url": "/learn",
+      "step": "29",
+      "frame": null,
+      "words": "Ganaste, as\u00ED que empiezas otra vez. Prueba tu Rey de \u2666\uFE0E.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO Bix Ada Cleo Ganaste, as\u00ED que empiezas otra vez. Prueba tu Rey de \u2666\uFE0E. K K",
+      "taps": [
+        "Rey de diamantes, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 18,
+    "ready": 121.9548762,
+    "tapped": 128.109997,
+    "at": {
+      "url": "/learn",
+      "step": "34",
+      "frame": null,
+      "words": "Pero todos jugaron \u2665\uFE0E corazones, y gana el m\u00E1s alto: el As de \u2665\uFE0E de Cleo. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO K T\u00DA \u00B7 SALI\u00D3 Q BIX K ADA A GAN\u00D3 CLEO Bix Ada Cleo Pero todos jugaron \u2665\uFE0E corazones, y gana el m\u00E1s alto: el As de \u2665\uFE0E de Cleo. SIGUIENTE K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 19,
+    "ready": 130.7718652,
+    "tapped": 135.3372371,
+    "at": {
+      "url": "/learn",
+      "step": "37",
+      "frame": null,
+      "words": "Solo te queda una carta, as\u00ED que t\u00F3cala: Rey de \u2663\uFE0E.",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO J I CLEO \u00B7 SALI\u00D3 TU CARTA T\u00DA Bix Ada Cleo Solo te queda una carta, as\u00ED que t\u00F3cala: Rey de \u2663\uFE0E. K",
+      "taps": [
+        "Rey de tr\u00E9boles, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 20,
+    "ready": 138.0132923,
+    "tapped": 144.1437905,
+    "at": {
+      "url": "/learn",
+      "step": "41",
+      "frame": null,
+      "words": "Tu carta no gana, pero Ada salva la mano con un \u2665\uFE0E coraz\u00F3n: Jota de \u2665\uFE0E. SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS 0 ELLOS 0 \u002B1 MANO J I CLEO \u00B7 SALI\u00D3 K T\u00DA 10 BIX J D GAN\u00D3 ADA Bix Ada Cleo Tu carta no gana, pero Ada salva la mano con un \u2665\uFE0E coraz\u00F3n: Jota de \u2665\uFE0E. SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "I"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 21,
+    "ready": 145.8052664,
+    "tapped": 150.892187,
+    "at": {
+      "url": "/learn",
+      "step": "43",
+      "frame": null,
+      "words": "Antes de jugar, Ada prometi\u00F3 3 manos. Ganaron 4, \u00A1as\u00ED que cumplieron! SIGUIENTE",
+      "all": "RONDA 1 DE 4 SALTAR NOS ELLOS 0 3 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo Antes de jugar, Ada prometi\u00F3 3 manos. Ganaron 4, \u00A1as\u00ED que cumplieron! SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 22,
+    "ready": 151.2743758,
+    "tapped": 153.2117973,
+    "at": {
+      "url": "/learn",
+      "step": "44",
+      "frame": null,
+      "words": "",
+      "all": "RONDA 1 DE 4 SALTAR NOS ELLOS 0 3 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo RONDA 1 DE 4 \u00A1PROMESA CUMPLIDA! \u002B4 Ada prometi\u00F3 3 y ganaron 4 manos, as\u00ED que son 4 puntos. SIGUIENTE RONDA",
+      "taps": [
+        "SIGUIENTE RONDA"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 23,
+    "ready": 154.3830341,
+    "tapped": 157.8850051,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "0",
+      "words": "Esa fue una ronda. M\u00EDrala otra vez.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO Esa fue una ronda. M\u00EDrala otra vez. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 24,
+    "ready": 159.0330862,
+    "tapped": 162.2816611,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "1",
+      "words": "Primero, cada quien recibe 6 cartas.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 Primero, cada quien recibe 6 cartas. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 25,
+    "ready": 163.4314093,
+    "tapped": 169.025171,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "2",
+      "words": "Una promesa, o APUESTA Luego cada quien dice cu\u00E1ntas de las 6 ganar\u00E1 su equipo.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 PROMESA M\u00C1S ALTA Una promesa, o APUESTA Luego cada quien dice cu\u00E1ntas de las 6 ganar\u00E1 su equipo. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11.696,
+          "PROMESA M\u00C1S ALTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 26,
+    "ready": 170.1836748,
+    "tapped": 175.7762375,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "3",
+      "words": "El 3 de Ada es el m\u00E1s alto, as\u00ED que su equipo va por 3.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 PROMESA M\u00C1S ALTA El 3 de Ada es el m\u00E1s alto, as\u00ED que su equipo va por 3. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11.696,
+          "PROMESA M\u00C1S ALTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 27,
+    "ready": 176.9326944,
+    "tapped": 183.8327496,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "4",
+      "words": "El palo que manda, o TRUMP Ada prometi\u00F3 m\u00E1s, as\u00ED que elige el palo que les gana a los dem\u00E1s.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 El palo que manda, o TRUMP Ada prometi\u00F3 m\u00E1s, as\u00ED que elige el palo que les gana a los dem\u00E1s. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 28,
+    "ready": 184.9815684,
+    "tapped": 189.5327519,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "5",
+      "words": "Una MANO Ahora se juegan cuatro cartas, y gana la mejor.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 SALE Q A 9 GANA LA MEJOR CARTA Una MANO Ahora se juegan cuatro cartas, y gana la mejor. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11.696,
+          "GANA LA MEJOR CARTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 29,
+    "ready": 194.693091,
+    "tapped": 200.2922916,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "10",
+      "words": "Seis veces, y la ronda termina. Toca una carta ganadora y mira por qu\u00E9 gan\u00F3.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 SALE Q A 9 9 SALE Q A 10 10 SALE 9 Q A K SALE J J 9 K SALE Q K A J SALE K 10 J GANA LA MEJOR CARTA Seis veces, y la ronda termina. Toca una carta ganadora y mira por qu\u00E9 gan\u00F3. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 30,
+    "ready": 201.4479588,
+    "tapped": 205.7381512,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "11",
+      "words": "Ganaron 4 y prometieron 3, as\u00ED que son 4 puntos.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS T\u00FA Bix Ada Cleo RESULTADO 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 SALE Q A 9 9 SALE Q A 10 10 SALE 9 Q A K SALE J J 9 K SALE Q K A J SALE K 10 J \u002B4 Ganaron 4 y prometieron 3, as\u00ED que son 4 puntos. Saltar SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ],
+        [
+          11.008,
+          "RESULTADO"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ],
+        [
+          11,
+          "SALE"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 31,
+    "ready": 206.881199,
+    "tapped": 210.6467513,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "12",
+      "words": "Faltan tres rondas. Gana quien tenga m\u00E1s puntos.",
+      "all": "REPARTO APUESTA TRUMP JUEGO PUNTOS RONDA 2 DE 4 NOS 4 ELLOS 0 Faltan tres rondas. Gana quien tenga m\u00E1s puntos. RONDA 2",
+      "taps": [
+        "RONDA 2"
+      ],
+      "small": [
+        [
+          12,
+          "REPARTO"
+        ],
+        [
+          12,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "JUEGO"
+        ],
+        [
+          12,
+          "PUNTOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 32,
+    "ready": 211.0195094,
+    "tapped": 214.5430334,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": null,
+      "words": "Nueva ronda, y ahora te toca repartir.",
+      "all": "RONDA 2 DE 4 SALTAR NOS ELLOS 0 3 \u00A1LO LOGRAMOS! Bix Ada Cleo Nueva ronda, y ahora te toca repartir. REPARTIR",
+      "taps": [
+        "REPARTIR"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 33,
+    "ready": 217.725278,
+    "tapped": 222.5504965,
+    "at": {
+      "url": "/learn",
+      "step": "48",
+      "frame": null,
+      "words": "Primero mira tus 6 cartas. \u00BFCu\u00E1ntas manos puede ganar tu equipo? SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 BIX SIGUE Bix Ada Cleo Primero mira tus 6 cartas. \u00BFCu\u00E1ntas manos puede ganar tu equipo? SIGUIENTE K J 10 A A 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "BIX SIGUE"
+        ],
+        [
+          12,
+          "BIX"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 34,
+    "ready": 226.2261262,
+    "tapped": 230.5292674,
+    "at": {
+      "url": "/learn",
+      "step": "52",
+      "frame": null,
+      "words": "Luego cada quien hace una promesa. Cleo dice 2. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 PASO BIX PASO ADA MAYOR 2 APUESTA CLEO TE TOCA Bix Ada Cleo Luego cada quien hace una promesa. Cleo dice 2. SIGUIENTE K J 10 A A 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 35,
+    "ready": 230.9034114,
+    "tapped": 237.2967055,
+    "at": {
+      "url": "/learn",
+      "step": "53",
+      "frame": null,
+      "words": "As de \u2665\uFE0E, As de \u2663\uFE0E y Rey de \u2660\uFE0E son fuertes, as\u00ED que puedes m\u00E1s. Di 3.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 PASO BIX PASO ADA MAYOR 2 APUESTA CLEO TE TOCA Bix Ada Cleo As de \u2665\uFE0E, As de \u2663\uFE0E y Rey de \u2660\uFE0E son fuertes, as\u00ED que puedes m\u00E1s. Di 3. K J 10 A A 9 PASO 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Apostar 3"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.09226,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 36,
+    "ready": 238.9660372,
+    "tapped": 244.5791845,
+    "at": {
+      "url": "/learn",
+      "step": "55",
+      "frame": null,
+      "words": "La tuya es la m\u00E1s alta, as\u00ED que van por ella. Se llama APUESTA. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 PASO BIX PASO ADA 2 APUESTA CLEO MAYOR 3 APUESTA T\u00DA Bix Ada Cleo La tuya es la m\u00E1s alta, as\u00ED que van por ella. Se llama APUESTA. SIGUIENTE K J 10 A A 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 37,
+    "ready": 246.2486689,
+    "tapped": 251.3322954,
+    "at": {
+      "url": "/learn",
+      "step": "57",
+      "frame": null,
+      "words": "Prometiste m\u00E1s, as\u00ED que elige el palo que manda: \u2660\uFE0E picas, tienes m\u00E1s.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 BIX ADA CLEO T\u00DA ELIGE EL TRUMP GANASTE LA APUESTA: 3 CORAZONES DIAMANTES PICAS TR\u00C9BOLES Bix Ada Cleo Prometiste m\u00E1s, as\u00ED que elige el palo que manda: \u2660\uFE0E picas, tienes m\u00E1s. K J 10 A A 9",
+      "taps": [
+        "Trump picas"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 38,
+    "ready": 253.00249,
+    "tapped": 257.8313668,
+    "at": {
+      "url": "/learn",
+      "step": "59",
+      "frame": null,
+      "words": "La bandera muestra tu promesa. Si ganas 3 manos, la cumples. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 Bix Ada Cleo La bandera muestra tu promesa. Si ganas 3 manos, la cumples. SIGUIENTE J D K 10 A A 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "D"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 39,
+    "ready": 258.9795749,
+    "tapped": 264.5993537,
+    "at": {
+      "url": "/learn",
+      "step": "60",
+      "frame": null,
+      "words": "Prometiste m\u00E1s, as\u00ED que empiezas. \u00BFTu Jota de \u2660\uFE0E le gana a un as? \u00A1T\u00F3cala!",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 Bix Ada Cleo Prometiste m\u00E1s, as\u00ED que empiezas. \u00BFTu Jota de \u2660\uFE0E le gana a un as? \u00A1T\u00F3cala! J D K 10 A A 9",
+      "taps": [
+        "Jota de picas, bar derecho, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "D"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 40,
+    "ready": 268.2742615,
+    "tapped": 273.6254063,
+    "at": {
+      "url": "/learn",
+      "step": "65",
+      "frame": null,
+      "words": "S\u00ED, porque en el palo que manda la Jota de \u2660\uFE0E va arriba. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 J D GAN\u00D3 T\u00DA \u00B7 SALI\u00D3 9 BIX J I ADA A CLEO Bix Ada Cleo S\u00ED, porque en el palo que manda la Jota de \u2660\uFE0E va arriba. SIGUIENTE K 10 A A 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 41,
+    "ready": 275.2850031,
+    "tapped": 279.862649,
+    "at": {
+      "url": "/learn",
+      "step": "67",
+      "frame": null,
+      "words": "Ganaste, as\u00ED que empiezas otra vez. Toca tu As de \u2665\uFE0E.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 3 NOS FALTAN 2 \u002B1 MANO Bix Ada Cleo Ganaste, as\u00ED que empiezas otra vez. Toca tu As de \u2665\uFE0E. K 10 A A 9",
+      "taps": [
+        "As de corazones, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 42,
+    "ready": 285.0658565,
+    "tapped": 290.9872688,
+    "at": {
+      "url": "/learn",
+      "step": "73",
+      "frame": null,
+      "words": "Solo te falta una mano, as\u00ED que suelta ahora tu Nueve de \u2666\uFE0E, que es d\u00E9bil.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTAN 2 NOS FALTA 1 \u002B1 MANO Bix Ada Cleo Solo te falta una mano, as\u00ED que suelta ahora tu Nueve de \u2666\uFE0E, que es d\u00E9bil. K 10 A 9",
+      "taps": [
+        "Nueve de diamantes, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 43,
+    "ready": 297.1973443,
+    "tapped": 303.082114,
+    "at": {
+      "url": "/learn",
+      "step": "80",
+      "frame": null,
+      "words": "\u00BFSin \u2665\uFE0E corazones? G\u00E1nale al Rey de \u2665\uFE0E con el palo que manda: Diez de \u2660\uFE0E.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTA 1 \u002B1 MANO K CLEO \u00B7 SALI\u00D3 TU CARTA T\u00DA Bix Ada Cleo \u00BFSin \u2665\uFE0E corazones? G\u00E1nale al Rey de \u2665\uFE0E con el palo que manda: Diez de \u2660\uFE0E. K 10 A",
+      "taps": [
+        "Diez de picas, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 44,
+    "ready": 307.7897012,
+    "tapped": 311.8407877,
+    "at": {
+      "url": "/learn",
+      "step": "85",
+      "frame": null,
+      "words": "Van 3 manos, as\u00ED que cumpliste tu promesa. SIGUIENTE",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTA 1 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo Van 3 manos, as\u00ED que cumpliste tu promesa. SIGUIENTE K A",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 45,
+    "ready": 312.9933031,
+    "tapped": 317.3100567,
+    "at": {
+      "url": "/learn",
+      "step": "86",
+      "frame": null,
+      "words": "Las extra tambi\u00E9n cuentan, as\u00ED que sigue: Rey de \u2660\uFE0E.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 NOS FALTA 1 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo Las extra tambi\u00E9n cuentan, as\u00ED que sigue: Rey de \u2660\uFE0E. K A",
+      "taps": [
+        "Rey de picas, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 46,
+    "ready": 322.5099485,
+    "tapped": 326.0570337,
+    "at": {
+      "url": "/learn",
+      "step": "92",
+      "frame": null,
+      "words": "Y ahora la \u00FAltima: As de \u2663\uFE0E.",
+      "all": "RONDA 2 DE 4 SALTAR NOS 4 ELLOS 0 3 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo Y ahora la \u00FAltima: As de \u2663\uFE0E. A",
+      "taps": [
+        "As de tr\u00E9boles, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 47,
+    "ready": 330.7527227,
+    "tapped": 332.7207651,
+    "at": {
+      "url": "/learn",
+      "step": "98",
+      "frame": null,
+      "words": "",
+      "all": "RONDA 2 DE 4 SALTAR NOS ELLOS 0 3 \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo RONDA 2 DE 4 \u00A1PROMESA CUMPLIDA! \u002B5 Prometiste 3 y ganaste 5 manos, as\u00ED que son 5 puntos. SIGUIENTE RONDA",
+      "taps": [
+        "SIGUIENTE RONDA"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 48,
+    "ready": 337.4207126,
+    "tapped": 342.267815,
+    "at": {
+      "url": "/learn",
+      "step": "102",
+      "frame": null,
+      "words": "Esta vez Cleo promete 4 de las 6 manos. \u00A1Es mucho! SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 PASO ADA MAYOR 4 APUESTA CLEO TE TOCA Bix Ada Cleo Esta vez Cleo promete 4 de las 6 manos. \u00A1Es mucho! SIGUIENTE A 10 9 9 A Q",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 49,
+    "ready": 342.6316994,
+    "tapped": 347.7514663,
+    "at": {
+      "url": "/learn",
+      "step": "103",
+      "frame": null,
+      "words": "Tus cartas no pueden con eso, as\u00ED que deja que lo intenten: PASO.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 PASO ADA MAYOR 4 APUESTA CLEO TE TOCA Bix Ada Cleo Tus cartas no pueden con eso, as\u00ED que deja que lo intenten: PASO. A 10 9 9 A Q PASO 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Paso"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.09226,
+          "APUESTA"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 50,
+    "ready": 352.9800407,
+    "tapped": 358.0942207,
+    "at": {
+      "url": "/learn",
+      "step": "108",
+      "frame": null,
+      "words": "Cleo prometi\u00F3 m\u00E1s, as\u00ED que elige el palo que manda: \u2663\uFE0E tr\u00E9boles. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 4 Bix Ada Cleo apuesta 4 Cleo prometi\u00F3 m\u00E1s, as\u00ED que elige el palo que manda: \u2663\uFE0E tr\u00E9boles. SIGUIENTE 9 A Q A 10 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 51,
+    "ready": 359.275361,
+    "tapped": 364.9325748,
+    "at": {
+      "url": "/learn",
+      "step": "109",
+      "frame": null,
+      "words": "Necesitan 4 de las 6, as\u00ED que si ganas 3, su promesa se rompe. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 4 Bix Ada Cleo apuesta 4 Necesitan 4 de las 6, as\u00ED que si ganas 3, su promesa se rompe. SIGUIENTE 9 A Q A 10 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 52,
+    "ready": 366.6049161,
+    "tapped": 371.9656607,
+    "at": {
+      "url": "/learn",
+      "step": "111",
+      "frame": null,
+      "words": "Cleo empieza con un \u2663\uFE0E tr\u00E9bol. T\u00FA tambi\u00E9n tienes uno: juega Nueve de \u2663\uFE0E.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 4 J D CLEO \u00B7 SALI\u00D3 TU CARTA T\u00DA Bix Ada Cleo apuesta 4 Cleo empieza con un \u2663\uFE0E tr\u00E9bol. T\u00FA tambi\u00E9n tienes uno: juega Nueve de \u2663\uFE0E. 9 A Q A 10 9",
+      "taps": [
+        "Nueve de tr\u00E9boles, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "D"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 53,
+    "ready": 377.1480086,
+    "tapped": 383.3033359,
+    "at": {
+      "url": "/learn",
+      "step": "117",
+      "frame": null,
+      "words": "Cleo gan\u00F3, as\u00ED que empieza otra vez. Para al Rey de \u2666\uFE0E con tu As de \u2666\uFE0E.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 4 LES FALTAN 3 \u002B1 MANO K CLEO \u00B7 SALI\u00D3 TU CARTA T\u00DA Bix Ada Cleo apuesta 4 Cleo gan\u00F3, as\u00ED que empieza otra vez. Para al Rey de \u2666\uFE0E con tu As de \u2666\uFE0E. A Q A 10 9",
+      "taps": [
+        "As de diamantes, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 54,
+    "ready": 387.9996366,
+    "tapped": 392.0606528,
+    "at": {
+      "url": "/learn",
+      "step": "122",
+      "frame": null,
+      "words": "Va 1 para ti, as\u00ED que faltan dos. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 \u002B1 MANO Bix Ada Cleo apuesta 4 Va 1 para ti, as\u00ED que faltan dos. SIGUIENTE Q A 10 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 55,
+    "ready": 393.2131314,
+    "tapped": 398.0411604,
+    "at": {
+      "url": "/learn",
+      "step": "123",
+      "frame": null,
+      "words": "Ganaste, as\u00ED que empiezas t\u00FA. Toca tu mejor carta: As de \u2660\uFE0E.",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 \u002B1 MANO Bix Ada Cleo apuesta 4 Ganaste, as\u00ED que empiezas t\u00FA. Toca tu mejor carta: As de \u2660\uFE0E. Q A 10 9",
+      "taps": [
+        "As de picas, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 56,
+    "ready": 403.2485732,
+    "tapped": 407.5631225,
+    "at": {
+      "url": "/learn",
+      "step": "129",
+      "frame": null,
+      "words": "Van 2 para ti, as\u00ED que solo falta una. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 LES FALTAN LAS 3 \u00DALTIMAS \u002B1 MANO Bix Ada Cleo apuesta 4 Van 2 para ti, as\u00ED que solo falta una. SIGUIENTE Q 10 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 57,
+    "ready": 408.7050132,
+    "tapped": 413.5599626,
+    "at": {
+      "url": "/learn",
+      "step": "130",
+      "frame": null,
+      "words": "Empiezas otra vez, pero tu Diez de \u2665\uFE0E es bajo. \u00BFAyudar\u00E1 Ada?",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 LES FALTAN LAS 3 \u00DALTIMAS \u002B1 MANO Bix Ada Cleo apuesta 4 Empiezas otra vez, pero tu Diez de \u2665\uFE0E es bajo. \u00BFAyudar\u00E1 Ada? Q 10 9",
+      "taps": [
+        "Diez de corazones, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 58,
+    "ready": 417.2373826,
+    "tapped": 423.1255642,
+    "at": {
+      "url": "/learn",
+      "step": "135",
+      "frame": null,
+      "words": "S\u00ED: \u00A1el As de \u2665\uFE0E de Ada! Van 3, as\u00ED que su promesa se rompi\u00F3. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 0 4 LES FALTAN 3 LES FALTAN LAS 3 \u00DALTIMAS \u002B1 MANO 10 T\u00DA \u00B7 SALI\u00D3 Q BIX A GAN\u00D3 ADA K CLEO Bix Ada Cleo apuesta 4 S\u00ED: \u00A1el As de \u2665\uFE0E de Ada! Van 3, as\u00ED que su promesa se rompi\u00F3. SIGUIENTE Q 9",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 59,
+    "ready": 424.7729086,
+    "tapped": 429.3587157,
+    "at": {
+      "url": "/learn",
+      "step": "137",
+      "frame": null,
+      "words": "Romper una promesa es HUNDIRSE, y la ronda termina ah\u00ED. SIGUIENTE",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 4 LES FALTAN LAS 3 \u00DALTIMAS \u00A1LOS HUNDIMOS! \u002B1 MANO Bix Ada Cleo Romper una promesa es HUNDIRSE, y la ronda termina ah\u00ED. SIGUIENTE",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 60,
+    "ready": 429.7294225,
+    "tapped": 431.6883768,
+    "at": {
+      "url": "/learn",
+      "step": "138",
+      "frame": null,
+      "words": "",
+      "all": "RONDA 3 DE 4 SALTAR NOS 9 ELLOS 4 LES FALTAN LAS 3 \u00DALTIMAS \u00A1LOS HUNDIMOS! \u002B1 MANO Bix Ada Cleo RONDA 3 DE 4 \u00A1LOS HUNDIERON! ELLOS \u22124 Prometieron 4 pero solo ganaron 1, as\u00ED que pierden 4 puntos. SIGUIENTE RONDA",
+      "taps": [
+        "SIGUIENTE RONDA"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 61,
+    "ready": 435.8794174,
+    "tapped": 439.6589821,
+    "at": {
+      "url": "/learn",
+      "step": "141",
+      "frame": null,
+      "words": "\u00A1Vaya! Estas 6 cartas podr\u00EDan ganarlo todo. SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 PASO CLEO TE TOCA Bix Ada Cleo \u00A1Vaya! Estas 6 cartas podr\u00EDan ganarlo todo. SIGUIENTE A K A K J J",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 62,
+    "ready": 440.0288169,
+    "tapped": 444.5997633,
+    "at": {
+      "url": "/learn",
+      "step": "142",
+      "frame": null,
+      "words": "As\u00ED que promete las 6, y juega sin Ada. \u00A1Toca HOSS!",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 PASO CLEO TE TOCA Bix Ada Cleo As\u00ED que promete las 6, y juega sin Ada. \u00A1Toca HOSS! A K A K J J PASO 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Hoss: sin pareja, 12"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "TE TOCA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 63,
+    "ready": 449.7934205,
+    "tapped": 455.3999094,
+    "at": {
+      "url": "/learn",
+      "step": "148",
+      "frame": null,
+      "words": "La tuya es la m\u00E1s alta, as\u00ED que eliges el palo. Tienes m\u00E1s \u2665\uFE0E corazones.",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 PASO CLEO MAYOR HOSS APUESTA T\u00DA PASO BIX PASO ADA ELIGE EL TRUMP GANASTE LA APUESTA: HOSS CORAZONES DIAMANTES PICAS TR\u00C9BOLES Bix Ada FUERA Cleo La tuya es la m\u00E1s alta, as\u00ED que eliges el palo. Tienes m\u00E1s \u2665\uFE0E corazones. A K A K J J",
+      "taps": [
+        "Trump corazones"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "MAYOR"
+        ],
+        [
+          9.21379,
+          "APUESTA"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 64,
+    "ready": 457.0803919,
+    "tapped": 461.9140752,
+    "at": {
+      "url": "/learn",
+      "step": "150",
+      "frame": null,
+      "words": "Dijiste HOSS, as\u00ED que Ada no juega. \u00A1Todo depende de ti! SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 Bix Ada FUERA Cleo Dijiste HOSS, as\u00ED que Ada no juega. \u00A1Todo depende de ti! SIGUIENTE J D J I A K A K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 65,
+    "ready": 463.0709483,
+    "tapped": 468.9588749,
+    "at": {
+      "url": "/learn",
+      "step": "151",
+      "frame": null,
+      "words": "\u2665\uFE0E Corazones es el palo que manda, as\u00ED que la Jota de \u2665\uFE0E va arriba. T\u00F3cala.",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 Bix Ada FUERA Cleo \u2665\uFE0E Corazones es el palo que manda, as\u00ED que la Jota de \u2665\uFE0E va arriba. T\u00F3cala. J D J I A K A K",
+      "taps": [
+        "Jota de corazones, bar derecho, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 66,
+    "ready": 473.6591545,
+    "tapped": 478.7579417,
+    "at": {
+      "url": "/learn",
+      "step": "156",
+      "frame": null,
+      "words": "Esta Jota de \u2666\uFE0E tambi\u00E9n es roja, pero es de \u2666\uFE0E diamantes. SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 NOS FALTAN LAS 5 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo Esta Jota de \u2666\uFE0E tambi\u00E9n es roja, pero es de \u2666\uFE0E diamantes. SIGUIENTE J I A K A K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 67,
+    "ready": 479.9075728,
+    "tapped": 485.2757996,
+    "at": {
+      "url": "/learn",
+      "step": "157",
+      "frame": null,
+      "words": "Entonces, \u00BFle gana a los \u2665\uFE0E corazones? Toca la Jota de \u2666\uFE0E y mira.",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 NOS FALTAN LAS 5 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo Entonces, \u00BFle gana a los \u2665\uFE0E corazones? Toca la Jota de \u2666\uFE0E y mira. J I A K A K",
+      "taps": [
+        "Jota de diamantes, bar izquierdo, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ],
+        [
+          12,
+          "I"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 68,
+    "ready": 487.9510276,
+    "tapped": 492.010388,
+    "at": {
+      "url": "/learn",
+      "step": "161",
+      "frame": null,
+      "words": "\u00A1S\u00ED! Hasta le gan\u00F3 al Diez de \u2665\uFE0E. SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 NOS FALTAN LAS 5 \u00DALTIMAS \u002B1 MANO J I GAN\u00D3 T\u00DA \u00B7 SALI\u00D3 10 BIX 9 CLEO Bix Ada FUERA Cleo \u00A1S\u00ED! Hasta le gan\u00F3 al Diez de \u2665\uFE0E. SIGUIENTE A K A K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "I"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 69,
+    "ready": 493.1705139,
+    "tapped": 499.0444606,
+    "at": {
+      "url": "/learn",
+      "step": "162",
+      "frame": null,
+      "words": "Es que las dos jotas rojas van arriba de los \u2665\uFE0E corazones: son los BARS. SIGUIENTE",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 6 NOS FALTAN LAS 5 \u00DALTIMAS \u002B1 MANO J I GAN\u00D3 T\u00DA \u00B7 SALI\u00D3 10 BIX 9 CLEO ALTA BAJA J D BAR DERECHO J I BAR IZQUIERDO A K Q 10 9 Bix Ada FUERA Cleo Es que las dos jotas rojas van arriba de los \u2665\uFE0E corazones: son los BARS. SIGUIENTE A K A K",
+      "taps": [
+        "SIGUIENTE"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "I"
+        ],
+        [
+          12,
+          "GAN\u00D3"
+        ],
+        [
+          11,
+          "ALTA"
+        ],
+        [
+          11,
+          "BAJA"
+        ],
+        [
+          12,
+          "D"
+        ],
+        [
+          9,
+          "BAR DERECHO"
+        ],
+        [
+          12,
+          "I"
+        ],
+        [
+          9,
+          "BAR IZQUIERDO"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 70,
+    "ready": 500.6897644,
+    "tapped": 503.6889076,
+    "at": {
+      "url": "/learn",
+      "step": "164",
+      "frame": null,
+      "words": "\u00A1Faltan 4! As de \u2665\uFE0E",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 5 \u00DALTIMAS NOS FALTAN LAS 4 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo \u00A1Faltan 4! As de \u2665\uFE0E A K A K",
+      "taps": [
+        "As de corazones, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 71,
+    "ready": 508.373277,
+    "tapped": 511.3707921,
+    "at": {
+      "url": "/learn",
+      "step": "169",
+      "frame": null,
+      "words": "\u00A1Faltan 3! Rey de \u2665\uFE0E",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 4 \u00DALTIMAS NOS FALTAN LAS 3 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo \u00A1Faltan 3! Rey de \u2665\uFE0E K A K",
+      "taps": [
+        "Rey de corazones, trump, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 72,
+    "ready": 516.0670535,
+    "tapped": 519.0703821,
+    "at": {
+      "url": "/learn",
+      "step": "174",
+      "frame": null,
+      "words": "\u00A1Faltan 2! As de \u2660\uFE0E",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 3 \u00DALTIMAS NOS FALTAN LAS 2 \u00DALTIMAS \u002B1 MANO Bix Ada FUERA Cleo \u00A1Faltan 2! As de \u2660\uFE0E A K",
+      "taps": [
+        "As de picas, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 73,
+    "ready": 523.7496223,
+    "tapped": 526.7727459,
+    "at": {
+      "url": "/learn",
+      "step": "179",
+      "frame": null,
+      "words": "\u00A1La \u00FAltima! Rey de \u2660\uFE0E",
+      "all": "RONDA 4 DE 4 SALTAR NOS 9 ELLOS -4 HOSS NOS FALTAN LAS 2 \u00DALTIMAS NOS FALTA LA \u00DALTIMA \u002B1 MANO Bix Ada FUERA Cleo \u00A1La \u00FAltima! Rey de \u2660\uFE0E K",
+      "taps": [
+        "Rey de picas, se puede jugar"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ],
+        [
+          12,
+          "FUERA"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 74,
+    "ready": 530.9624082,
+    "tapped": 532.9222685,
+    "at": {
+      "url": "/learn",
+      "step": "184",
+      "frame": null,
+      "words": "",
+      "all": "RONDA 4 DE 4 SALTAR NOS ELLOS -4 HOSS NOS FALTA LA \u00DALTIMA \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo RONDA 4 DE 4 \u00A1HOSS! \u002B12 Ganaste las 6 sin ayuda, as\u00ED que son 12 puntos. VER EL MARCADOR",
+      "taps": [
+        "VER EL MARCADOR"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 75,
+    "ready": 533.3258399,
+    "tapped": 534.6059418,
+    "at": {
+      "url": "/learn",
+      "step": "185",
+      "frame": null,
+      "words": "",
+      "all": "RONDA 4 DE 4 SALTAR NOS ELLOS -4 HOSS NOS FALTA LA \u00DALTIMA \u00A1LO LOGRAMOS! \u002B1 MANO Bix Ada Cleo \u00A1GANASTE! 21 a \u22124 Ya sabes qu\u00E9 es una mano el trump una apuesta hundirse los bars un Hoss Ahora, una de verdad con bots f\u00E1ciles. T\u00FA eliges las cartas y gana el primer equipo en llegar a 31 puntos. JUGAR UNA DE VERDAD Ahora no",
+      "taps": [
+        "JUGAR UNA DE VERDAD"
+      ],
+      "small": [
+        [
+          12,
+          "NOS"
+        ],
+        [
+          12,
+          "ELLOS"
+        ]
+      ]
+    }
+  },
+  {
+    "failed": "Locator.WaitForAsync: Timeout 60000ms exceeded.\nCall log:\n  - waiting for Locator(\u0022button[data-coach=focus]:not([disabled]), [data-testid=timeline-next]:not([disabled]), [data-testid=timeline-done]:not([disabled]), [data-testid=learn-name-field]\u0022).First to be visible",
+    "t": 594.9995216
+  }
+]

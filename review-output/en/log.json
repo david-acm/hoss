@@ -1,0 +1,2344 @@
+[
+  {
+    "shot": 1,
+    "ready": 1.9168977,
+    "tapped": 6.7892375,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Can you beat the Queen of \u2666\uFE0E? Tap your Ace of \u2666\uFE0E.",
+      "all": "HOSS BID BIG. GO HOSS. Can you beat the Queen of \u2666\uFE0E? Tap your Ace of \u2666\uFE0E. 10 Ada Q Cleo You Bix Q 9 K 9 A K I know how to play",
+      "taps": [
+        "Ace of diamonds, playable"
+      ],
+      "small": []
+    }
+  },
+  {
+    "shot": 2,
+    "ready": 9.4784447,
+    "tapped": 14.6087169,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Your Ace of \u2666\uFE0E is highest, so you win all four cards! NEXT",
+      "all": "HOSS BID BIG. GO HOSS. Your Ace of \u2666\uFE0E is highest, so you win all four cards! NEXT 10 Ada Q Cleo A WON You 9 Bix Q 9 K 9 K I know how to play",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 3,
+    "ready": 14.9792859,
+    "tapped": 19.7878425,
+    "at": {
+      "url": "/learn",
+      "step": null,
+      "frame": null,
+      "words": "Your Ace of \u2666\uFE0E is highest, so you win all four cards!",
+      "all": "HOSS BID BIG. GO HOSS. Your Ace of \u2666\uFE0E is highest, so you win all four cards! 10 Ada Q Cleo A WON You 9 Bix Q 9 K 9 K I know how to play ONE WIN ALREADY What\u2019s your name? Ada, your partner, would like to know. PLAY ON",
+      "taps": [
+        "PLAY ON"
+      ],
+      "small": [
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 4,
+    "ready": 22.1602917,
+    "tapped": 26.218156,
+    "at": {
+      "url": "/learn",
+      "step": "0",
+      "frame": null,
+      "words": "This is Ada. You two are a team. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 10 ADA \u00B7 LED Q CLEO A WON YOU 9 BIX Bix Ada YOUR TEAM Cleo This is Ada. You two are a team. NEXT Q 9 K 9 K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 5,
+    "ready": 27.3729205,
+    "tapped": 31.1540534,
+    "at": {
+      "url": "/learn",
+      "step": "1",
+      "frame": null,
+      "words": "Four cards, one winner: that\u2019s a TRICK. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 10 ADA \u00B7 LED Q CLEO A WON YOU 9 BIX Bix Ada Cleo Four cards, one winner: that\u2019s a TRICK. NEXT Q 9 K 9 K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 6,
+    "ready": 32.8125008,
+    "tapped": 37.398659,
+    "at": {
+      "url": "/learn",
+      "step": "3",
+      "frame": null,
+      "words": "You won it, so your team has its first trick. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo You won it, so your team has its first trick. NEXT Q 9 K 9 K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 7,
+    "ready": 37.7793239,
+    "tapped": 42.8867969,
+    "at": {
+      "url": "/learn",
+      "step": "4",
+      "frame": null,
+      "words": "You won, so you start the next one. Tap your Nine of \u2663\uFE0E.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo You won, so you start the next one. Tap your Nine of \u2663\uFE0E. Q 9 K 9 K",
+      "taps": [
+        "Nine of clubs, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 8,
+    "ready": 46.5831619,
+    "tapped": 51.1718099,
+    "at": {
+      "url": "/learn",
+      "step": "9",
+      "frame": null,
+      "words": "Ada\u2019s Ace of \u2663\uFE0E is highest, so Ada wins it. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK 9 YOU \u00B7 LED Q BIX A WON ADA 10 CLEO Bix Ada Cleo Ada\u2019s Ace of \u2663\uFE0E is highest, so Ada wins it. NEXT Q 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 9,
+    "ready": 52.8209519,
+    "tapped": 57.6900748,
+    "at": {
+      "url": "/learn",
+      "step": "11",
+      "frame": null,
+      "words": "Ada is on your team, so it counts for you too! NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo Ada is on your team, so it counts for you too! NEXT Q 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 10,
+    "ready": 59.8782284,
+    "tapped": 64.7217792,
+    "at": {
+      "url": "/learn",
+      "step": "14",
+      "frame": null,
+      "words": "Ada won, so now Ada starts, with a Ten of \u2660\uFE0E. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK 10 WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU Bix Ada Cleo Ada won, so now Ada starts, with a Ten of \u2660\uFE0E. NEXT Q 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 11,
+    "ready": 65.8736833,
+    "tapped": 71.2378587,
+    "at": {
+      "url": "/learn",
+      "step": "15",
+      "frame": null,
+      "words": "You have a \u2660\uFE0E spade too, so you must play it: Queen of \u2660\uFE0E.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK 10 WINNING ADA \u00B7 LED 9 CLEO YOUR CARD YOU Bix Ada Cleo You have a \u2660\uFE0E spade too, so you must play it: Queen of \u2660\uFE0E. Q 9 K K",
+      "taps": [
+        "Queen of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 12,
+    "ready": 73.4115548,
+    "tapped": 78.513616,
+    "at": {
+      "url": "/learn",
+      "step": "18",
+      "frame": null,
+      "words": "But Bix\u2019s Ace of \u2660\uFE0E is higher, so they get this one. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK 10 ADA \u00B7 LED 9 CLEO Q YOU A WON BIX Bix Ada Cleo But Bix\u2019s Ace of \u2660\uFE0E is higher, so they get this one. NEXT 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 13,
+    "ready": 82.1863776,
+    "tapped": 88.072551,
+    "at": {
+      "url": "/learn",
+      "step": "23",
+      "frame": null,
+      "words": "\u2660\uFE0E Spades again, but your hand has none left. So you can play any card. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK K WINNING BIX \u00B7 LED J ADA J CLEO YOUR CARD YOU Bix Ada Cleo \u2660\uFE0E Spades again, but your hand has none left. So you can play any card. NEXT 9 K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 14,
+    "ready": 89.2371178,
+    "tapped": 94.5875838,
+    "at": {
+      "url": "/learn",
+      "step": "24",
+      "frame": null,
+      "words": "Can your Nine of \u2665\uFE0E beat a King of \u2660\uFE0E? Tap it and see.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK K WINNING BIX \u00B7 LED J ADA J CLEO YOUR CARD YOU Bix Ada Cleo Can your Nine of \u2665\uFE0E beat a King of \u2660\uFE0E? Tap it and see. 9 K K",
+      "taps": [
+        "Nine of hearts, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WINNING"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 15,
+    "ready": 96.2784858,
+    "tapped": 101.9197298,
+    "at": {
+      "url": "/learn",
+      "step": "26",
+      "frame": null,
+      "words": "It did, because \u2665\uFE0E hearts are the boss suit: they beat the other suits. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK K BIX \u00B7 LED J ADA J CLEO 9 WON YOU Bix Ada Cleo It did, because \u2665\uFE0E hearts are the boss suit: they beat the other suits. NEXT K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 16,
+    "ready": 103.5814759,
+    "tapped": 108.6838444,
+    "at": {
+      "url": "/learn",
+      "step": "28",
+      "frame": null,
+      "words": "The boss suit is called TRUMP. The big \u2665\uFE0E heart shows it. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo The boss suit is called TRUMP. The big \u2665\uFE0E heart shows it. NEXT K K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 17,
+    "ready": 109.8373276,
+    "tapped": 114.4203056,
+    "at": {
+      "url": "/learn",
+      "step": "29",
+      "frame": null,
+      "words": "You won, so you start again. Try your King of \u2666\uFE0E.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK Bix Ada Cleo You won, so you start again. Try your King of \u2666\uFE0E. K K",
+      "taps": [
+        "King of diamonds, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 18,
+    "ready": 118.1154155,
+    "tapped": 124.0061621,
+    "at": {
+      "url": "/learn",
+      "step": "34",
+      "frame": null,
+      "words": "But they all played \u2665\uFE0E hearts, so the highest one wins: Cleo\u2019s Ace of \u2665\uFE0E. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK K YOU \u00B7 LED Q BIX K ADA A WON CLEO Bix Ada Cleo But they all played \u2665\uFE0E hearts, so the highest one wins: Cleo\u2019s Ace of \u2665\uFE0E. NEXT K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 19,
+    "ready": 126.6577811,
+    "tapped": 131.503069,
+    "at": {
+      "url": "/learn",
+      "step": "37",
+      "frame": null,
+      "words": "You have just one card left, so tap it: King of \u2663\uFE0E.",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK J L CLEO \u00B7 LED YOUR CARD YOU Bix Ada Cleo You have just one card left, so tap it: King of \u2663\uFE0E. K",
+      "taps": [
+        "King of clubs, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 20,
+    "ready": 134.1952964,
+    "tapped": 140.0875148,
+    "at": {
+      "url": "/learn",
+      "step": "41",
+      "frame": null,
+      "words": "Your card can\u2019t win, but Ada saves it with a \u2665\uFE0E heart: Jack of \u2665\uFE0E. NEXT",
+      "all": "HAND 1 OF 4 SKIP US 0 THEM 0 \u002B1 TRICK J L CLEO \u00B7 LED K YOU 10 BIX J R WON ADA Bix Ada Cleo Your card can\u2019t win, but Ada saves it with a \u2665\uFE0E heart: Jack of \u2665\uFE0E. NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 21,
+    "ready": 141.7357195,
+    "tapped": 147.6076588,
+    "at": {
+      "url": "/learn",
+      "step": "43",
+      "frame": null,
+      "words": "Before the cards, Ada promised 3 tricks. You two won 4, so you kept it! NEXT",
+      "all": "HAND 1 OF 4 SKIP US THEM 0 3 WE MADE IT! \u002B1 TRICK Bix Ada Cleo Before the cards, Ada promised 3 tricks. You two won 4, so you kept it! NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 22,
+    "ready": 147.9854056,
+    "tapped": 149.9437745,
+    "at": {
+      "url": "/learn",
+      "step": "44",
+      "frame": null,
+      "words": "",
+      "all": "HAND 1 OF 4 SKIP US THEM 0 3 WE MADE IT! \u002B1 TRICK Bix Ada Cleo HAND 1 OF 4 PROMISE KEPT! \u002B4 Ada promised 3 and you won 4 tricks, so that\u2019s 4 points. NEXT HAND",
+      "taps": [
+        "NEXT HAND"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 23,
+    "ready": 151.1197672,
+    "tapped": 154.6232101,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "0",
+      "words": "That was one hand. Watch it again.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT That was one hand. Watch it again. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11.008,
+          "RESULT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 24,
+    "ready": 155.7698281,
+    "tapped": 158.7491207,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "1",
+      "words": "First, everyone gets 6 cards.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 First, everyone gets 6 cards. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11.008,
+          "RESULT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 25,
+    "ready": 159.8986561,
+    "tapped": 165.7515528,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "2",
+      "words": "A promise, or BID Then each says how many of the 6 their team will win.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 HIGHEST PROMISE A promise, or BID Then each says how many of the 6 their team will win. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11.008,
+          "RESULT"
+        ],
+        [
+          11.696,
+          "HIGHEST PROMISE"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 26,
+    "ready": 166.8984093,
+    "tapped": 171.18602,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "3",
+      "words": "Ada\u2019s 3 is highest, so her team goes for 3.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 HIGHEST PROMISE Ada\u2019s 3 is highest, so her team goes for 3. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11.008,
+          "RESULT"
+        ],
+        [
+          11.696,
+          "HIGHEST PROMISE"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 27,
+    "ready": 172.333475,
+    "tapped": 178.452063,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "4",
+      "words": "The boss suit, or TRUMP Ada promised most, so Ada picks the suit that beats the others.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 The boss suit, or TRUMP Ada promised most, so Ada picks the suit that beats the others. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11.008,
+          "RESULT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 28,
+    "ready": 179.5984485,
+    "tapped": 184.4052291,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "5",
+      "words": "A TRICK Now four cards are played, and the best one wins.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 FIRST Q A 9 BEST CARD WINS A TRICK Now four cards are played, and the best one wins. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11.008,
+          "RESULT"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11.696,
+          "BEST CARD WINS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 29,
+    "ready": 189.5627872,
+    "tapped": 195.4198199,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "10",
+      "words": "Six times, and the hand is over. Tap a winning card to see why it won.",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 FIRST Q A 9 9 FIRST Q A 10 10 FIRST 9 Q A K FIRST J J 9 K FIRST Q K A J FIRST K 10 J BEST CARD WINS Six times, and the hand is over. Tap a winning card to see why it won. Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11.008,
+          "RESULT"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 30,
+    "ready": 196.5672332,
+    "tapped": 200.5946849,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "11",
+      "words": "4 won and 3 promised, so that\u2019s 4 points!",
+      "all": "DEAL BID TRUMP PLAY POINTS You Bix Ada Cleo RESULT 6 6 6 6 \u2013 \u2013 3 \u2013 3 10 FIRST Q A 9 9 FIRST Q A 10 10 FIRST 9 Q A K FIRST J J 9 K FIRST Q K A J FIRST K 10 J \u002B4 4 won and 3 promised, so that\u2019s 4 points! Skip NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ],
+        [
+          11.008,
+          "RESULT"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ],
+        [
+          11,
+          "FIRST"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 31,
+    "ready": 201.7473787,
+    "tapped": 204.9961949,
+    "at": {
+      "url": "/learn",
+      "step": "45",
+      "frame": "12",
+      "words": "Three more hands. Most points wins.",
+      "all": "DEAL BID TRUMP PLAY POINTS HAND 2 OF 4 US 4 THEM 0 Three more hands. Most points wins. HAND 2",
+      "taps": [
+        "HAND 2"
+      ],
+      "small": [
+        [
+          12,
+          "DEAL"
+        ],
+        [
+          12,
+          "BID"
+        ],
+        [
+          12,
+          "TRUMP"
+        ],
+        [
+          12,
+          "PLAY"
+        ],
+        [
+          12,
+          "POINTS"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 32,
+    "ready": 205.3708934,
+    "tapped": 209.4100449,
+    "at": {
+      "url": "/learn",
+      "step": "46",
+      "frame": null,
+      "words": "New hand, and now it\u2019s your turn to deal.",
+      "all": "HAND 2 OF 4 SKIP US THEM 0 3 WE MADE IT! Bix Ada Cleo New hand, and now it\u2019s your turn to deal. DEAL",
+      "taps": [
+        "DEAL"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 33,
+    "ready": 212.5890947,
+    "tapped": 217.9487624,
+    "at": {
+      "url": "/learn",
+      "step": "48",
+      "frame": null,
+      "words": "First, look at your 6 cards. How many tricks can your team win? NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 BIX BIDS NEXT Bix Ada Cleo First, look at your 6 cards. How many tricks can your team win? NEXT K J 10 A A 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "BIX BIDS NEXT"
+        ],
+        [
+          12,
+          "BIX"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 34,
+    "ready": 221.6246812,
+    "tapped": 225.6693616,
+    "at": {
+      "url": "/learn",
+      "step": "52",
+      "frame": null,
+      "words": "Then everyone makes a promise. Cleo says 2. NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 PASS BIX PASS ADA HIGH BID 2 BID CLEO YOUR BID Bix Ada Cleo Then everyone makes a promise. Cleo says 2. NEXT K J 10 A A 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.21379,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 35,
+    "ready": 226.0521092,
+    "tapped": 232.7072988,
+    "at": {
+      "url": "/learn",
+      "step": "53",
+      "frame": null,
+      "words": "Ace of \u2665\uFE0E, Ace of \u2663\uFE0E and King of \u2660\uFE0E are strong, so you can beat that. Say 3.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 PASS BIX PASS ADA HIGH BID 2 BID CLEO YOUR BID Bix Ada Cleo Ace of \u2665\uFE0E, Ace of \u2663\uFE0E and King of \u2660\uFE0E are strong, so you can beat that. Say 3. K J 10 A A 9 PASS 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Bid 3"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.09226,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 36,
+    "ready": 234.3684266,
+    "tapped": 240.2398458,
+    "at": {
+      "url": "/learn",
+      "step": "55",
+      "frame": null,
+      "words": "Yours is highest, so your team goes for it. A promise is called a BID. NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 PASS BIX PASS ADA 2 BID CLEO HIGH BID 3 BID YOU Bix Ada Cleo Yours is highest, so your team goes for it. A promise is called a BID. NEXT K J 10 A A 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          9.21379,
+          "BID"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.21379,
+          "BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 37,
+    "ready": 241.8825819,
+    "tapped": 247.5030721,
+    "at": {
+      "url": "/learn",
+      "step": "57",
+      "frame": null,
+      "words": "You promised most, so pick the boss suit: \u2660\uFE0E spades, as you have the most.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 3 MORE BIX ADA CLEO YOU NAME TRUMP YOU WON THE BID AT 3 HEARTS DIAMONDS SPADES CLUBS Bix Ada Cleo You promised most, so pick the boss suit: \u2660\uFE0E spades, as you have the most. K J 10 A A 9",
+      "taps": [
+        "Trump spades"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 38,
+    "ready": 249.1676115,
+    "tapped": 254.5162229,
+    "at": {
+      "url": "/learn",
+      "step": "59",
+      "frame": null,
+      "words": "The flag shows your promise. If you win 3 tricks, you keep it. NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 3 MORE Bix Ada Cleo The flag shows your promise. If you win 3 tricks, you keep it. NEXT J R K 10 A A 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 39,
+    "ready": 255.6666811,
+    "tapped": 261.5483464,
+    "at": {
+      "url": "/learn",
+      "step": "60",
+      "frame": null,
+      "words": "You promised most, so you start. Can your Jack of \u2660\uFE0E beat an ace? Tap it!",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 3 MORE Bix Ada Cleo You promised most, so you start. Can your Jack of \u2660\uFE0E beat an ace? Tap it! J R K 10 A A 9",
+      "taps": [
+        "Jack of spades, right bar, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 40,
+    "ready": 265.2266052,
+    "tapped": 270.5870842,
+    "at": {
+      "url": "/learn",
+      "step": "65",
+      "frame": null,
+      "words": "Yes, because in the boss suit the Jack of \u2660\uFE0E is on top. NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 3 MORE J R WON YOU \u00B7 LED 9 BIX J L ADA A CLEO Bix Ada Cleo Yes, because in the boss suit the Jack of \u2660\uFE0E is on top. NEXT K 10 A A 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 41,
+    "ready": 272.231151,
+    "tapped": 277.0635918,
+    "at": {
+      "url": "/learn",
+      "step": "67",
+      "frame": null,
+      "words": "You won, so you start again. Now tap your Ace of \u2665\uFE0E.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 3 MORE WE NEED 2 MORE \u002B1 TRICK Bix Ada Cleo You won, so you start again. Now tap your Ace of \u2665\uFE0E. K 10 A A 9",
+      "taps": [
+        "Ace of hearts, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 42,
+    "ready": 282.2726586,
+    "tapped": 288.1687994,
+    "at": {
+      "url": "/learn",
+      "step": "73",
+      "frame": null,
+      "words": "You need just one more trick, so get rid of your weak Nine of \u2666\uFE0E now.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 2 MORE WE NEED 1 MORE \u002B1 TRICK Bix Ada Cleo You need just one more trick, so get rid of your weak Nine of \u2666\uFE0E now. K 10 A 9",
+      "taps": [
+        "Nine of diamonds, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 43,
+    "ready": 293.8612826,
+    "tapped": 300.0147008,
+    "at": {
+      "url": "/learn",
+      "step": "80",
+      "frame": null,
+      "words": "No \u2665\uFE0E hearts left? Then beat the King of \u2665\uFE0E with the boss suit: Ten of \u2660\uFE0E.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 1 MORE \u002B1 TRICK K CLEO \u00B7 LED YOUR CARD YOU Bix Ada Cleo No \u2665\uFE0E hearts left? Then beat the King of \u2665\uFE0E with the boss suit: Ten of \u2660\uFE0E. K 10 A",
+      "taps": [
+        "Ten of spades, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 44,
+    "ready": 304.6878292,
+    "tapped": 308.7375271,
+    "at": {
+      "url": "/learn",
+      "step": "85",
+      "frame": null,
+      "words": "That\u2019s 3 tricks, so your promise is kept! NEXT",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 1 MORE WE MADE IT! \u002B1 TRICK Bix Ada Cleo That\u2019s 3 tricks, so your promise is kept! NEXT K A",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 45,
+    "ready": 309.8923066,
+    "tapped": 314.2148982,
+    "at": {
+      "url": "/learn",
+      "step": "86",
+      "frame": null,
+      "words": "Extra tricks count too, so keep going: King of \u2660\uFE0E.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE NEED 1 MORE WE MADE IT! \u002B1 TRICK Bix Ada Cleo Extra tricks count too, so keep going: King of \u2660\uFE0E. K A",
+      "taps": [
+        "King of spades, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 46,
+    "ready": 319.4003052,
+    "tapped": 323.1949604,
+    "at": {
+      "url": "/learn",
+      "step": "92",
+      "frame": null,
+      "words": "And now your last one: Ace of \u2663\uFE0E.",
+      "all": "HAND 2 OF 4 SKIP US 4 THEM 0 3 WE MADE IT! \u002B1 TRICK Bix Ada Cleo And now your last one: Ace of \u2663\uFE0E. A",
+      "taps": [
+        "Ace of clubs, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 47,
+    "ready": 327.8795734,
+    "tapped": 329.8383651,
+    "at": {
+      "url": "/learn",
+      "step": "98",
+      "frame": null,
+      "words": "",
+      "all": "HAND 2 OF 4 SKIP US THEM 0 3 WE MADE IT! \u002B1 TRICK Bix Ada Cleo HAND 2 OF 4 PROMISE KEPT! \u002B5 You promised 3 and won 5 tricks, so that\u2019s 5 points. NEXT HAND",
+      "taps": [
+        "NEXT HAND"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 48,
+    "ready": 335.02928,
+    "tapped": 340.1292387,
+    "at": {
+      "url": "/learn",
+      "step": "102",
+      "frame": null,
+      "words": "This time Cleo promises 4 of the 6 tricks. That\u2019s a lot! NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 PASS ADA HIGH BID 4 BID CLEO YOUR BID Bix Ada Cleo This time Cleo promises 4 of the 6 tricks. That\u2019s a lot! NEXT A 10 9 9 A Q",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.21379,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 49,
+    "ready": 340.499535,
+    "tapped": 345.0681892,
+    "at": {
+      "url": "/learn",
+      "step": "103",
+      "frame": null,
+      "words": "Your cards can\u2019t beat that, so let them try: tap PASS.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 PASS ADA HIGH BID 4 BID CLEO YOUR BID Bix Ada Cleo Your cards can\u2019t beat that, so let them try: tap PASS. A 10 9 9 A Q PASS 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Pass"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.09226,
+          "BID"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 50,
+    "ready": 350.2559557,
+    "tapped": 355.0948096,
+    "at": {
+      "url": "/learn",
+      "step": "108",
+      "frame": null,
+      "words": "Cleo promised most, so Cleo picks the boss suit: \u2663\uFE0E clubs. NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 4 MORE Bix Ada Cleo bid 4 Cleo promised most, so Cleo picks the boss suit: \u2663\uFE0E clubs. NEXT 9 A Q A 10 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 51,
+    "ready": 356.2586291,
+    "tapped": 361.881576,
+    "at": {
+      "url": "/learn",
+      "step": "109",
+      "frame": null,
+      "words": "They need 4 of the 6, so if you win 3, their promise breaks. NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 4 MORE Bix Ada Cleo bid 4 They need 4 of the 6, so if you win 3, their promise breaks. NEXT 9 A Q A 10 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 52,
+    "ready": 363.5430196,
+    "tapped": 369.4131555,
+    "at": {
+      "url": "/learn",
+      "step": "111",
+      "frame": null,
+      "words": "Cleo starts with a \u2663\uFE0E club. You have one too, so play it: Nine of \u2663\uFE0E.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 4 MORE J R CLEO \u00B7 LED YOUR CARD YOU Bix Ada Cleo bid 4 Cleo starts with a \u2663\uFE0E club. You have one too, so play it: Nine of \u2663\uFE0E. 9 A Q A 10 9",
+      "taps": [
+        "Nine of clubs, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "R"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 53,
+    "ready": 374.5954436,
+    "tapped": 380.4800405,
+    "at": {
+      "url": "/learn",
+      "step": "117",
+      "frame": null,
+      "words": "Cleo won, so Cleo starts again. Stop the King of \u2666\uFE0E with your Ace of \u2666\uFE0E.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 4 MORE THEY NEED 3 MORE \u002B1 TRICK K CLEO \u00B7 LED YOUR CARD YOU Bix Ada Cleo bid 4 Cleo won, so Cleo starts again. Stop the King of \u2666\uFE0E with your Ace of \u2666\uFE0E. A Q A 10 9",
+      "taps": [
+        "Ace of diamonds, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 54,
+    "ready": 385.1781271,
+    "tapped": 389.4840706,
+    "at": {
+      "url": "/learn",
+      "step": "122",
+      "frame": null,
+      "words": "That\u2019s 1 for you, so you need two more! NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 3 MORE \u002B1 TRICK Bix Ada Cleo bid 4 That\u2019s 1 for you, so you need two more! NEXT Q A 10 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 55,
+    "ready": 390.6453856,
+    "tapped": 395.5041208,
+    "at": {
+      "url": "/learn",
+      "step": "123",
+      "frame": null,
+      "words": "You won, so you start. Tap your best card: Ace of \u2660\uFE0E.",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 3 MORE \u002B1 TRICK Bix Ada Cleo bid 4 You won, so you start. Tap your best card: Ace of \u2660\uFE0E. Q A 10 9",
+      "taps": [
+        "Ace of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 56,
+    "ready": 400.6935877,
+    "tapped": 404.7488654,
+    "at": {
+      "url": "/learn",
+      "step": "129",
+      "frame": null,
+      "words": "That\u2019s 2 for you, so just one more! NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 3 MORE THEY NEED THE LAST 3 \u002B1 TRICK Bix Ada Cleo bid 4 That\u2019s 2 for you, so just one more! NEXT Q 10 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 57,
+    "ready": 405.9073946,
+    "tapped": 411.0090484,
+    "at": {
+      "url": "/learn",
+      "step": "130",
+      "frame": null,
+      "words": "You start again, but your Ten of \u2665\uFE0E is low. Will Ada help?",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 3 MORE THEY NEED THE LAST 3 \u002B1 TRICK Bix Ada Cleo bid 4 You start again, but your Ten of \u2665\uFE0E is low. Will Ada help? Q 10 9",
+      "taps": [
+        "Ten of hearts, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 58,
+    "ready": 414.6974774,
+    "tapped": 419.7937182,
+    "at": {
+      "url": "/learn",
+      "step": "135",
+      "frame": null,
+      "words": "Yes: Ada\u2019s Ace of \u2665\uFE0E! That\u2019s 3, so their promise is broken. NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 0 4 THEY NEED 3 MORE THEY NEED THE LAST 3 \u002B1 TRICK 10 YOU \u00B7 LED Q BIX A WON ADA K CLEO Bix Ada Cleo bid 4 Yes: Ada\u2019s Ace of \u2665\uFE0E! That\u2019s 3, so their promise is broken. NEXT Q 9",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "WON"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 59,
+    "ready": 421.4381187,
+    "tapped": 426.5415818,
+    "at": {
+      "url": "/learn",
+      "step": "137",
+      "frame": null,
+      "words": "A broken promise is called a SET, and the hand stops there. NEXT",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 4 THEY NEED THE LAST 3 THEY\u0027RE SET! \u002B1 TRICK Bix Ada Cleo A broken promise is called a SET, and the hand stops there. NEXT",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 60,
+    "ready": 426.9128259,
+    "tapped": 428.8525883,
+    "at": {
+      "url": "/learn",
+      "step": "138",
+      "frame": null,
+      "words": "",
+      "all": "HAND 3 OF 4 SKIP US 9 THEM 4 THEY NEED THE LAST 3 THEY\u0027RE SET! \u002B1 TRICK Bix Ada Cleo HAND 3 OF 4 YOU STOPPED THEM! THEM \u22124 They promised 4 but won only 1, so they lose 4 points. NEXT HAND",
+      "taps": [
+        "NEXT HAND"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 61,
+    "ready": 433.0335478,
+    "tapped": 437.0849089,
+    "at": {
+      "url": "/learn",
+      "step": "141",
+      "frame": null,
+      "words": "Wow! These 6 cards could win every trick. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 PASS CLEO YOUR BID Bix Ada Cleo Wow! These 6 cards could win every trick. NEXT A K A K J J",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 62,
+    "ready": 437.4620668,
+    "tapped": 441.7661462,
+    "at": {
+      "url": "/learn",
+      "step": "142",
+      "frame": null,
+      "words": "So promise all 6, and play without Ada. Tap HOSS!",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 PASS CLEO YOUR BID Bix Ada Cleo So promise all 6, and play without Ada. Tap HOSS! A K A K J J PASS 1 2 3 4 5 6 HOSS",
+      "taps": [
+        "Hoss: play alone, 12"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "YOUR BID"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 63,
+    "ready": 446.9614219,
+    "tapped": 452.5936157,
+    "at": {
+      "url": "/learn",
+      "step": "148",
+      "frame": null,
+      "words": "Yours is highest, so you pick the boss suit. You have the most \u2665\uFE0E hearts.",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 PASS CLEO HIGH BID HOSS BID YOU PASS BIX PASS ADA NAME TRUMP YOU WON THE BID AT HOSS HEARTS DIAMONDS SPADES CLUBS Bix Ada OUT Cleo Yours is highest, so you pick the boss suit. You have the most \u2665\uFE0E hearts. A K A K J J",
+      "taps": [
+        "Trump hearts"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "HIGH BID"
+        ],
+        [
+          9.21379,
+          "BID"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 64,
+    "ready": 454.2594167,
+    "tapped": 459.3799973,
+    "at": {
+      "url": "/learn",
+      "step": "150",
+      "frame": null,
+      "words": "You said HOSS, so Ada sits this one out. It\u2019s all you! NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 Bix Ada OUT Cleo You said HOSS, so Ada sits this one out. It\u2019s all you! NEXT J R J L A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 65,
+    "ready": 460.5248213,
+    "tapped": 466.4229696,
+    "at": {
+      "url": "/learn",
+      "step": "151",
+      "frame": null,
+      "words": "\u2665\uFE0E Hearts are the boss suit, so the Jack of \u2665\uFE0E is on top. Tap it.",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 Bix Ada OUT Cleo \u2665\uFE0E Hearts are the boss suit, so the Jack of \u2665\uFE0E is on top. Tap it. J R J L A K A K",
+      "taps": [
+        "Jack of hearts, right bar, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 66,
+    "ready": 471.1174523,
+    "tapped": 476.21563,
+    "at": {
+      "url": "/learn",
+      "step": "156",
+      "frame": null,
+      "words": "This Jack of \u2666\uFE0E is red too, but it\u2019s a \u2666\uFE0E diamond. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 WE NEED THE LAST 5 \u002B1 TRICK Bix Ada OUT Cleo This Jack of \u2666\uFE0E is red too, but it\u2019s a \u2666\uFE0E diamond. NEXT J L A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 67,
+    "ready": 477.3688901,
+    "tapped": 482.4753201,
+    "at": {
+      "url": "/learn",
+      "step": "157",
+      "frame": null,
+      "words": "So can it beat \u2665\uFE0E hearts? Tap the Jack of \u2666\uFE0E and see.",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 WE NEED THE LAST 5 \u002B1 TRICK Bix Ada OUT Cleo So can it beat \u2665\uFE0E hearts? Tap the Jack of \u2666\uFE0E and see. J L A K A K",
+      "taps": [
+        "Jack of diamonds, left bar, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ],
+        [
+          12,
+          "L"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 68,
+    "ready": 485.1753845,
+    "tapped": 489.2303468,
+    "at": {
+      "url": "/learn",
+      "step": "161",
+      "frame": null,
+      "words": "Yes! It even beat the Ten of \u2665\uFE0E. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 WE NEED THE LAST 5 \u002B1 TRICK J L WON YOU \u00B7 LED 10 BIX 9 CLEO Bix Ada OUT Cleo Yes! It even beat the Ten of \u2665\uFE0E. NEXT A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 69,
+    "ready": 490.3873504,
+    "tapped": 495.4918441,
+    "at": {
+      "url": "/learn",
+      "step": "162",
+      "frame": null,
+      "words": "That\u2019s because both red jacks top the \u2665\uFE0E hearts. They\u2019re the BARS. NEXT",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED ALL 6 WE NEED THE LAST 5 \u002B1 TRICK J L WON YOU \u00B7 LED 10 BIX 9 CLEO HIGH LOW J R RIGHT BAR J L LEFT BAR A K Q 10 9 Bix Ada OUT Cleo That\u2019s because both red jacks top the \u2665\uFE0E hearts. They\u2019re the BARS. NEXT A K A K",
+      "taps": [
+        "NEXT"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          12,
+          "WON"
+        ],
+        [
+          11,
+          "HIGH"
+        ],
+        [
+          11,
+          "LOW"
+        ],
+        [
+          12,
+          "R"
+        ],
+        [
+          9,
+          "RIGHT BAR"
+        ],
+        [
+          12,
+          "L"
+        ],
+        [
+          9,
+          "LEFT BAR"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 70,
+    "ready": 497.1379169,
+    "tapped": 500.4113249,
+    "at": {
+      "url": "/learn",
+      "step": "164",
+      "frame": null,
+      "words": "4 to go! Ace of \u2665\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED THE LAST 5 WE NEED THE LAST 4 \u002B1 TRICK Bix Ada OUT Cleo 4 to go! Ace of \u2665\uFE0E A K A K",
+      "taps": [
+        "Ace of hearts, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 71,
+    "ready": 505.0945262,
+    "tapped": 508.3740569,
+    "at": {
+      "url": "/learn",
+      "step": "169",
+      "frame": null,
+      "words": "3 to go! King of \u2665\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED THE LAST 4 WE NEED THE LAST 3 \u002B1 TRICK Bix Ada OUT Cleo 3 to go! King of \u2665\uFE0E K A K",
+      "taps": [
+        "King of hearts, trump, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 72,
+    "ready": 513.0586873,
+    "tapped": 516.3234797,
+    "at": {
+      "url": "/learn",
+      "step": "174",
+      "frame": null,
+      "words": "2 to go! Ace of \u2660\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED THE LAST 3 WE NEED THE LAST 2 \u002B1 TRICK Bix Ada OUT Cleo 2 to go! Ace of \u2660\uFE0E A K",
+      "taps": [
+        "Ace of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 73,
+    "ready": 521.0252429,
+    "tapped": 524.0559691,
+    "at": {
+      "url": "/learn",
+      "step": "179",
+      "frame": null,
+      "words": "Last one! King of \u2660\uFE0E",
+      "all": "HAND 4 OF 4 SKIP US 9 THEM -4 HOSS WE NEED THE LAST 2 WE NEED THE LAST ONE \u002B1 TRICK Bix Ada OUT Cleo Last one! King of \u2660\uFE0E K",
+      "taps": [
+        "King of spades, playable"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ],
+        [
+          12,
+          "OUT"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 74,
+    "ready": 528.2413271,
+    "tapped": 530.1982002,
+    "at": {
+      "url": "/learn",
+      "step": "184",
+      "frame": null,
+      "words": "",
+      "all": "HAND 4 OF 4 SKIP US THEM -4 HOSS WE NEED THE LAST ONE WE MADE IT! \u002B1 TRICK Bix Ada Cleo HAND 4 OF 4 HOSS! \u002B12 You won all 6 on your own, so that\u2019s 12 points. SEE THE SCORE",
+      "taps": [
+        "SEE THE SCORE"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "shot": 75,
+    "ready": 530.6064353,
+    "tapped": 531.8871418,
+    "at": {
+      "url": "/learn",
+      "step": "185",
+      "frame": null,
+      "words": "",
+      "all": "HAND 4 OF 4 SKIP US THEM -4 HOSS WE NEED THE LAST ONE WE MADE IT! \u002B1 TRICK Bix Ada Cleo YOU WON! 21 to \u22124 You now know trick trump bid set bars Hoss Next, a real one with easy bots. You choose the cards, and the first team to 31 points wins. PLAY A REAL ONE Not now",
+      "taps": [
+        "PLAY A REAL ONE"
+      ],
+      "small": [
+        [
+          12,
+          "US"
+        ],
+        [
+          12,
+          "THEM"
+        ]
+      ]
+    }
+  },
+  {
+    "failed": "Locator.WaitForAsync: Timeout 60000ms exceeded.\nCall log:\n  - waiting for Locator(\u0022button[data-coach=focus]:not([disabled]), [data-testid=timeline-next]:not([disabled]), [data-testid=timeline-done]:not([disabled]), [data-testid=learn-name-field]\u0022).First to be visible",
+    "t": 592.2975188
+  }
+]
