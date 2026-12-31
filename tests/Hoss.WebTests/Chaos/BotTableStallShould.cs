@@ -140,6 +140,24 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await BotMovesOnTheSameHostAsync(gameId, ann, ready);
   }
 
+  /// <summary>
+  /// A database that hangs for a few minutes: no try fails, each is cancelled once its time is up, which has a retry rule of
+  /// its own (<see cref="GameMessageRetries"/> sends a cancelled try back to its queue).
+  /// </summary>
+  [Fact]
+  public async Task Move_a_bot_whose_turn_timed_out_on_every_try_once_the_database_is_back()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    Bots.TimeOut(gameId, times: 100);
+    await TrackAsync(() => ann.ReadyAsync());
+    var ready = (await DueTurnAsync(gameId)).Version;
+    (await SteadyState.DeadLettersAsync(Host)).Should().ContainSingle().Which.Should().Contain(nameof(BotTurn));
+
+    Bots.Clear();   // the database is back
+
+    await BotMovesOnTheSameHostAsync(gameId, ann, ready);
+  }
+
   [Fact]
   public async Task Move_a_bot_whose_driver_was_dead_lettered_once_the_database_is_back()
   {
