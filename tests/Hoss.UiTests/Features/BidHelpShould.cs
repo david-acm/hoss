@@ -15,7 +15,7 @@ public sealed class BidHelpShould : UiTest
 {
   private const int Ana = 1;
 
-  private IRenderedComponent<Game> OnYourBid(bool flag = true, bool first = true, int hand = 1, bool guided = true)
+  private IRenderedComponent<Game> OnYourBid(bool flag = true, bool first = true, int hand = 1, bool guided = true, Advice? advice = null, params BidView[] bids)
   {
     Flags.Set(new Dictionary<string, bool> { [HossFeatures.TapAndSee] = flag });
     Settings.SetGuided(guided);
@@ -23,7 +23,8 @@ public sealed class BidHelpShould : UiTest
     {
       HandNumber = hand,
       LegalBids = [Bid.Pass, Bid.One, Bid.Two, Bid.Three, Bid.Four, Bid.Five, Bid.Six, Bid.Hoss],
-      Advice = new Advice(AdviceReason.WhatYouCanMake) { Bid = Bid.Three, Trump = Suit.Hearts, Tricks = 3 },
+      Bids = bids,
+      Advice = advice ?? new Advice(AdviceReason.WhatYouCanMake) { Bid = Bid.Three, Trump = Suit.Hearts, Tricks = 3 },
     };
     Navigation.NavigateTo($"/games/{Code}/play?playerId={Ana}{(first ? "&first=true" : "")}");
     var cut = Render<Game>(p => p.Add(g => g.GameId, Code));
@@ -41,6 +42,36 @@ public sealed class BidHelpShould : UiTest
     TextOf(cut.Find("[data-testid=bid-hint]")).Should().StartWith("≈ 3 tricks if ♥");
     cut.FindAll("[data-testid=bid-pad] [data-coach=focus]").Select(b => b.GetAttribute("data-testid")).Should().Equal("bid-Three");
     cut.FindAll("[data-testid=bid-pad] button:not([disabled])").Should().HaveCount(8, "every bid is still theirs to make");
+  }
+
+  [Fact]
+  public void SayWhyPassIsLitWhenThePartnerHasTheBid()
+  {
+    // Seen on the dev site: "≈ 4 tricks if ♣ is trump" beside a lit PASS.
+    var cut = OnYourBid(advice: new Advice(AdviceReason.PartnerHasTheBid) { Bid = Bid.Pass, Trump = Suit.Clubs, Tricks = 4 },
+      bids: [new BidView(3, 2, Bid.Two)]);
+
+    TextOf(cut.Find("[data-testid=bid-hint]")).Should().Be("Cy has the bid, so pass");
+    cut.FindAll("[data-testid=bid-pad] [data-coach=focus]").Select(b => b.GetAttribute("data-testid")).Should().Equal("bid-Pass");
+  }
+
+  [Fact]
+  public void SayWhyPassIsLitWhenTheOthersWentHoss()
+  {
+    var cut = OnYourBid(advice: new Advice(AdviceReason.TheyWentHoss) { Bid = Bid.Pass, Trump = Suit.Clubs, Tricks = 3 },
+      bids: [new BidView(2, 1, Bid.Hoss)]);
+
+    TextOf(cut.Find("[data-testid=bid-hint]")).Should().Be("Ben went Hoss, so pass");
+  }
+
+  [Theory]
+  [InlineData(4, "3 is enough to win the bid")]
+  [InlineData(3, "≈ 3 tricks if ♣")]
+  public void SayWhyALowerBidThanTheEstimateIsLit(int tricks, string says)
+  {
+    var cut = OnYourBid(advice: new Advice(AdviceReason.LeastThatWins) { Bid = Bid.Three, Trump = Suit.Clubs, Tricks = tricks });
+
+    TextOf(cut.Find("[data-testid=bid-hint]")).Should().StartWith(says);
   }
 
   [Theory]

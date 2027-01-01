@@ -282,6 +282,15 @@ public sealed record TableWords
   /// <summary>Guided mode's bid hint (tricks, suit symbol): "≈ 3 tricks if ♠ is trump".</summary>
   public required Func<int, string, string> BidHint { get; init; }
 
+  /// <summary>Why PASS is lit (the partner's name): "Ada has the bid, so pass".</summary>
+  public required Func<string, string> PartnerHasTheBid { get; init; }
+
+  /// <summary>Why PASS is lit (who went Hoss): "Cleo went Hoss, so pass".</summary>
+  public required Func<string, string> TheyWentHoss { get; init; }
+
+  /// <summary>Why a low bid is lit (the bid): "3 is enough to win the bid".</summary>
+  public required Func<string, string> EnoughToWinTheBid { get; init; }
+
   // The score, the side panel and the info sheet.
 
   public required string Us { get; init; }

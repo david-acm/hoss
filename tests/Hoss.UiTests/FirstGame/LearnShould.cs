@@ -457,6 +457,7 @@ public sealed class LearnShould : UiTest
     NextTap(cut);
     cut.FindAll($"[data-testid=bid-pad] {Tap}").Select(b => b.GetAttribute("data-testid")).Should()
       .Equal("bid-Pass", "bid-Three", "bid-Four", "bid-Five", "bid-Six", "bid-Hoss");
+    cut.FindAll("[data-testid=hand] button[disabled]").Should().BeEmpty("the learner counts on these cards, so none is dimmed");
 
     cut.Find($"[data-testid=bid-{bid}]").Click();
 

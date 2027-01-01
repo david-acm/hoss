@@ -1100,7 +1100,8 @@
   /// the first hands after the first game; otherwise null, and the status line is as it always was.
   /// </summary>
   private string? BidHintOf(TableView view) =>
-    (view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint)) || HelpsWithTheBid(view) ? BidHint.For(view.Advice, W) : null;
+    HelpsWithTheBid(view) ? BidHint.Beside(view)
+    : view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Advice, W) : null;
 
   /// <summary>How many hands a player fresh from the first game gets the bid hint and the suggested bid lit.</summary>
   private const int HandsWithBidHelp = 3;

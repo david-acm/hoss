@@ -16,7 +16,8 @@ and one with every card face up.
 4. **The summary**: the six words of the lesson, each with what it means.
 5. **PLAY A REAL ONE**: an ordinary table of Easy bots with Guided on, to 31. The last screen says that a card and a trump suit take
    a second tap there (PLAY, CONFIRM). In its first three hands (`?first=true`) the bid hint shows on the player's bid ("≈ 3 tricks
-   if ♠ is trump") and the bid it comes to is lit; every other bid stays open. It needs this flag and Guided, not `BidHint`. With
+   if ♠ is trump") and the suggested bid is lit; every other bid stays open. Where the estimate would argue against the lit bid the
+   hint says why instead ("Ada has the bid, so pass"). It needs this flag and Guided, not `BidHint`. With
    this flag on, HOSS looks like the other bids at every table: the lesson teaches that gold is the thing to tap. "Not now" goes to
    the landing page.
 

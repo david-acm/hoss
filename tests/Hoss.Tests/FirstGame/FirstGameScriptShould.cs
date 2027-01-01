@@ -204,15 +204,13 @@ public sealed class FirstGameScriptShould
   [Fact]
   public void Let_the_learner_choose_and_come_back_to_the_hand()
   {
-    foreach (var first in new[] { FirstGameTake.Written, FirstGameTake.KingFirst })
+    foreach (var steps in new[] { FirstGameTake.Written, FirstGameTake.KingFirst }.Select(FirstGameScript.StepsAfter))
     {
-      var steps = FirstGameScript.StepsAfter(first);
       var choices = steps.Where(s => s.Choices.Count > 0).ToList();
       choices.Select(s => (s.Moment.Hand, s.Tap)).Should().Equal((2, FirstGameTap.Bid), (3, FirstGameTap.Card));
       foreach (var step in choices)
-        foreach (var choice in step.Choices.Where(c => c.Aside.Count > 0))
+        foreach (var last in step.Choices.Where(c => c.Aside.Count > 0).Select(c => c.Aside[^1]))
         {
-          var last = choice.Aside[^1];
           last.Moment.Should().Be(step.Moment, "the hand goes on from where it was");
           last.Tap.Should().NotBeNull();
         }

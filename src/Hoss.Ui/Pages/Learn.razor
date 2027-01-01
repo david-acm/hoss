@@ -176,7 +176,7 @@
     <div class="hand-row @(raised.Count > 0 ? "look" : "")" style="@DealFrom(view)">
       @if (view.Hand.Count > 0)
       {
-        <Hand Cards="view.Hand" Trump="@(step.HideTrump ? null : view.Trump)" Guided="true" Playable="@(raised.Count > 0 || LooksAtTheHand(step) ? null : CardsOf(step))"
+        <Hand Cards="view.Hand" Trump="@(step.HideTrump ? null : view.Trump)" Guided="true" Playable="@(raised.Count > 0 || NeedsTheHand(step) ? null : CardsOf(step))"
               Glow="@(raised.Count > 0 ? raised : CardsOf(step))" SelectedChanged="PlayedAsync"
               Dealt="@(_motion.Dealt && step.Title is not null)" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" />
       }
@@ -454,7 +454,8 @@
   private static IReadOnlySet<Card> RaisedIn(TableView view, FirstGameStep step) =>
     step.Look.Select(l => l.Card).OfType<Card>().Where(view.Hand.Contains).ToHashSet();
 
-  private static bool LooksAtTheHand(FirstGameStep step) => step.Look.Any(l => l.Spot == FirstGameSpot.Hand);
+  /// <summary>The whole hand stays bright: the words are about it, or the learner counts on it to choose a bid.</summary>
+  private static bool NeedsTheHand(FirstGameStep step) => step.Look.Any(l => l.Spot == FirstGameSpot.Hand) || step.Choices.Any(c => c.Bid is not null);
 
   /// <summary>More than one thing may be tapped: they glow, and no finger says which.</summary>
   private bool Choosing => _scene == Scene.FirstTrick || Step.Choices.Count > 0;
