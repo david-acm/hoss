@@ -370,10 +370,12 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       const corner = [...document.querySelectorAll('[data-testid=corner-bar] button')].map(box);
       for (const mine of document.querySelectorAll('.top .progress, .top .leave, .path .head'))
         if (corner.some(c => c.left < box(mine).right && c.bottom > box(mine).top && c.right > box(mine).left && c.top < box(mine).bottom)) found.push(`${mine.className} is under the corner buttons`);
+      const road = document.querySelector('.path'), map = document.querySelector('.path .map');
+      if (road && road.scrollHeight > Math.max(road.clientHeight, map.offsetHeight) + 1) found.push(`the drawing makes the path scroll: ${road.scrollHeight}px`);
       const labels = [...document.querySelectorAll('.stop .name, .stop .under, .path .real, .path .knows')];
       for (const label of labels) {
         const l = box(label), own = box(label.closest('button'));
-        if (label.scrollWidth > label.clientWidth + 1 && label.matches('.real, .knows') || l.right > own.right + 1 || l.left < own.left - 1 || l.top < own.top - 1 || l.bottom > own.bottom + 1) found.push(`"${label.textContent.trim()}" leaves its button`);
+        if (label.scrollWidth > label.clientWidth + 1 || l.right > own.right + 1 || l.left < own.left - 1 || l.top < own.top - 1 || l.bottom > own.bottom + 1) found.push(`"${label.textContent.trim()}" leaves its button`);
         for (const other of labels) {
           const o = box(other.closest('button'));
           if (other.closest('button') !== label.closest('button') && o.left < own.right - 2 && o.right > own.left + 2 && o.top < own.bottom - 2 && o.bottom > own.top + 2) found.push(`"${label.textContent.trim()}" lies on "${other.textContent.trim()}"`);

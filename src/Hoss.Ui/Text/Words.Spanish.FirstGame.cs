@@ -26,7 +26,7 @@ public sealed partial record Words
     Start = taps => $"Empezar: {taps} toques",
     GoOn = (tap, taps) => $"Seguir: toque {tap} de {taps}",
     PlayAgain = "Jugar otra vez",
-    AfterMission = mission => $"Después de la misión {mission}",
+    AfterMission = mission => $"Tras la misión {mission}",
     ARealGame = "Una de verdad",
 
     RewardTitles = ["¡Ganaste una mano!", "¡El trump les gana a todos!", "¡Promesa cumplida!", "¡Promesa rota!", "¡Eso es un Hoss!"],

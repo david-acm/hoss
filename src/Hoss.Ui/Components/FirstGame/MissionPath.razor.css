@@ -105,13 +105,13 @@
   left: calc((var(--x) - var(--side)) * var(--u));
 }
 
-.stop:nth-child(even) { left: calc((var(--x) + var(--side) - 236) * var(--u)); }
+.stop:nth-child(even) { left: calc((var(--x) + var(--side) - 270) * var(--u)); }
 
 .stop > button {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: calc(236 * var(--u));
+  width: calc(270 * var(--u));
   height: calc(62 * var(--u));
   padding: 0 calc(10 * var(--u)) 0 calc((2 * var(--side) + 6) * var(--u));
   border: 0;
@@ -137,6 +137,9 @@
 
 .stop { z-index: 1; }
 .stop:nth-child(even) > button::after { inset: calc(4 * var(--u)) calc((2 * var(--side) - 4) * var(--u)) calc(4 * var(--u)) 0; }
+
+.name,
+.under { white-space: nowrap; }
 
 .name {
   font-weight: 700;
