@@ -414,7 +414,7 @@ as in step 1.
 | `AVAILABILITY_TEST` | unset: **off**, no uptime test and no site-down alert (the 5xx and exception alerts still run) | `true` turns on the prod availability test (every 5 minutes) and its site-down alert: do it before App Store submission. About $31 a month of test runs ([deploy.md](deploy.md#uptime-and-error-alerts)). |
 | `AZURE_LOCATION` | `eastus2` | Leave it unless you have a reason. Farkle's subscription was offer-restricted in `eastus` for some services, and a new subscription on the same account usually has the same restrictions. Changing it after the first deploy fails, because the resource group already exists in the old region. |
 | `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
-| `DATABASE_SKU` | unset: `S0`, from `infra/env/prod.bicepparam` | `Serverless` only to go back to serverless (see the rollback in `deploy.md`). Not `FreeServerless` for the existing database: the free offer only applies to a database when it is first created, and one that left it can't rejoin. |
+| `DATABASE_SKU` | unset: `S0`, from `infra/env/prod.bicepparam` | `Serverless` only to go back to serverless, and only together with `MIN_REPLICAS=0` (see the rollback in `deploy.md`). Not `FreeServerless` for the existing database: the free offer only applies to a database when it is first created, and one that left it can't rejoin. |
 | `MIN_REPLICAS` | unset: `1`, from `infra/env/prod.bicepparam`: always on, at the idle rate while it is quiet ([deploy.md](deploy.md#always-on)) | `0` goes back to scaling to zero after an hour without traffic. Never pair a warm app (or the hour's cooldown) with a serverless database: a running app keeps it online. |
 
 ```bash
@@ -689,7 +689,7 @@ parameter file's default (a new one could take the free offer, with `DATABASE_SK
 
 From [`deploy.md`](deploy.md#always-on), with the defaults (`S0` database, the app always on): **about $37 to $49 a
 month**, ~$15 for the S0 database, ~$5 for the Basic container registry, and about $17 to $29 for the app. That is an
-estimate from a few hours of readings; if Azure never counts the app as idle it is about $54. The $30 budget's 80% and 100%
+estimate from a few readings; if Azure never counts the app as idle it is about $54. The $30 budget's 80% and 100%
 emails (`BUDGET_ALERT_EMAIL`) come every month at that level; `monthlyBudgetAmount` in `infra/env/prod.bicepparam` moves it.
 Don't combine a serverless database with an app that is always on, or with a long cooldown: on `Serverless` that is
 about $190 a month. Because Hoss has its own

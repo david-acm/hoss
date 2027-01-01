@@ -110,23 +110,25 @@ staging). An app that is always on uses it up in just over 4 days, whatever the 
 | all | $10 | $30 |
 
 On 1 January 2027, 62 of the 75 minutes without a request (83%) were under both limits, and 73% of the 85 minutes read would
-count as idle. That was one holiday midday; busier hours have fewer minutes without a request, and by the same 83% about 20% to
-50% of theirs would count. So **expect about $17 to $29 a month for the app**, against about $34
-before. What would make that wrong:
+count as idle. That was one holiday midday. In two readings from the day before, 61% and 24% of the minutes had no request; if the
+same 83% of those were under the limits, 50% and 20% would count. So the app costs **between $10 and $34 a month, probably $17 to
+$29**, against about $34 before. What would make that wrong:
 
 - Azure doesn't say how it measures the limits when it bills. The metrics are averages over a minute; the bill is by the second.
 - An open page holds a WebSocket. If Azure counts that as a request being handled, a minute with a quiet table or a
   forgotten tab is active, though the metrics show no request in it.
 - More traffic means fewer idle minutes. A change that makes the quiet server chattier can push it over the limit.
 
-It can't cost noticeably more than before: an app that is never idle costs what one costs that never sleeps.
+At today's traffic it can't cost noticeably more than before: an app that is never idle costs what one costs that never sleeps.
+If visits became so rare that the app would sleep most of the day, `MIN_REPLICAS=0` would be the cheaper one again (row 2 of
+the table above).
 
 **Is the idle rate really billed?** Azure portal → Cost Management → Cost analysis, scope `rg-hoss-prod`, this month, **Group
 by: Meter**, **Granularity: Daily**, filter **Service name: Azure Container Apps**. The idle rate has its own meters, `Standard
 vCPU Idle Usage` and `Standard Memory Idle Usage`, beside the two `Active Usage` ones. A whole day of the four together says it at
 a glance: about $1.30 means never idle, $0.84 half the time, $0.39 always. Two delays: free usage
-[doesn't appear](https://learn.microsoft.com/azure/container-apps/billing#consumption-plan), so a month's first 4 or 5 days show little
-or nothing, and a day's cost takes [8 to 72 hours](https://learn.microsoft.com/azure/cost-management-billing/costs/understand-cost-mgt-data#cost-and-usage-data-updates-and-retention)
+[doesn't appear](https://learn.microsoft.com/azure/container-apps/billing#consumption-plan), so a month's first 4 or 5 days may show
+little or nothing, and a day's cost takes [8 to 72 hours](https://learn.microsoft.com/azure/cost-management-billing/costs/understand-cost-mgt-data#cost-and-usage-data-updates-and-retention)
 to arrive. If no idle meter shows after that, read `RxBytes`, `UsageNanoCores` and `Requests` again
 ([A quiet server](telemetry.md#a-quiet-server)).
 
@@ -189,8 +191,9 @@ serverless (auto-pausing, billed per vCore-second) and nothing lost; fix the cau
 
 ### Rolling back to serverless
 
-Set the repository variable `DATABASE_SKU=Serverless` (not `FreeServerless`: a database can't rejoin the
-free offer, and the template would ask it to) and re-run CD - Deploy; the Bicep scales the same database
+Set the repository variables `DATABASE_SKU=Serverless` (not `FreeServerless`: a database can't rejoin the
+free offer, and the template would ask it to) and **`MIN_REPLICAS=0`** (an app that is [always on](#always-on) never lets
+the database pause: about $190 a month), and re-run CD - Deploy; the Bicep scales the same database
 back to General Purpose serverless (32 GB, auto-pause after 15 minutes). Pair it with a short cooldown
 again, or it bills for every hour the app runs: set `scaleToZeroAfterSeconds = 300` in
 `infra/env/prod.bicepparam`. Data is never at risk in either direction: a tier change is an in-place scale,
