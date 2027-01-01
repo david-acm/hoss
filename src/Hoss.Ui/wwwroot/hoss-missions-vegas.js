@@ -32,7 +32,8 @@ const bulbs = (w, h, step, t, on = 1) => {
   }).join('');
 };
 
-const chip = (r, colour, rim = WHITE) => `<circle r="${r}" fill="${colour}"/>${times(6, i => `<path d="M${n(-r * .2)} ${n(-r * .98)}H${n(r * .2)}L${n(r * .15)} ${n(-r * .7)}H${n(-r * .15)}Z" fill="${rim}" transform="rotate(${i * 60})"/>`)}<circle r="${n(r * .72)}" fill="${NIGHT}"/><circle r="${n(r * .72)}" fill="none" stroke="${rim}" stroke-width="${n(r * .05)}" opacity=".7"/>`;
+/** A playing card as a neon sign: dark glass with a tube round its edge, and what it shows. */
+const neonCard = (w, h, colour, inner = '', lit = 1) => `<path d="${box(w, h, w * .14)}" fill="${NIGHT}"/>${tube(box(w, h, w * .14), colour, w * .055, { lit })}${inner}`;
 
 const defs = `<defs>
   <linearGradient id="v-sky" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="222"><stop offset="0" stop-color="${NIGHT}"/><stop offset=".55" stop-color="#26104E"/><stop offset=".85" stop-color="#6A1B73"/><stop offset="1" stop-color="#D23A78"/></linearGradient>
@@ -112,10 +113,11 @@ const ICONS = [
   tube('M-5 16V2L-1 -2', THEM, 2.6) + tube('M4 2L13 7L9 17L-1 12Z', THEM, 2.2),
   [[-8, -8, 'JD'], [8, 8, 'JH']].map(([x, r, c]) => at(x, 1, card(c, 21), { r })).join(''),
 ];
-const COLOURS = ['#0091C7', '#C4164A', '#1C8F4E', '#B0268A', '#8A5B00'];
+const COLOURS = [CYAN, PINK, GREEN, VIOLET, ORANGE];
 
-const stop = (i, state) => `<ellipse cy="33" rx="30" ry="6" fill="${state === 'later' ? '#000' : state === 'now' ? YELLOW : CYAN}" opacity=".25"/>`
-  + (state === 'now' ? tube(ring(38), YELLOW, 3.2) : '') + chip(32, state === 'later' ? '#4B4580' : COLOURS[i], state === 'later' ? '#8D86C4' : WHITE) + (state === 'later' ? LOCK : ICONS[i]);
+const stop = (i, state) => `<ellipse cy="36" rx="30" ry="6" fill="${state === 'later' ? '#000' : state === 'now' ? YELLOW : CYAN}" opacity=".25"/>`
+  + (state === 'now' ? tube(box(64, 78, 12), YELLOW, 3.2) : '')
+  + neonCard(52, 66, COLOURS[i], state === 'later' ? LOCK : ICONS[i], state === 'later' ? 0 : 1);
 
 const marker = letter => `<path d="M0 23L-7 12H7Z" fill="${YELLOW}"/><circle r="21" fill="${YELLOW}" opacity=".22"/><circle r="17" fill="url(#v-gold)" stroke="${NIGHT}" stroke-width="2"/>${letters(letter, 1, 7, 15, NIGHT)}`;
 
@@ -123,7 +125,8 @@ const marker = letter => `<path d="M0 23L-7 12H7Z" fill="${YELLOW}"/><circle r="
 
 const sweep = (t, colour) => at(195, 540, times(5, i => `<path d="M-8 0L-90 -900H90L8 0Z" fill="${colour}" opacity=".07" transform="rotate(${n((i - 2) * 24 + Math.sin(t / 1100 + i * 1.7) * 9)})"/>`));
 const floor = (y = 446) => `<ellipse cx="195" cy="${y}" rx="170" ry="16" fill="${VIOLET}" opacity=".22"/>`;
-const stack = (x, y, count, colour, up) => at(x, y + (1 - up) * 190, times(count, i => `<g transform="translate(0 ${-i * 11})"><path d="M-34 0V9A34 11 0 0 0 34 9V0Z" fill="${colour}"/>${[-22, 0, 22].map(px => `<path d="M${px - 5} ${n(9.5 - Math.abs(px) * .16)}V${n(18.5 - Math.abs(px) * .16)}H${px + 5}V${n(9.5 - Math.abs(px) * .16)}Z" fill="${WHITE}" opacity=".85"/>`).join('')}<ellipse rx="34" ry="11" fill="${colour}"/><ellipse rx="34" ry="11" fill="none" stroke="${WHITE}" stroke-width="1" opacity=".5"/>${i === count - 1 ? `<ellipse rx="21" ry="6.5" fill="${NIGHT}"/>` : ''}</g>`));
+/** A trick as a sign: its four cards fanned, `lit` with a tick as it is won. */
+const trick = lit => [-14, 14, -5, 5].map(r => at(0, 72, at(0, -72, neonCard(66, 96, US, '', lit)), { r })).join('') + tube('M-19 1L-5 16L21 -16', US, 7, { lit });
 const coins = (i, colour) => i % 3 ? `<circle r="6" fill="${colour}"/><circle r="3.4" fill="none" stroke="${NIGHT}" stroke-width="1.2" opacity=".6"/>` : `<rect x="-5" y="-3" width="10" height="6" rx="1" fill="${colour}"/>`;
 /** A firework: sparks out from one point, then falling and fading. */
 const firework = (t, x, y, colour, size = 1) => t <= 0 || t > 1500 ? '' : at(x, y, times(14, i => {
@@ -134,12 +137,12 @@ const firework = (t, x, y, colour, size = 1) => t <= 0 || t > 1500 ? '' : at(x, 
 const comesOn = k => k <= 0 ? 0 : k < .35 ? k / .35 * .8 : k < .55 ? mix(.8, .25, (k - .35) / .2) : mix(.25, 1, clamp((k - .55) / .3));
 
 const rewards = [
-  t => {   // four cards land inside a sign of running lights, and the chips pile up beside them: one trick, yours
+  t => {   // four cards land inside a sign of running lights, and four small ones light up beside them: one trick, yours
     const all = ['10D', 'QD', '9D', 'AD'], from = [[-80, 60], [470, 80], [-80, 560], [470, 600]], lit = comesOn(part(t, 950, 1500));
     return sweep(t, CYAN) + floor()
       + at(195, 236, `<path d="${box(264, 260, 20)}" fill="${DARK}" opacity="${n(.85 * part(t, 700, 1000))}"/>${tube(box(244, 240, 14), US, 4, { lit })}${part(t, 700, 1000) >= 1 ? bulbs(272, 268, 22, t, lit) : ''}`)
       + at(195, 236, all.map((c, i) => { const k = out(part(t, i * 130, 520 + i * 130)); return at(mix(from[i][0] - 195, (i - 1.5) * 19, k), mix(from[i][1] - 236, 0, k), card(c, 118), { r: mix(160 * (i % 2 ? 1 : -1), (i - 1.5) * 9, k) }); }).join(''), { s: 1 + .06 * Math.sin(part(t, 1400, 1750) * Math.PI) })
-      + stack(66, 430, 4, '#C4164A', spring(part(t, 1150, 1750))) + stack(146, 444, 6, '#0091C7', spring(part(t, 1250, 1850))) + stack(226, 444, 5, '#1C8F4E', spring(part(t, 1350, 1950))) + stack(308, 430, 7, '#B0268A', spring(part(t, 1450, 2050)))
+      + [['S', CYAN], ['H', PINK], ['C', GREEN], ['D', VIOLET]].map(([kind, colour], i) => at(66 + i * 86, 420 + (i % 3 ? 10 : 0), neonCard(56, 76, colour, suitTube(kind, 0, 0, 34, colour, 2.6)), { s: spring(part(t, 1150 + i * 100, 1750 + i * 100)), r: (i - 1.5) * 5 })).join('')
       + burst(t - 1450, 195, 270, 30, [US, YELLOW, FACE], { piece: coins });
   },
   t => {   // the nine of hearts hops on the king of spades and knocks it over; a heart lights up behind it, and a crown
@@ -151,21 +154,12 @@ const rewards = [
       + (cap > 0 ? at(195, mix(0, 196, out(cap)) - Math.abs(Math.sin(part(t, 1850, 2150) * Math.PI)) * 16, tube('M-42 0L-50 -48L-22 -26L0 -62L22 -26L50 -48L42 0Z', YELLOW, 5) + [[-50, -48], [0, -62], [50, -48]].map(([bx, by]) => `<circle cx="${bx}" cy="${by}" r="6" fill="#FFF3A8"/>`).join('')) : '')
       + burst(t - 1850, 195, 220, 30, [PINK, YELLOW, FACE], { piece: coins });
   },
-  t => {   // a slot machine: three reels stop one after another, each on a trick, and your flag lights up on top
-    const ends = [900, 1300, 1700], lit = comesOn(part(t, 1750, 2200)), pull = Math.sin(part(t, 0, 500) * Math.PI);
-    const reel = (i, x) => {
-      // What goes by, and last of all the tick; the strip slows down and stops on it.
-      const k = out(part(t, 150, ends[i])), strip = k * 12, top = Math.floor(strip), won = t >= ends[i];
-      const sign = j => j === 12 ? tube('M-17 2L-5 15L19 -14', US, 6) : suit('SHDC'[(j + i) % 4], 0, 0, 44, 'HD'.includes('SHDC'[(j + i) % 4]) ? RED : '#14142B');
-      const clip = `v-reel-${i}`;
-      return at(x, 0, `<clipPath id="${clip}"><rect x="-32" y="-42" width="64" height="84" rx="6"/></clipPath><rect x="-32" y="-42" width="64" height="84" rx="6" fill="${won ? '#0F2A4A' : FACE}"/><g clip-path="url(#${clip})">${[0, 1].map(j => top + j <= 12 ? at(0, (strip - top - j) * 84, sign(top + j)) : '').join('')}</g>${won ? tube(box(64, 84, 6), US, 3) : `<rect x="-32" y="-42" width="64" height="84" rx="6" fill="none" stroke="#5B3FA8" stroke-width="3"/>`}`);
-    };
+  t => {   // your three tricks light up one after another, and your flag over them
+    const lit = comesOn(part(t, 1850, 2300));
     return sweep(t, CYAN) + floor(456)
-      + at(195, 330, `<path d="M-132 118L-120 -74H120L132 118Z" fill="#4A1F8C"/><path d="M-120 -74H120L124 -10H-124Z" fill="#6A2DB8"/><path d="${box(226, 112, 12)}" fill="${NIGHT}"/>${reel(0, -72)}${reel(1, 0)}${reel(2, 72)}<path d="M-98 76H98V98H-98Z" fill="${NIGHT}"/>${times(12, i => `<circle cx="${-88 + i * 16}" cy="87" r="4" fill="${YELLOW}" opacity="${n(.3 + .7 * Math.max(0, Math.cos((i / 3 - t / 900) * Math.PI * 2)))}"/>`)}
-        <path d="M128 30H150V${n(-30 + pull * 50)}" fill="none" stroke="#A8A2D8" stroke-width="8" stroke-linejoin="round"/><circle cx="150" cy="${n(-38 + pull * 50)}" r="13" fill="${PINK}"/>`)
-      + at(195, 250, `<path d="M-108 6C-108 -60 108 -60 108 6Z" fill="${DARK}"/>${tube('M-108 6C-108 -60 108 -60 108 6', YELLOW, 4, { lit: mix(.35, 1, lit) })}`)
-      + at(160, 226, tube('M0 0V-150', WHITE, 4, { lit: mix(.3, 1, lit) }) + tube('M0 -146C30 -160 48 -130 92 -144L80 -112L92 -82C50 -68 30 -98 0 -84', US, 5, { lit: mix(.12, 1, lit) }) + at(40, -101, letters('3', 0, 0, 34, US), { o: mix(.15, 1, lit) }))
-      + burst(t - 2000, 215, 120, 34, [US, YELLOW, FACE], { piece: coins });
+      + at(163, 272, tube('M0 0V-165', WHITE, 4, { lit: mix(.3, 1, lit) }) + tube('M0 -161C30 -175 48 -145 92 -159L80 -127L92 -97C50 -83 30 -113 0 -99', US, 5, { lit: mix(.12, 1, lit) }) + at(40, -116, letters('3', 0, 0, 34, US), { o: mix(.15, 1, lit) }))
+      + [0, 1, 2].map(i => { const k = out(part(t, i * 110, 420 + i * 110)); return at(74 + i * 121, mix(620, 350, k), trick(comesOn(part(t, 300 + i * 500, 720 + i * 500))), { s: .94 + .1 * Math.sin(part(t, 300 + i * 500, 700 + i * 500) * Math.PI) }); }).join('')
+      + burst(t - 2150, 215, 120, 34, [US, YELLOW, FACE], { piece: coins });
   },
   (t, word) => {   // your ace flies into their sign: it dims, goes dark and hangs by one corner
     const fly = part(t, 250, 650), swing = into(part(t, 1050, 1450)), sway = swing >= 1 ? Math.sin((t - 1450) / 170) * 7 * clamp(1 - (t - 1450) / 1100) : 0, stamp = part(t, 1600, 1850), hit = part(t, 650, 950), shake = hit > 0 && hit < 1 ? Math.sin(hit * 40) * 6 * (1 - hit) : 0;
