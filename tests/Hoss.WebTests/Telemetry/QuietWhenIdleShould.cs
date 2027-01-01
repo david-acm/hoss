@@ -56,6 +56,24 @@ public class QuietWhenIdleShould(AppFixture fixture) : IntegrationTest(fixture)
       .Should().Be(warned ? LogLevel.Warning : LogLevel.Information);
   }
 
+  [Fact]
+  public void Read_the_setting_from_a_store_that_joins_the_configuration_last()
+  {
+    // As in Program: AddHoss comes before the store.
+    var configuration = new ConfigurationManager();
+    var services = new ServiceCollection().AddLogging().AddSingleton<IConfiguration>(configuration)
+      .AddHoss("Server=never-connected;Database=none;Integrated Security=true;Encrypt=True");
+    configuration[QuietServer.Key] = "false";
+    using var provider = services.BuildServiceProvider();
+    var options = new WolverineOptions();
+
+    foreach (var extension in provider.GetServices<IWolverineExtension>().OfType<QuietServer>())
+      extension.Configure(options);
+
+    options.Durability.ScheduledJobPollingTime.Should().Be(new WolverineOptions().Durability.ScheduledJobPollingTime);
+    provider.GetServices<IWolverineExtension>().OfType<QuietServer>().Should().ContainSingle("Wolverine runs it as the host starts");
+  }
+
   [Theory]
   [InlineData(null, false)]
   [InlineData("false", true)]

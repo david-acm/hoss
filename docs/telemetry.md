@@ -270,12 +270,13 @@ Wolverine's heartbeat (`HealthCheckPollingTime`, 10 s) is left alone: it is how 
 
 **The way back:** all three go back to their defaults with one setting in the App Configuration store
 ([feature flags](feature-flags.md#the-store)), and no code change or deploy. The server reads it only as it starts, so restart it
-after: open tables lose their connection for some seconds and then go on.
+after: open tables lose their connection while it starts, about 20 seconds, and then go on.
 
 ```bash
 STORE=$(az appconfig list -g rg-hoss-shared --query "[0].name" -o tsv)
 
-# the old timings and Live Metrics (the dev site's setting has --label dev)
+# production. For the dev site add --label dev to both kv commands, and use rg-hoss-dev and ca-hoss-web-dev below.
+# the old timings and Live Metrics
 az appconfig kv set --name "$STORE" --key Hoss:QuietServer --value false --auth-mode login --yes
 
 # quiet again
@@ -283,11 +284,12 @@ az appconfig kv delete --name "$STORE" --key Hoss:QuietServer --auth-mode login 
 
 # restart, after either
 RG=rg-hoss-prod; APP=ca-hoss-web-prod
-REV=$(az containerapp show -g $RG -n $APP --query properties.latestRevisionName -o tsv)
+REV=$(az containerapp show -g $RG -n $APP --query properties.latestReadyRevisionName -o tsv)
 az containerapp revision restart -g $RG -n $APP --revision "$REV"
 ```
 
-The server logs `Quiet server: True` or `False` as it starts (category `Hoss.QuietServer`). A deploy keeps the setting: the
+The server writes `Quiet server: True` or `False` to its console log as it starts
+(`az containerapp logs show -g $RG -n $APP --type console --tail 200`), too early for Application Insights. A deploy keeps the setting: the
 Bicep creates the store and writes no settings in it, and each new version reads it. If the store can't be reached at the
 start, the server is quiet.
 
