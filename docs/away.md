@@ -68,7 +68,7 @@ What it can't tell apart: a player whose phone has died from one who closed the 
 (both are given the time). For a few seconds in a deploy a page can already be on the new server while the old one, not yet told to stop, still counts
 its old connection. That can cost a seat in the worst case, and one tap has it back (the new server doesn't know why it was left).
 
-**App versions:** iPhone 1.0 and 1.0.1 don't say whether they are on screen, so the server never counts them: their players leave with the button
+**App versions:** iPhone up to 1.0.2 doesn't say whether it is on screen, so the server never counts it: its players leave with the button
 only, as before. At a table with newer players they do see "ANA LEFT" and can give the seat to a bot.
 
 ## Setting it in production

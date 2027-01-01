@@ -29,7 +29,7 @@ var sizes = {
 param databaseSku = sizes[size].databaseSku
 param webCpu = sizes[size].webCpu
 
-// Prod scales to zero after an hour; a run lasts less than that, so it would never scale down mid-run either. 1 keeps
+// Prod scales to zero after a few quiet minutes, and a run is never quiet for that long. 1 keeps
 // the one replica warm from the deploy to the delete, so a pause between the readiness check and the first table (or a
 // quiet minute in a ramp) can never add a cold start to the numbers. The same replica, so nothing else differs; the
 // resource group lives an hour or two, so the warm replica costs cents. maxReplicas stays 1 (no SignalR backplane).

@@ -24,7 +24,7 @@ the commit's CI being green.
 | SQL logical server | `sql-hoss-prod-<suffix>` | **Entra-only auth.** The deploying identity is the Entra admin. Firewall: "allow Azure services". |
 | SQL database | `sqldb-hoss` | `S0` (Standard, 10 DTU, 250 GB, always on); see [Database SKU](#database-sku-and-replicas). |
 | Container Apps environment | `cae-hoss-prod` | Consumption plan. |
-| Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas; scales to zero after an hour without traffic. Its setting `Api__Address`, the app's own `https://<fqdn>/`, is where the pages, which run in the app, call its API and game hub; Bicep fills it in. |
+| Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas; scales to zero after 10 minutes without traffic. Its setting `Api__Address`, the app's own `https://<fqdn>/`, is where the pages, which run in the app, call its API and game hub; Bicep fills it in. |
 | App Configuration | `appcs-hoss-<suffix>` in `rg-hoss-shared` | The [feature flags](feature-flags.md). **Free** tier, one store shared by prod (no label) and dev (label `dev`), local auth off: the app's identity reads it with App Configuration Data Reader, its endpoint is the setting `AppConfiguration__Endpoint`. |
 | Budget | `hoss-budget-prod` | Emails at 80% and 100% of $30/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
 | Uptime and error alerts | `webtest-hoss-ready-prod`, `alert-hoss-*-prod`, `ag-hoss-owner-prod` | Prod only, only if `BUDGET_ALERT_EMAIL` is set: an availability test on `/health/ready` (off until `AVAILABILITY_TEST=true`) and three alert rules emailing that address. See [Uptime and error alerts](#uptime-and-error-alerts). |
@@ -57,13 +57,14 @@ The files involved:
 ## Database SKU and replicas
 
 Prod's sizing is in `infra/env/prod.bicepparam`: an **`S0`** database (Standard, 10 DTU), **`MIN_REPLICAS=0`**, and the
-app scaling to zero only after **an hour without traffic** (`scaleToZeroAfterSeconds = 3600`). The
+app scaling to zero after **10 minutes without traffic** (`scaleToZeroAfterSeconds = 600`; an hour until
+December 2026), but [never under a player at a table](#a-quiet-table). The
 repository variables `DATABASE_SKU` and `MIN_REPLICAS` override the first two when set; unset, the file
 decides. Dev's sizing is fixed in `infra/env/dev.bicepparam` (free serverless database, 5-minute cooldown).
 
 | Setting | Monthly cost (approx.) | Behaviour |
 |---|---|---|
-| **`S0` + `MIN_REPLICAS=0`, 1 h cooldown** (prod) | ~$20-22 typical (see below) | The database never sleeps. The app stays up for an hour after the last request, then scales to zero; the next visit waits for the app's cold start (about 20 s), not for a database. |
+| **`S0` + `MIN_REPLICAS=0`, 10 min cooldown** (prod) | ~$20-22 typical (see below) | The database never sleeps. The app stays up for 10 minutes after the last request, then scales to zero; the next visit waits for the app's cold start (about 20 s), not for a database. |
 | `FreeServerless` + `MIN_REPLICAS=0`, 5 min cooldown (dev; prod until this change) | ~$5 (the registry) | The database pauses 15 minutes after the app has gone (fixed by Azure for the free offer), so the first request after idle pays the container start **plus** up to ~1 min of database resume. 100,000 vCore-seconds a month (about 55 hours online at 0.5 vCore); when they run out the database **pauses until next month**: no bill, but no game. |
 | `Serverless` + `MIN_REPLICAS=0` | ~$5 + usage | Like the free offer, billed per vCore-second with no monthly cap. |
 | `Basic` + `MIN_REPLICAS=0`, 1 h cooldown (prod until the move to S0) | ~$10-12 typical | The same, with a 5 DTU database: about 10 tables at once, against about 25 on S0. |
@@ -86,11 +87,34 @@ DTU database, so the cooldown and cold start are unchanged; the move is an in-pl
 Insights within the 0.5 GB/day cap (cents at this traffic). The app (0.5 vCPU, 1 GiB) costs about **$0.05
 per running hour** at the consumption plan's active rate (a replica above a minimum of 0 never gets the
 idle rate), after a monthly free grant of 180,000 vCPU-seconds and 360,000 GiB-seconds per subscription,
-which is about **100 running hours** (shared with dev). Each visit keeps the app up at least an hour, so:
+which is about **100 running hours** (shared with dev). Each visit keeps the app up at least 10 minutes, so:
 a few sessions a day stays inside the grant (**~$20-22 a month in all**); traffic in every waking hour
-(~480 running hours) is about $20 more; an app that never gets an idle hour (an uptime monitor, a crawler)
-is about $34 more (~$55 in all). The budget is $30/month: the typical month is under its 80% ($24), and its
-80% / 100% emails are exactly the signal that the hour's cooldown rarely gets to run out.
+(~480 running hours) is about $20 more; an app that never gets 10 idle minutes (an uptime monitor, a crawler)
+is about $34 more (~$55 in all). With an hour's cooldown, scanner bots alone kept prod awake around the clock in its
+first week (the longest gap between requests was 52 minutes), which is why it is 10 minutes now. The budget is $30/month: the typical month is under its 80% ($24), and its
+80% / 100% emails are exactly the signal that the cooldown rarely gets to run out.
+
+### A quiet table
+
+Container Apps puts the app to sleep by the **requests** that arrive: it counts those of the last 15 seconds
+([HTTP scaling](https://learn.microsoft.com/azure/container-apps/scale-app#http)), so a WebSocket counts once, when it
+opens. A player waiting in a lobby for friends, or a table where everyone thinks, has open connections and makes no
+request, and after the cooldown the app would stop under them: about 20 seconds of RECONNECTING, a page loaded again.
+
+So while anyone has a lobby or a table on screen, the server asks its own public address (`Api__Address`) for
+`/health/live` every 2 minutes (`src/Hoss.Web/StayAwake.cs`): the request comes in through the ingress, which counts it,
+and wakes no database. It knows who is there from their connections to the game hub (`Realtime/OpenPages`).
+
+- A page closed keeps nothing up, nor does a seated player's behind another tab; nor do bots, the landing page or the
+  guide.
+- Two things on a computer still cost running hours: a lobby opened by someone who never sat down counts while its tab is
+  open, hidden or not; and any Hoss tab left open reconnects as soon as the server stops, which wakes it again.
+- One log line says when it starts keeping the server up and one when it stops ("Keeping the server awake"); the requests
+  themselves are in no telemetry.
+- Coming back to a hidden tab after about 10 minutes can still meet the wake-up: the next request may be 2 minutes off.
+- The iPhone versions that don't say whether they are on screen (up to 1.0.2) count while they are connected: the phone
+  cuts the connection of an app that isn't on screen.
+- **Don't set the cooldown below 5 minutes** (dev's): two of these requests have to fit in it.
 
 `maxReplicas` is fixed at 1 because SignalR has no backplane. The cooldown (Container Apps'
 [`cooldownPeriod`](https://learn.microsoft.com/azure/container-apps/scale-app#scale-behavior), default 300 s)
@@ -167,7 +191,7 @@ rather than turning the rule off.
 deployed but disabled until the repository variable `AVAILABILITY_TEST` is `true` (unset, or anything else, is off).
 Without it **there is no site-down alert**: an app that is down answers nothing, so it records no 5xx and no exceptions
 either. The 5xx and exception alerts work regardless, for a site that is up but failing. With the test off, the server
-keeps scaling to zero after an hour without traffic, and the cost and the $30 budget stay as they are. **Turn it on
+keeps scaling to zero after 10 minutes without traffic, and the cost and the $30 budget stay as they are. **Turn it on
 before App Store submission:**
 
 ```bash
@@ -175,8 +199,8 @@ gh variable set AVAILABILITY_TEST -R david-acm/hoss --body true
 gh workflow run deploy.yml -R david-acm/hoss --ref main     # or wait for the next deploy: the variable is in the fingerprint
 ```
 
-**What turning it on costs: the test keeps prod warm.** Prod scales to zero after an hour without traffic
-(`MIN_REPLICAS=0`, `scaleToZeroAfterSeconds = 3600`). A request every 5 minutes is traffic, so **while the test runs
+**What turning it on costs: the test keeps prod warm.** Prod scales to zero after 10 minutes without traffic
+(`MIN_REPLICAS=0`, `scaleToZeroAfterSeconds = 600`). A request every 5 minutes is traffic, so **while the test runs
 the app never scales to zero**: it costs about what `MIN_REPLICAS=1` does, about **$34 a month more** than an idle app
 (see the cost worked out above), and no visitor ever meets a cold start. On top of that the test runs are billed per run
 per location: 3 locations x 12 runs an hour is about 26,000 runs a month, roughly **$31 a month** at Azure Monitor's
@@ -189,8 +213,8 @@ budget's 80% and 100% emails will arrive every month unless the budget is raised
 - **Turn it off again:** delete the variable (or set it to anything but `true`); the next deploy disables the test and
   its alert, keeping the resources. The app goes back to scaling to zero.
 - **Run it less often:** `availabilityTestFrequencySeconds = 900` in `infra/env/prod.bicepparam` (15 minutes; the
-  alert window follows) cuts the test runs to about $10 a month. It still keeps the app warm: any interval under the
-  hour's cooldown does.
+  alert window follows) cuts the test runs to about $10 a month. That is longer than the 10-minute cooldown, but the three
+  locations don't ask at the same moment, so expect the app to stay up most of the time.
 - **Fewer locations:** `availabilityTestLocations` in `main.bicep` (then lower `availabilityFailedLocations` to 1, and
   expect the odd false alarm from one location's network).
 
@@ -297,7 +321,8 @@ steps when nothing changed. `skip_ci_wait` rolls without waiting for CI: emergen
 
 **Rolling back:** Run workflow → `image_tag = <older sha>` (the full 40-character SHA of a `main` commit).
 This skips the build and rolls to that tag, once CI on that commit is confirmed green (it was, if it ever
-deployed); `skip_ci_wait` skips that check.
+deployed); `skip_ci_wait` skips that check. An image from before `StayAwake` (above, "A quiet table") doesn't keep the
+server up for a quiet table: with one, set `scaleToZeroAfterSeconds` back to 3600 in `infra/env/prod.bicepparam` too.
 
 ## Bicep security scan
 

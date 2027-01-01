@@ -18,7 +18,7 @@ namespace Hoss.Realtime;
 /// hold them while they read the coach (<see cref="HoldForLesson"/>): in memory, never stored; and a seated player's page says
 /// whether it is on screen (<see cref="PageShown"/>): away too long counts as leaving the game.
 /// </summary>
-public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds, SummaryReadiness readiness, HubMetrics metrics, AwaySeats away) : Hub
+public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds, SummaryReadiness readiness, HubMetrics metrics, AwaySeats away, OpenPages pages) : Hub
 {
   public static string GroupFor(int gameId) => $"game-{gameId}";
 
@@ -34,10 +34,17 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, Les
   {
     metrics.Disconnected();
     away.Closed(Context.ConnectionId);
+    pages.Closed(Context.ConnectionId);
     return base.OnDisconnectedAsync(exception);
   }
 
-  public Task JoinGame(int gameId) => Groups.AddToGroupAsync(Context.ConnectionId, GroupFor(gameId));
+  public Task JoinGame(int gameId)
+  {
+    pages.Opened(Context.ConnectionId);
+    if (Context.ConnectionAborted.IsCancellationRequested)
+      pages.Closed(Context.ConnectionId);   // it ended meanwhile: OnDisconnectedAsync may have run already
+    return Groups.AddToGroupAsync(Context.ConnectionId, GroupFor(gameId));
+  }
 
   /// <summary>
   /// A seated person's quick reaction (<see cref="QuickReactions"/>): only a known reaction id, only with the seat's
@@ -110,6 +117,7 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, Les
   /// </summary>
   public async Task<PageShownOutcome> PageShown(int gameId, int playerId, string? seatToken, bool shown)
   {
+    pages.Say(Context.ConnectionId, shown);
     var player = new PlayerId(playerId);
     if (!away.Knows(Context.ConnectionId, gameId, player))
     {
