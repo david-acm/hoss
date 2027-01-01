@@ -199,13 +199,16 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       const found = [], box = e => e.getBoundingClientRect();
       const page = document.scrollingElement;
       if (page.scrollHeight > innerHeight + 1 || page.scrollWidth > innerWidth + 1) found.push(`the page scrolls: ${page.scrollWidth}x${page.scrollHeight}`);
-      const t = document.querySelector(tap);
+      const taps = [...document.querySelectorAll(tap)], choosing = taps.length > 1;   // the learner picks one of them
+      const [t] = taps;
       if (!t) return [...found, 'nothing to tap'];
-      const r = box(t);
-      if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + .5 || r.right > innerWidth + .5) found.push(`the control is off the screen: ${JSON.stringify(r)}`);
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (!top || !t.contains(top)) found.push(`the control is covered by ${top?.className}`);
-      if (r.width < 36 || r.height < 44) found.push(`the control is small: ${Math.round(r.width)}x${Math.round(r.height)}`);
+      for (const t of taps) {
+        const r = box(t);
+        if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + .5 || r.right > innerWidth + .5) found.push(`the control is off the screen: ${JSON.stringify(r)}`);
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        if (!top || !t.contains(top)) found.push(`the control is covered by ${top?.className}`);
+        if (r.width < 36 || r.height < 44) found.push(`the control is small: ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
       const panel = document.querySelector('.scrim .card-panel');
       for (const words of panel?.querySelectorAll('.kicker, .panel-line, .word, .means') ?? []) {
         const [w, p] = [box(words), box(panel)];
@@ -279,8 +282,8 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
             }
           }
         }
-        if (looking !== finger.hasAttribute('hidden')) found.push('the finger is for what to tap');
-        if (!looking) {
+        if ((looking || choosing) !== finger.hasAttribute('hidden')) found.push('the finger is for the one thing to tap');
+        if (!looking && !choosing) {
           const [x, y] = finger.style.translate.split(' ').map(n => own.left + parseFloat(n) * k), on = box(t);
           if (x < on.left || x > on.right || y < on.top || y > on.bottom) found.push(`the finger points at ${Math.round(x)},${Math.round(y)}, not at ${JSON.stringify(on)}`);
           if (y < 0 || y > innerHeight) found.push('the fingertip is off the screen');
