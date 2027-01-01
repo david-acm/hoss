@@ -11,6 +11,7 @@
 @inject FeatureFlags Flags
 @inject RecordMemory Records
 @inject PlayerMemory Player
+@inject LessonMemory Lesson
 @inject Greeter Greeter
 @inject Tips Tips
 @inject FirstVisit Visit
@@ -159,7 +160,7 @@
     {
       @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. A code's error takes its line for the moment,
          so the page never grows past the screen; the link is back as the code changes. *@
-      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@W.Landing.NewToHoss <span class="join-link-action">@W.Landing.LearnToPlay</span></button>
+      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@(_lesson is { AllDone: false, Done: var done } ? W.FirstGame.MissionsDone(done) : W.Landing.NewToHoss) <span class="join-link-action">@(_lesson is { AllDone: false } ? W.Landing.KeepLearning : W.Landing.LearnToPlay)</span></button>
     }
 
     @if (Session.Full == FullTables.None && Session.ErrorIn(W) is { } error)
@@ -273,6 +274,7 @@
     _news = new LandingNews(Notes, Flags, SeenNotes);
     _typing = new LandingTyping(JS);
     Flags.Changed += OnFlagsChanged;
+    await RecallTheLessonAsync();
     if (await WentToTheFirstGameAsync())
       return;
     await RecallTheGameAsync();
@@ -288,19 +290,25 @@
       await _news.RecallAsync();
   }
 
+  /// <summary>How far the learner is on the mission path, for LEARN TO PLAY to say; null before they start (and with the flag off).</summary>
+  private LessonPlace? _lesson;
+
+  private async Task RecallTheLessonAsync() => _lesson = Flags.IsOn(HossFeatures.TapAndSee) ? await Lesson.RecallAsync() : null;
+
   /// <summary>A new player is on the way to the first game, or may be: the landing stays blank, so it never flashes by.</summary>
   private bool _settling;
 
   /// <summary>
   /// A new player starts on the first game (Pages/Learn, the TapAndSee flag): this device remembers no name and no seat, and they
-  /// haven't said this visit that they know how to play.
+  /// haven't said this visit that they know how to play. One who left it early comes back to where they were, until they finish it
+  /// or leave it by its own way out.
   /// </summary>
   private async Task<bool> WentToTheFirstGameAsync()
   {
     if (!Flags.IsOn(HossFeatures.TapAndSee) || Visit.KnowsHow || !string.IsNullOrWhiteSpace(Session.Name) || _code.Length > 0)
       return false;
     _settling = true;
-    if (await Player.RecallNameAsync() is null && await Memory.RecallAsync() is null)
+    if ((_lesson is { Back: true, AllDone: false } || await Player.RecallNameAsync() is null) && await Memory.RecallAsync() is null)
     {
       Navigation.NavigateTo("/learn", replace: true);
       return true;
@@ -315,6 +323,7 @@
   /// </summary>
   private void OnFlagsChanged() => _ = InvokeAsync(async () =>
   {
+    await RecallTheLessonAsync();
     if (_settling || await WentToTheFirstGameAsync())
       return;
     _news.Find();

@@ -94,10 +94,10 @@ public sealed record FirstGameHand
       [
         Trick(You, "JS 9S JC AS", "2222"),
         Trick(You, "AH 10H 9H QH", "2222"),
+        Trick(You, "AC KC 10C QC", "2222"),
         Trick(You, "9D 10D KD AD", "2301"),
         Trick(Cleo, "KH 10S JH 9C", "1222"),
         Trick(You, "KS QS JD QD", "2222"),
-        Trick(You, "AC KC 10C QC", "2222"),
       ],
       Dealt = [Cards("JC 9H KD 9C JD 10C"), Cards("AS QH AD KH QD QC"), Cards("JS AH 9D 10S KS AC"), Cards("9S 10H 10D JH QS KC")],
       Points = 5,

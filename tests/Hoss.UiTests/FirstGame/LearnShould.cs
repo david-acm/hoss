@@ -13,8 +13,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Hoss.UiTests.FirstGame;
 
 /// <summary>
-/// The first game's page (the TapAndSee flag): one trick, the name after it, four scripted hands with one glowing control at a
-/// time (a few where the learner chooses), and on to a real table. The clock is the test's, so the whole lesson plays in a moment.
+/// The first game's page (the TapAndSee flag): one trick, the name after it, the path of five missions, each at the table with one
+/// glowing control at a time (a few where the learner chooses) and with its reward, and on to a real table. The clock is the test's, so the whole lesson plays in a moment.
 /// </summary>
 public sealed class LearnShould : UiTest
 {
@@ -52,19 +52,23 @@ public sealed class LearnShould : UiTest
   private void TapNext(IRenderedComponent<Learn> cut)
   {
     var tap = NextTap(cut);
-    var step = StepOf(cut);
+    var place = PlaceOf(cut);
     tap.Click();
-    cut.WaitForState(() => cut.FindAll(Tap).Count == 0 || StepOf(cut) != step, TimeSpan.FromSeconds(10));
+    cut.WaitForState(() => cut.FindAll(Tap).Count == 0 || PlaceOf(cut) != place, TimeSpan.FromSeconds(10));
   }
 
   private static string? StepOf(IRenderedComponent<Learn> cut) => cut.Find("[data-testid=learn]").GetAttribute("data-step");
+
+  private static string SceneOf(IRenderedComponent<Learn> cut) => cut.Find("[data-testid=learn]").GetAttribute("data-scene")!;
+
+  private static string PlaceOf(IRenderedComponent<Learn> cut) => $"{SceneOf(cut)} {cut.Find("[data-testid=learn]").GetAttribute("data-mission")} {StepOf(cut)} {cut.FindAll("[data-testid=learn-end]").Count}";
 
   private void WinTheFirstTrick(IRenderedComponent<Learn> cut)
   {
     TapNext(cut);
     RunUntil(cut, () => cut.FindAll(GoOn).Count > 0);
     cut.Find(GoOn).Click();
-    RunUntil(cut, () => cut.FindAll("[data-testid=learn-name]").Count > 0 || cut.Find("[data-testid=learn]").GetAttribute("data-scene") == "Table");
+    RunUntil(cut, () => SceneOf(cut) is "Name" or "Path");
   }
 
   private IRenderedComponent<Learn> AtTheTable()
@@ -72,7 +76,32 @@ public sealed class LearnShould : UiTest
     Session.Name = "Ann";
     var cut = Opened();
     WinTheFirstTrick(cut);
+    cut.Find("[data-testid=mission-1]").Click();
     return cut;
+  }
+
+  /// <summary>A mission at the table, as /learn?mission=N opens it.</summary>
+  private IRenderedComponent<Learn> AtMission(int mission, Words? words = null)
+  {
+    Session.Name = "Ann";
+    Navigation.NavigateTo($"/learn?mission={mission}");
+    return Opened(words);
+  }
+
+  /// <summary>What the device keeps of the lesson, as the page last wrote it.</summary>
+  private LessonPlace Kept() => System.Text.Json.JsonSerializer.Deserialize<LessonPlace>(
+    (string)JSInterop.Invocations["localStorage.setItem"].Last(i => Equals(i.Arguments[0], LessonMemory.StorageKey)).Arguments[1]!, System.Text.Json.JsonSerializerOptions.Web)!;
+
+  private void Keep(LessonPlace place) =>
+    JSInterop.Setup<string?>("localStorage.getItem", LessonMemory.StorageKey).SetResult(System.Text.Json.JsonSerializer.Serialize(place, System.Text.Json.JsonSerializerOptions.Web));
+
+  /// <summary>The path, as someone finds it who comes back with <paramref name="place"/> on their device.</summary>
+  private IRenderedComponent<Learn> BackAt(LessonPlace place)
+  {
+    Session.Name = "Ann";
+    Keep(place);
+    Navigation.NavigateTo("/learn");
+    return Opened();
   }
 
   /// <summary>Taps on until <paramref name="there"/>.</summary>
@@ -136,7 +165,7 @@ public sealed class LearnShould : UiTest
     cut.Find("[data-testid=learn-name-field]").Input("  Ann ");
     cut.Find("[data-testid=learn-name]").Submit();
 
-    cut.WaitForElement("[data-testid=table]");
+    cut.WaitForElement("[data-testid=mission-path]");
     Session.Name.Should().Be("Ann");
     JSInterop.Invocations["localStorage.setItem"].Should().Contain(i => Equals(i.Arguments[0], PlayerMemory.NameKey) && Equals(i.Arguments[1], "Ann"));
   }
@@ -149,8 +178,9 @@ public sealed class LearnShould : UiTest
 
     WinTheFirstTrick(cut);
 
-    cut.FindAll("[data-testid=table]").Should().HaveCount(1);
+    SceneOf(cut).Should().Be("Path");
     Session.Name.Should().Be("Ann");
+    Kept().Back.Should().BeFalse("they were no new player");
   }
 
   [Fact]
@@ -174,38 +204,42 @@ public sealed class LearnShould : UiTest
     if (last)
       _choose = open => open[^1];
     Session.Name = "Ann";
-    var cut = Opened(language == "es" ? Words.Spanish : Words.English);
-    var asked = new List<string>();
+    var words = language == "es" ? Words.Spanish : Words.English;
+    var cut = Opened(words);
     var chose = 0;
     WinTheFirstTrick(cut);
-
-    while (cut.FindAll("[data-testid=learn-end]").Count == 0)
+    foreach (var mission in FirstGameScript.Missions)
     {
-      NextTap(cut);
-      if (StepOf(cut) is { } at && (asked.Count == 0 || asked[^1] != at))
+      var asked = new List<string>();
+      NextTap(cut).GetAttribute("data-testid").Should().Be($"mission-{mission.Number}", "the next one glows");
+      TapNext(cut);
+      while (true)
       {
-        var step = StepAt(at);
-        asked.Add(at);
+        NextTap(cut);
+        if (SceneOf(cut) == "Reward")
+          break;
+        var step = mission.StepAt(StopAt(StepOf(cut)!))!;
+        asked.Add(StepOf(cut)!);
         chose += step.Choices.Count > 0 ? 1 : 0;
         OnlyTheTapIsOn(cut, step);
         PointsAtWhatIsThere(cut, step);
-      }
-      if (cut.FindAll("[data-testid=learn-end]").Count == 0)
         TapNext(cut);
-      RunUntil(cut, () => cut.FindAll(Tap).Count > 0);
+      }
+      asked.Where(at => !at.Contains('.')).Should().Equal(mission.Steps.Select((s, i) => (s, i)).Where(s => s.s.Tap is not null)
+        .Select(s => s.i.ToString(System.Globalization.CultureInfo.InvariantCulture)), "a choice leaves the hand and comes back to it");
+      TextOf(cut.Find("[data-testid=reward-title]")).Should().Be(words.FirstGame.RewardTitles[mission.Number - 1]);
+      Kept().Should().Match<LessonPlace>(p => p.Done == mission.Number && p.Open == null);
+      TapNext(cut);
     }
 
     chose.Should().Be(2, "and once on the first screen");
-    asked.Where(at => !at.Contains('.')).Should().Equal(FirstGameScript.Steps.Select((s, i) => (s, i)).Where(s => s.s.Tap is not null and not FirstGameTap.End)
-      .Select(s => s.i.ToString(System.Globalization.CultureInfo.InvariantCulture)), "a choice leaves the hand and comes back to it");
-    TextOf(cut.Find("[data-testid=learn-final]")).Should().Contain("21").And.Contain("−4");
-    var words = language == "es" ? Words.Spanish : Words.English;
+    cut.WaitForElement("[data-testid=learn-end]");
     cut.FindAll("[data-testid=learned] .word").Select(TextOf).Should().Equal(words.FirstGame.Learned);
     cut.FindAll("[data-testid=learned] .means").Select(TextOf).Should().Equal(words.FirstGame.Means);
-    Api.Usage.Select(u => u.Event).Should().Contain("LearnStarted").And.Contain("LearnFinished");
+    Api.Usage.Select(u => u.Event).Where(e => e!.StartsWith("Learn", StringComparison.Ordinal)).Should().Equal("LearnStarted", "LearnFinished");
   }
 
-  /// <summary>Of the cards, bids and suits on screen, only the step's own answers a tap; the only other buttons are SKIP and BACK.</summary>
+  /// <summary>Of the cards, bids and suits on screen, only the step's own answers a tap; the only other buttons are the cross and BACK.</summary>
   private static void OnlyTheTapIsOn(IRenderedComponent<Learn> cut, FirstGameStep step)
   {
     if (step.Choices.Count > 0)
@@ -214,16 +248,15 @@ public sealed class LearnShould : UiTest
       return;
     }
     var on = cut.FindAll("button:not([disabled])").Where(b => b.GetAttribute("aria-disabled") != "true").Select(b => b.GetAttribute("data-testid"))
-      .Except(["learn-skip", "learn-back"]).ToList();
+      .Except(["leave-mission", "learn-back"]).ToList();
     on.Should().HaveCount(1, "one thing to tap at {0}: {1}", step.Tap, string.Join(", ", on));
   }
 
   /// <summary>The step on the page by its name: "54", or "54.1.0" for the first of the second answer's own.</summary>
-  private static FirstGameStep StepAt(string at)
+  private static LessonStop StopAt(string at)
   {
     var parts = at.Split('.').Select(p => int.Parse(p, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-    var step = FirstGameScript.Steps[parts[0]];
-    return parts.Length == 1 ? step : step.Choices[parts[1]].Aside[parts[2]];
+    return parts.Length == 1 ? new(parts[0]) : new(parts[0], parts[1], parts[2]);
   }
 
   /// <summary>Each thing the words are about is on the page for the finger and the glow to find.</summary>
@@ -232,13 +265,7 @@ public sealed class LearnShould : UiTest
     var looks = LooksOf(cut);
     looks.Should().HaveCount(step.Look.Count);
     foreach (var (look, on) in looks.Zip(step.Look))
-      cut.FindAll(look).Should().HaveCount(on.Spot switch
-      {
-        FirstGameSpot.Tricks => on.At,
-        FirstGameSpot.Hand => cut.FindAll("[data-testid=hand] .playing-card").Count,
-        FirstGameSpot.Rungs => 6,
-        _ => 1,
-      }, "{0} is what the words are about", look);
+      cut.FindAll(look).Should().HaveCount(on.Spot == FirstGameSpot.Tricks ? on.At : 1, "{0} is what the words are about", look);
   }
 
   private static IReadOnlyList<string> LooksOf(IRenderedComponent<Learn> cut) =>
@@ -249,7 +276,7 @@ public sealed class LearnShould : UiTest
   [Fact]
   public void WaitForNextUnderWords()
   {
-    var cut = AtTheTable();
+    var cut = AtMission(4);
     NextTap(cut).GetAttribute("data-testid").Should().Be("learn-go-on");
     var said = Said(cut);
 
@@ -257,8 +284,9 @@ public sealed class LearnShould : UiTest
 
     Said(cut).Should().Be(said, "words never move on alone");
     cut.Find(GoOn).Click();
-    Said(cut).Should().NotBe(said);
     cut.FindAll(GoOn).Should().BeEmpty("a second tap on its way skips no line");
+    NextTap(cut);
+    Said(cut).Should().NotBe(said);
   }
 
   [Fact]
@@ -288,8 +316,9 @@ public sealed class LearnShould : UiTest
     TextOf(card).Should().Be("Queen of ♠\ufe0e", "a new player may not know what Q♠ is");
     words.QuerySelector(".disc")!.GetAttribute("aria-hidden").Should().Be("true", "its name follows");
 
+    cut = AtMission(2);
     PlayUntil(cut, () => cut.FindAll("[data-testid=learn-words] .red-suit-words").Count > 0);
-    cut.Find("[data-testid=learn-words] .red-suit-words").TextContent.Should().Be("hearts");
+    cut.Find("[data-testid=learn-words] .red-suit-words").TextContent.Should().Be("Hearts");
   }
 
   [Fact]
@@ -299,9 +328,7 @@ public sealed class LearnShould : UiTest
   [Fact]
   public void ShowBothRedJacksOnTopOfTheBossSuit()
   {
-    Session.Name = "Ann";
-    Navigation.NavigateTo("/learn?hand=4");
-    var cut = Opened();
+    var cut = AtMission(5);
 
     PlayUntil(cut, () => cut.FindAll("[data-testid=coach-ladder]").Count > 0);
 
@@ -331,86 +358,43 @@ public sealed class LearnShould : UiTest
     cut.Find("[data-testid=table]").GetAttribute("data-hide-bid").Should().Be("true");
     cut.FindAll("[data-testid=trump-mark], [data-testid=won-bid]").Should().BeEmpty();
 
-    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
-    cut.Find("[data-testid=table]").HasAttribute("data-hide-bid").Should().BeFalse();
-    TextOf(cut.Find("[data-testid=learn-points]")).Should().Be("+4");
+    cut = AtMission(2);
+    PlayUntil(cut, () => cut.FindAll("[data-testid=trump-mark]").Count > 0);
+    NextTap(cut);
+    Said(cut).Should().Contain("TRUMP", "it shows as it gets its name");
   }
 
+  /// <summary>A mission opens on its own table: no score from the hand before, no trick of it, and its name while the cards are dealt.</summary>
   [Fact]
-  public void ShowTheHandsTitleWhileItsCardsAreDealt()
+  public void ShowTheMissionsNameWhileItsCardsAreDealt()
   {
-    Session.Name = "Ann";
-    Navigation.NavigateTo("/learn?hand=3");
-    var cut = Opened();
+    var cut = AtMission(3);
 
-    TextOf(cut.WaitForElement("[data-testid=hand-title]")).Should().Contain("HAND 3 OF 4").And.Contain("Break their promise");
-    TextOf(cut.Find("[data-testid=learn-words] [role=status]")).Should().Be("Break their promise", "a screen reader hears it with the words");
+    cut.FindAll(".felt [data-place] .playing-card, [data-testid=trick-collect]").Should().BeEmpty();
+    RunUntil(cut, () => cut.FindAll("[data-testid=hand-title]").Count > 0);
+    TextOf(cut.Find("[data-testid=hand-title]")).Should().Contain("MISSION 3 OF 5").And.Contain("Make a promise");
+    TextOf(cut.Find("[data-testid=learn-words] [role=status]")).Should().Be("Make a promise", "a screen reader hears it with the words");
     cut.FindAll(Tap).Should().BeEmpty("it goes by itself");
 
     NextTap(cut);
     cut.FindAll("[data-testid=hand-title], [data-testid=hand-title-heard]").Should().BeEmpty();
   }
 
-  [Fact]
-  public void SayWhoseTheBrokenPromiseWas()
-  {
-    Services.GetRequiredService<GameSession>().Name = "Ann";
-    Navigation.NavigateTo("/learn?hand=3");
-    var cut = Opened();
-
-    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
-
-    TextOf(cut.Find("[data-testid=learn-points]")).Should().Be("THEM −4");
-    TextOf(cut.Find("[data-testid=learn-score]")).Should().Contain("YOU STOPPED THEM!");
-    TextOf(cut.Find("[data-testid=learn-recap]")).Should().Contain("REMEMBER").And.Contain("Only the team that won the bid can score.");
-  }
-
-  [Fact]
-  public void GoFromEachHandsScoreStraightToTheNextHand()
-  {
-    var cut = AtTheTable();
-    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
-    TextOf(cut.Find("[data-testid=learn-recap]")).Should().Contain("The highest card wins, unless someone plays trump.");
-    cut.Find("[data-testid=learn-next]").Click();
-    cut.WaitForElement("[data-testid=learn-deal]");
-    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
-
-    cut.Find("[data-testid=learn-next]").Click();
-
-    cut.WaitForElement("[data-testid=hand-title]");
-    TextOf(cut.Find("[data-testid=hand-of]")).Should().Be("HAND 3 OF 4");
-  }
-
-  private IRenderedComponent<Learn> AtHand(int hand)
-  {
-    Session.Name = "Ann";
-    Navigation.NavigateTo($"/learn?hand={hand}");
-    return Opened();
-  }
-
   /// <summary>A new element plays its card's deal again, so once a hand's title is gone no card may still be marked as dealt.</summary>
   [Fact]
   public void DealTheCardsOnce()
   {
-    var cut = AtHand(2);
-    var dealt = 0;
+    var cut = AtMission(3);
+    RunUntil(cut, () => cut.FindAll("[data-testid=hand-title]").Count > 0);
+    cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().HaveCount(6);
 
-    while (cut.FindAll("[data-testid=learn-end]").Count == 0)
+    while (SceneOf(cut) == "Table")
     {
-      RunUntil(cut, () => cut.FindAll($"[data-testid=hand-title], {Tap}").Count > 0);
-      if (cut.FindAll("[data-testid=hand-title]").Count > 0)
-      {
-        cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().HaveCount(6);
-        dealt++;
-        RunUntil(cut, () => cut.FindAll("[data-testid=hand-title]").Count == 0);
-      }
       NextTap(cut);
       cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().BeEmpty("the cards are in the hand already");
-      if (cut.FindAll("[data-testid=learn-end]").Count == 0)
-        TapNext(cut);
+      TapNext(cut);
+      RunUntil(cut, () => cut.FindAll(Tap).Count > 0);
     }
-
-    dealt.Should().Be(3);
   }
 
   [Fact]
@@ -422,7 +406,7 @@ public sealed class LearnShould : UiTest
     cut.Find("[data-testid=coach-ladder]").GetAttribute("data-part").Should().Be("Ranks");
     cut.FindAll("[data-testid=coach-ladder] .playing-card").Select(c => c.GetAttribute("data-testid")).Should()
       .Equal("card-AD", "card-KD", "card-QD", "card-JD", "card-10D", "card-9D");
-    Said(cut).Should().Be("From high to low: ace, king, queen, jack, 10, 9.");
+    Said(cut).Should().Be("Four cards are a TRICK. You won it, so you start the next: Nine of ♣\ufe0e.");
   }
 
   [Fact]
@@ -439,18 +423,19 @@ public sealed class LearnShould : UiTest
     TextOf(cut.Find("[data-testid=first-trick] [data-testid=card-KD]").ParentElement!).Should().Contain("WON");
     cut.Find(GoOn).Click();
     PlayUntil(cut, () => cut.FindAll($"[data-testid=hand] {Tap}[data-testid=card-AD]").Count > 0);
+    Kept().KingFirst.Should().BeTrue();
     Said(cut).Should().Be("You won, so you start again. Try your Ace of ♦\ufe0e.");
   }
 
   /// <summary>Each answer to "how many can your team win?": why 3 is a good one, and 3 is what the team promises.</summary>
   [Theory]
-  [InlineData(Bid.Three, "so 3 is a good promise")]
-  [InlineData(Bid.Five, "That’s brave!")]
-  [InlineData(Bid.Hoss, "That’s brave!")]
-  [InlineData(Bid.Pass, "You could, but")]
+  [InlineData(Bid.Three, "so 3 fits")]
+  [InlineData(Bid.Five, "Brave!")]
+  [InlineData(Bid.Hoss, "Brave!")]
+  [InlineData(Bid.Pass, "so don’t pass")]
   public void LetTheLearnerPromiseFirstAndThenSayWhyThreeIsGood(Bid bid, string answer)
   {
-    var cut = AtHand(2);
+    var cut = AtMission(3);
     PlayUntil(cut, () => cut.FindAll("[data-testid=bid-pad]").Count > 0);
     NextTap(cut);
     cut.FindAll($"[data-testid=bid-pad] {Tap}").Select(b => b.GetAttribute("data-testid")).Should()
@@ -463,14 +448,14 @@ public sealed class LearnShould : UiTest
     Said(cut).Should().Contain(answer);
     TapNext(cut);
     NextTap(cut);
-    Said(cut).Should().StartWith("Yours is highest");
-    TextOf(cut.Find("[data-testid=bid-bottom]")).Should().Contain("3");
+    Said(cut).Should().StartWith("You promised most");
+    TextOf(cut.Find("[data-testid=race-flag]")).Should().Contain("3");
   }
 
   [Fact]
   public void LetTheWeakerCardBeTakenBack()
   {
-    var cut = AtHand(3);
+    var cut = AtMission(4);
     PlayUntil(cut, () => cut.FindAll($"[data-testid=hand] {Tap}").Count == 2);
     cut.FindAll($"[data-testid=hand] {Tap}").Select(c => c.GetAttribute("data-testid")).Should().BeEquivalentTo(["card-AD", "card-QD"]);
 
@@ -493,35 +478,43 @@ public sealed class LearnShould : UiTest
 
   private const string Back = "[data-testid=learn-back]";
 
-  /// <summary>What the learner sees at a step: where the lesson is, its words (a hand's score hides them), the cards in the hand and on the felt, and what glows.</summary>
+  /// <summary>What the learner sees at a step: how far the mission is, its words, the cards in the hand and on the felt, and what glows.</summary>
   private static string Shown(IRenderedComponent<Learn> cut) => string.Join(" | ",
-    StepOf(cut), string.Join(' ', cut.FindAll(".learn:not(:has([data-testid=learn-score])) [data-testid=learn-words] .line").Select(TextOf)), TextOf(cut.Find("[data-testid=hand-of]")),
+    StepOf(cut), string.Join(' ', cut.FindAll("[data-testid=learn-words] .line").Select(TextOf)), cut.Find("[data-testid=mission-progress]").GetAttribute("aria-valuenow"),
     string.Join(' ', cut.FindAll("[data-testid=hand] .playing-card").Select(c => c.GetAttribute("data-testid"))),
     string.Join(' ', cut.FindAll(".felt [data-place] .playing-card").Select(c => c.GetAttribute("data-testid"))),
-    string.Join(' ', cut.FindAll("[data-testid=trump-mark], [data-testid=won-bid], [data-testid=learn-score]").Select(TextOf)),
+    string.Join(' ', cut.FindAll("[data-testid=trump-mark], [data-testid=won-bid]").Select(TextOf)),
     string.Join(' ', cut.FindAll(Tap).Select(t => t.GetAttribute("data-testid"))));
 
-  /// <summary>Every step of the lesson and back again: each is as it was, nothing flies, and the way forward is open from the first.</summary>
+  /// <summary>Every step of a mission and back again: each is as it was, nothing flies, and its first step is as far as BACK goes.</summary>
   [Theory]
-  [InlineData(false)]
-  [InlineData(true)]
-  public void GoBackThroughEveryStepAsItWas(bool last)
+  [InlineData(1, false)]
+  [InlineData(2, false)]
+  [InlineData(3, false)]
+  [InlineData(3, true)]
+  [InlineData(4, true)]
+  [InlineData(5, false)]
+  public void GoBackThroughEveryStepAsItWas(int mission, bool last)
   {
     if (last)
       _choose = open => open[^1];
-    var cut = AtTheTable();
+    var cut = AtMission(mission);
     NextTap(cut);
-    cut.FindAll(Back).Should().BeEmpty("there is nothing before the table's first words");
+    cut.FindAll(Back).Should().BeEmpty("there is nothing before the mission's first words");
     var seen = new Stack<string>();
-    while (cut.FindAll("[data-testid=learn-end]").Count == 0)
+    while (true)
     {
-      seen.Push(Shown(cut));
-      TapNext(cut);
       NextTap(cut);
+      if (FirstGameScript.Missions[mission - 1].Steps.Skip(StopAt(StepOf(cut)!).At + 1).All(s => s.Tap is null))
+        break;   // the next tap ends the mission
+      if (cut.FindAll("[data-testid=learn-take-back]").Count == 0)
+        seen.Push(Shown(cut));
+      TapNext(cut);
     }
 
     while (seen.TryPop(out var before))
     {
+      cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(1)));
       cut.Find(Back).Click();
       NextTap(cut);
       Shown(cut).Should().Be(before);
@@ -529,19 +522,18 @@ public sealed class LearnShould : UiTest
     }
 
     cut.FindAll(Back).Should().BeEmpty();
-    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-end]").Count > 0);
-    Api.Usage.Count(u => u.Event == "LearnFinished").Should().Be(1, "the lesson is finished once, however often its end is seen");
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
   }
 
   [Fact]
   public void LetTheLearnerChangeTheirBidByGoingBack()
   {
-    var cut = AtHand(2);
+    var cut = AtMission(3);
     PlayUntil(cut, () => cut.FindAll("[data-testid=bid-pad]").Count > 0);
     NextTap(cut);
     cut.Find("[data-testid=bid-Pass]").Click();
     NextTap(cut);
-    Said(cut).Should().Contain("You could, but");
+    Said(cut).Should().Contain("so don’t pass");
 
     cut.Find(Back).Click();
 
@@ -549,14 +541,14 @@ public sealed class LearnShould : UiTest
     cut.FindAll($"[data-testid=bid-pad] {Tap}").Should().HaveCount(6, "every bid is open again");
     cut.Find("[data-testid=bid-Three]").Click();
     NextTap(cut);
-    Said(cut).Should().Contain("so 3 is a good promise");
+    Said(cut).Should().Contain("so 3 fits");
   }
 
   /// <summary>A tap too soon: BACK needn't wait for the cards it set off, and they don't go on behind it.</summary>
   [Fact]
   public void TakeATapBackWhileItsCardsStillMove()
   {
-    var cut = AtTheTable();
+    var cut = AtMission(1);
     PlayUntil(cut, () => cut.FindAll($"[data-testid=hand] {Tap}[data-testid=card-9C]").Count > 0);
     var before = Shown(cut);
     TapNext(cut);
@@ -569,18 +561,54 @@ public sealed class LearnShould : UiTest
     Shown(cut).Should().Be(before);
   }
 
+  /// <summary>BACK in the very moment a card's time is up: the lesson goes back, and not on again behind it.</summary>
+  [Fact]
+  public void GoBackInTheVeryMomentTheTimeIsUp()
+  {
+    var cut = AtMission(1);
+    NextTap(cut);
+    var before = Shown(cut);
+    TapNext(cut);
+
+    cut.InvokeAsync(() =>
+    {
+      // The time runs out while the page is busy with the tap: it hears of it just after it has gone back.
+      Task.Run(() => Clock.Advance(TimeSpan.FromMilliseconds(650))).Wait(TimeSpan.FromSeconds(5));
+      return cut.Find(Back).ClickAsync(new());
+    });
+    NextTap(cut);
+    cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMinutes(1)));
+
+    Shown(cut).Should().Be(before);
+  }
+
+  [Fact]
+  public void GoOneStepBackOnADoubleTap()
+  {
+    var cut = AtMission(1);
+    TapNext(cut);
+    NextTap(cut);
+    TapNext(cut);
+    NextTap(cut);
+    var once = StepOf(cut);
+
+    cut.Find(Back).Click();
+    cut.Find(Back).Click();
+
+    NextTap(cut);
+    StepOf(cut).Should().NotBe(once);
+    cut.FindAll(Back).Should().HaveCount(1, "the mission's first step is one more back");
+  }
+
   [Theory]
   [InlineData("en", "BACK")]
   [InlineData("es", "ATRÁS")]
   public void NameTheWayBack(string language, string name)
   {
-    Session.Name = "Ann";
-    Navigation.NavigateTo("/learn?hand=4");
-    var cut = Opened(language == "es" ? Words.Spanish : Words.English);
+    var cut = AtMission(5, language == "es" ? Words.Spanish : Words.English);
     TapNext(cut);
 
-    TextOf(cut.Find(Back)).Should().EndWith(name);
-    cut.Find($"{Back} [aria-hidden=true]").TextContent.Should().Be("‹", "a screen reader hears the word alone");
+    TextOf(cut.Find(Back)).Should().Be(name);
   }
 
   /// <summary>The real table asks for a second tap: the last screen names both buttons as they are written there.</summary>
@@ -593,33 +621,239 @@ public sealed class LearnShould : UiTest
     words.FirstGame.NextARealOne.Should().Contain(words.Table.Play).And.Contain(words.Table.Confirm).And.Contain("31");
   }
 
-  [Fact]
-  public void OpenAtAHandForTryingItOut()
-  {
-    Navigation.NavigateTo("/learn?hand=4");
+  // ---- The path ----
 
+  private static LessonPlace Done(int missions, LessonStop? now = null, params LessonStop[] past) =>
+    new() { Done = missions, Open = now is { } at ? new(FirstGameScript.Missions[missions].Shape, at, past) : null };
+
+  private static IReadOnlyList<string?> StatesOn(IRenderedComponent<Learn> cut) =>
+    [.. Enumerable.Range(1, 5).Select(n => cut.Find($"[data-testid=mission-{n}]").GetAttribute("data-state"))];
+
+  [Fact]
+  public void OpenThePathWithTheFirstMissionBegunAndTheOthersLocked()
+  {
+    Session.Name = "Ann";
     var cut = Opened();
 
-    TextOf(cut.WaitForElement("[data-testid=hand-of]")).Should().Be("HAND 4 OF 4");
+    WinTheFirstTrick(cut);
+
+    StatesOn(cut).Should().Equal("now", "later", "later", "later", "later");
+    TextOf(cut.Find("[data-testid=mission-1]")).Should().Contain("Win a trick").And.Contain("Go on: tap 3 of 6", "the first screen's two are made");
+    TextOf(cut.Find("[data-testid=mission-3]")).Should().Contain("After mission 2");
+    cut.FindAll("[data-testid=mission-path] button[disabled]").Should().HaveCount(5, "four missions, and the real game");
+    TextOf(cut.Find("[data-testid=missions-done]")).Should().Be("0 of 5 missions done");
   }
 
   [Fact]
-  public void LeaveWithSkip()
+  public void ComeBackToThePathAndNotToTheFirstScreen()
   {
-    var cut = AtTheTable();
+    var cut = BackAt(Done(2));
 
-    cut.Find("[data-testid=learn-skip]").Click();
+    SceneOf(cut).Should().Be("Path");
+    StatesOn(cut).Should().Equal("done", "done", "now", "later", "later");
+    TextOf(cut.Find("[data-testid=mission-3]")).Should().Contain("Start: 8 taps");
+  }
+
+  /// <summary>Left in the middle of a mission: the path says which tap, the table is as it was, and BACK still works.</summary>
+  [Fact]
+  public void GoOnAtTheTapWhereTheLearnerLeft()
+  {
+    var cut = BackAt(Done(1));
+    NextTap(cut).Click();
+    TapNext(cut);
+    TapNext(cut);
+    NextTap(cut);
+    var left = Shown(cut);
+    var kept = Kept();
+    kept.Open!.Past.Should().HaveCount(2);
+
+    var again = BackAt(kept);
+    TextOf(again.Find("[data-testid=mission-2]")).Should().Contain("Go on: tap 3 of 6");
+    NextTap(again).Click();
+
+    NextTap(again);
+    Shown(again).Should().Be(left);
+    again.Find(Back).Click();
+    NextTap(again);
+    StepOf(again).Should().Be(FormattableString.Invariant($"{kept.Open.Past[^1].At}"));
+  }
+
+  [Theory]
+  [InlineData("another shape", 4)]
+  [InlineData(null, 0)]    // nothing is asked there
+  [InlineData(null, 99)]
+  public void StartAMissionOverThatIsNotWhatItWas(string? shape, int at)
+  {
+    var place = new LessonPlace { Done = 3, Open = new(shape ?? FirstGameScript.Missions[3].Shape, new(at == 0 ? 3 : at), []) };
+    place.Known()!.Open.Should().BeNull();
+
+    var cut = BackAt(place);
+
+    TextOf(cut.Find("[data-testid=mission-4]")).Should().Contain("Start: 5 taps");
+  }
+
+  [Theory]
+  [InlineData("not json")]
+  [InlineData("""{"done":9}""")]
+  [InlineData("null")]
+  public void StartOnTheFirstScreenWithAPlaceThatMakesNoSense(string kept)
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", LessonMemory.StorageKey).SetResult(kept);
+
+    SceneOf(Opened()).Should().Be("FirstTrick");
+  }
+
+  /// <summary>Played again, a mission pays its reward again and moves nothing: not the place, and not the mission left open.</summary>
+  [Fact]
+  public void PlayAFinishedMissionAgain()
+  {
+    var place = Done(3, new(1));
+    var cut = BackAt(place);
+
+    cut.Find("[data-testid=mission-2]").Click();
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
+    NextTap(cut).Click();
+
+    StatesOn(cut).Should().Equal("done", "done", "done", "now", "later");
+    TextOf(cut.Find("[data-testid=mission-4]")).Should().Contain("Start: 5 taps");
+    JSInterop.Invocations["localStorage.setItem"].Should().NotContain(i => Equals(i.Arguments[0], LessonMemory.StorageKey));
+  }
+
+  [Fact]
+  public void PlayTheFirstMissionAgainFromItsFirstScreen()
+  {
+    var cut = BackAt(Done(1));
+
+    cut.Find("[data-testid=mission-1]").Click();
+
+    SceneOf(cut).Should().Be("FirstTrick");
+    TextOf(cut.Find("[data-testid=i-know-how]")).Should().Be("Back to the missions");
+    NextTap(cut).Click();
+    RunUntil(cut, () => cut.FindAll(GoOn).Count > 0);
+    cut.Find(GoOn).Click();
+    SceneOf(cut).Should().Be("Table");
+    Api.Usage.Should().NotContain(u => u.Event == "LearnStarted", "the lesson was started before");
+
+    cut.Find("[data-testid=leave-mission]").Click();
+    SceneOf(cut).Should().Be("Path");
+    cut.Find("[data-testid=mission-1]").Click();
+    cut.Find("[data-testid=i-know-how]").Click();
+    SceneOf(cut).Should().Be("Path");
+  }
+
+  [Fact]
+  public void LeaveAMissionForThePathAndFindItWhereItWas()
+  {
+    var cut = BackAt(Done(3));
+    NextTap(cut).Click();
+    TapNext(cut);
+    NextTap(cut);
+    var step = StepOf(cut);
+
+    cut.Find("[data-testid=leave-mission]").Click();
+
+    TextOf(cut.Find("[data-testid=mission-4]")).Should().Contain("Go on: tap 2 of 5");
+    NextTap(cut).Click();
+    NextTap(cut);
+    StepOf(cut).Should().Be(step);
+  }
+
+  /// <summary>Both are the learner's own word, so the landing page doesn't bring them back; it says how far they are.</summary>
+  [Theory]
+  [InlineData("leave-path", false)]
+  [InlineData("learn-skip", true)]
+  public void LeaveThePath(string button, bool skipped)
+  {
+    var cut = BackAt(Done(1) with { Back = true });
+
+    cut.Find($"[data-testid={button}]").Click();
 
     Navigation.Uri.Should().Be("http://localhost/");
-    Api.Usage.Select(u => u.Event).Should().Contain("LearnSkipped");
+    Services.GetRequiredService<FirstVisit>().KnowsHow.Should().BeTrue();
+    Api.Usage.Any(u => u.Event == "LearnSkipped").Should().Be(skipped);
+    Kept().Should().Match<LessonPlace>(p => !p.Back && p.Done == 1);
+  }
+
+  [Fact]
+  public void AskTheNameOfALearnerWhoseNameIsGone()
+  {
+    Keep(Done(2));
+    var cut = Opened();
+
+    SceneOf(cut).Should().Be("Name");
+    cut.Find("[data-testid=learn-name-field]").Input("Ann");
+    cut.Find("[data-testid=learn-name]").Submit();
+
+    cut.WaitForAssertion(() => StatesOn(cut).Should().Equal("done", "done", "now", "later", "later"));
+  }
+
+  /// <summary>The wooden table has the country road, neon its boulevard, and a look changed on the way is drawn anew.</summary>
+  [Fact]
+  public void DrawThePathInTheTablesLook()
+  {
+    var themes = Services.GetRequiredService<Hoss.Ui.Theme.ThemeService>();
+    var drawing = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js");
+    drawing.Mode = JSRuntimeMode.Loose;
+    var cut = BackAt(Done(2));
+    drawing.Invocations["drawRoad"].Single().Arguments[1].Should().Be("country");
+    cut.Find("[data-testid=mission-path]").GetAttribute("data-look").Should().Be("country");
+
+    cut.InvokeAsync(() => themes.Select("neon"));
+
+    cut.WaitForAssertion(() => drawing.Invocations["drawRoad"].Last().Arguments[1].Should().Be("vegas"));
+    cut.Find("[data-testid=mission-2]").Click();
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
+    drawing.Invocations["playReward"].Single().Arguments.Skip(1).Should().Equal("vegas", 2, "SET");
+    NextTap(cut).Click();
+    drawing.Invocations["walk"].Should().BeEmpty("the marker stands where it stood");
+  }
+
+  [Fact]
+  public void WalkOnAfterAReward()
+  {
+    var drawing = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js");
+    drawing.Mode = JSRuntimeMode.Loose;
+    var cut = BackAt(Done(2));
+
+    NextTap(cut).Click();
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
+    TextOf(cut.Find("[data-testid=learn-reward]")).Should().Contain("MISSION 3 OF 5").And.Contain("A bid is how many tricks you promise.");
+    NextTap(cut).Click();
+
+    cut.WaitForAssertion(() => drawing.Invocations["walk"].Single().Arguments.Skip(1).Should().Equal(2, 3));
+    cut.FindAll("[data-testid=learn-end]").Should().BeEmpty();
+  }
+
+  /// <summary>The lesson works without its drawings: the words and the buttons are the page's own.</summary>
+  [Fact]
+  public void GoOnWithoutTheDrawings()
+  {
+    JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js").SetupVoid(_ => true).SetException(new Microsoft.JSInterop.JSException("no drawing today"));
+    var cut = BackAt(Done(4));
+
+    NextTap(cut).Click();
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
+    NextTap(cut).Click();
+
+    cut.WaitForElement("[data-testid=learn-end]");
+  }
+
+  [Fact]
+  public void OpenAtAMissionForTryingItOut()
+  {
+    var cut = AtMission(5);
+
+    cut.Find("[data-testid=learn]").GetAttribute("data-mission").Should().Be("5");
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
+    NextTap(cut).Click();
+    StatesOn(cut).Should().Equal("now", "later", "later", "later", "later");
+    Api.Usage.Should().NotContain(u => u.Event == "LearnFinished", "a mission tried out finishes nothing");
   }
 
   private IRenderedComponent<Learn> AtTheEnd()
   {
-    Session.Name = "Ann";
-    Navigation.NavigateTo("/learn?hand=4");
-    var cut = Opened();
-    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-end]").Count > 0);
+    var cut = BackAt(Done(5));
+    cut.Find("[data-testid=a-real-game]").Click();
     return cut;
   }
 

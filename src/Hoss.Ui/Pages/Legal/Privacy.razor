@@ -109,7 +109,7 @@
 
   <section data-testid="privacy-device">
     <h2>What your browser keeps</h2>
-    <p>Hoss keeps up to twelve things in your browser's local storage (the iOS app three more), and nothing else:</p>
+    <p>Hoss keeps up to thirteen things in your browser's local storage (the iOS app three more), and nothing else:</p>
     <ul>
       <li>
         <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
@@ -140,6 +140,11 @@
       <li>
         <code data-key="@BotLevelMemory.StorageKey">@BotLevelMemory.StorageKey</code>: the bot level you picked last
         (Easy or Medium), so the next time you add bots it is marked "last time".
+      </li>
+      <li>
+        <code data-key="@LessonMemory.StorageKey">@LessonMemory.StorageKey</code>: how far you are in the lesson that
+        teaches Hoss: the missions you finished, and the step you stopped at, so you can go on from there. It is only
+        written once you play the lesson, and holds nothing about you.
       </li>
       <li>
         <code data-key="@SettingsMemory.StorageKey">@SettingsMemory.StorageKey</code>: whether you turned Sound,

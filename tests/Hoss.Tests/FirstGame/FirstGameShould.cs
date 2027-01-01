@@ -139,7 +139,7 @@ public sealed class FirstGameShould
   public void Let_the_learner_choose_from_all_that_the_server_allows()
   {
     var games = Played(FirstGameTake.Written).ToDictionary(p => p.Moment, p => GameView.For(p.Game, new PlayerId(FirstGameTable.Me)));
-    var choices = FirstGameScript.Steps.Where(s => s.Choices.Count > 0).ToList();
+    var choices = FirstGameScript.Missions.SelectMany(m => m.Steps).Where(s => s.Choices.Count > 0).ToList();
 
     choices.Should().HaveCount(2);
     foreach (var step in choices)

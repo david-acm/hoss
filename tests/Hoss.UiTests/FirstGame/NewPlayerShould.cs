@@ -47,6 +47,37 @@ public sealed class NewPlayerShould : UiTest
     cut.Find(".landing").ClassList.Should().NotContain("settling");
   }
 
+  /// <summary>Someone who left the lesson early has a name by then: they come back to it, until they finish it or say they know how.</summary>
+  [Theory]
+  [InlineData("""{"done":1,"back":true}""", true)]
+  [InlineData("""{"done":1,"back":false}""", false)]
+  [InlineData("""{"done":5,"back":true}""", false)]
+  public void ComeBackToTheLessonTheyLeftEarly(string place, bool there)
+  {
+    FlagOn();
+    JSInterop.Setup<string?>("localStorage.getItem", PlayerMemory.NameKey).SetResult("Ann");
+    JSInterop.Setup<string?>("localStorage.getItem", LessonMemory.StorageKey).SetResult(place);
+
+    Render<Home>();
+
+    Navigation.Uri.Should().Be(there ? "http://localhost/learn" : "http://localhost/");
+  }
+
+  [Theory]
+  [InlineData("""{"done":2}""", "2 of 5 missions done", "KEEP LEARNING")]
+  [InlineData("""{"done":5}""", "New to Hoss?", "LEARN TO PLAY")]
+  [InlineData(null, "New to Hoss?", "LEARN TO PLAY")]
+  public void SayHowFarTheLessonIs(string? place, string sofar, string action)
+  {
+    FlagOn();
+    JSInterop.Setup<string?>("localStorage.getItem", PlayerMemory.NameKey).SetResult("Ann");
+    JSInterop.Setup<string?>("localStorage.getItem", LessonMemory.StorageKey).SetResult(place);
+
+    var cut = Render<Home>();
+
+    TextOf(cut.Find("[data-testid=learn-to-play]")).Should().Be($"{sofar} {action}");
+  }
+
   [Fact]
   public void NotBeSentBackAfterSayingTheyKnowHow()
   {

@@ -3,10 +3,11 @@ using Hoss.Features.GetFeatures;
 namespace Hoss.E2eTests;
 
 /// <summary>
-/// The first game (the TapAndSee flag, docs/first-game.md) in a real browser: a new player lands on a card to play; then each
-/// hand plays through by its one glowing control, on small phones, an iPad both ways, a laptop and in Spanish. At every step
+/// The first game (the TapAndSee flag, docs/first-game.md) in a real browser: a new player lands on a card to play, and after
+/// the name on the mission path; each mission plays through by its one glowing control, on small phones, an iPad both ways and in
+/// Spanish, with the wooden table and with neon. At every step
 /// nothing scrolls, the control is whole on screen and on top, the words cover nothing and keep their box's size, the rings and
-/// the arrows are on what the words are about, and the finger is on the control. The hands run side by side (<c>/learn?hand=N</c>).
+/// the arrows are on what the words are about, and the finger is on the control. The missions run side by side (<c>/learn?mission=N</c>).
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -19,9 +20,13 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     ("se-safari", 375, 553), ("mobile", 390, 844), ("fold", 344, 882), ("ipad", 820, 1180), ("ipad-sideways", 1180, 820),
   ];
 
-  private async Task<IPage> OpenAsync(IBrowserContext context, string path, string? name = "Ann")
+  private async Task<IPage> OpenAsync(IBrowserContext context, string path, string? name = "Ann", string? theme = null, string? lesson = null)
   {
     await SmokeDevice.HoldAsync(context);
+    if (theme is not null)
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    if (lesson is not null)
+      await context.AddInitScriptAsync($"localStorage.getItem('hoss-lesson') ?? localStorage.setItem('hoss-lesson', '{lesson}');");
     if (name is not null)
       await context.AddInitScriptAsync($"localStorage.setItem('hoss-name', '{name}');");
     var page = await context.NewPageAsync();
@@ -52,9 +57,14 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=learn-name-done]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await SaveAsync(page, "70-first-game-2-name", size.Name);
       await page.Locator("[data-testid=learn-name-done]").ClickAsync();
-      await page.Locator("[data-testid=table]").WaitForAsync();
+      await page.Locator("[data-testid=mission-path] svg [data-marker]").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+      await SaveAndCheckAsync(page, "70-first-game-3-path", size.Name);
 
-      // The next visit is a player this device knows.
+      // Someone who closes the page there comes back to it, and may leave it for the landing page, which says how far they are.
+      await page.GotoAsync("/");
+      await page.Locator("[data-testid=mission-path]").WaitForAsync(new() { Timeout = 15_000 });
+      await page.Locator("[data-testid=leave-path]").ClickAsync();
+      await Assertions.Expect(page.Locator("[data-testid=learn-to-play]")).ToContainTextAsync("0 of 5 missions done");
       await page.GotoAsync("/");
       await page.Locator("[data-testid=play-bots]").WaitForAsync();
       page.Url.Should().NotContain("/learn");
@@ -74,36 +84,91 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=learn-to-play]")).ToBeVisibleAsync();
   }
 
-  /// <summary>Every hand on one screen, and the hand with the most kinds of step on another.</summary>
+  /// <summary>Every mission on one screen, and the one with the most kinds of step on another.</summary>
   [Theory]
-  [InlineData("se-safari", null, "fold", null)]
-  [InlineData("mobile", "es", "ipad-sideways", null)]
-  [InlineData("ipad", null, "fold", "es")]
-  public async Task PlayEveryHandByItsOneGlowingControl(string screen, string? language, string another, string? itsLanguage)
+  [InlineData("se-safari", null, null, "fold", null)]
+  [InlineData("mobile", "es", "neon", "ipad-sideways", null)]
+  [InlineData("ipad", null, "neon", "fold", "es")]
+  public async Task PlayEveryMissionByItsOneGlowingControl(string screen, string? language, string? theme, string another, string? itsLanguage)
   {
     using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish);
-    await Task.WhenAll(Enumerable.Range(1, 4).Select(hand => PlayTheHandAsync(hand, Sizes.Single(s => s.Name == screen), language))
-      .Append(PlayTheHandAsync(2, Sizes.Single(s => s.Name == another), itsLanguage)));
+    await Task.WhenAll(Enumerable.Range(1, 5).Select(mission => PlayTheMissionAsync(mission, Sizes.Single(s => s.Name == screen), language, theme))
+      .Append(PlayTheMissionAsync(3, Sizes.Single(s => s.Name == another), itsLanguage, theme: null)));
   }
 
-  private async Task PlayTheHandAsync(int hand, (string Name, int Width, int Height) size, string? language)
+  private async Task PlayTheMissionAsync(int mission, (string Name, int Width, int Height) size, string? language, string? theme)
   {
     await using var context = await ContextAsync(size.Width, size.Height, language);
-    var page = await OpenAsync(context, $"/learn?hand={hand}");
-    var what = language is null ? size.Name : $"{size.Name}-{language}";
+    var page = await OpenAsync(context, $"/learn?mission={mission}", theme: theme);
+    var what = string.Join('-', new[] { size.Name, language, theme }.OfType<string>());
     for (var taps = 1; ; taps++)
     {
-      taps.Should().BeLessThan(30, "a hand is twenty taps or so, NEXT's among them");
+      taps.Should().BeLessThan(15, "a mission is a few taps, NEXT's among them");
       await page.Locator(Tap).First.WaitForAsync(new() { Timeout = 60_000 });
-      await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}", what);
-      if (await page.Locator("[data-testid=learn-end]").IsVisibleAsync())
+      if (await page.Locator("[data-testid=learn-reward]").IsVisibleAsync())
+      {
+        await page.WaitForTimeoutAsync(2_600);   // the picture has come together
+        await SaveAndCheckAsync(page, $"71-mission{mission}-reward", what);
         return;
-      if (hand < 4 && await page.Locator("[data-testid=learn-score]").IsVisibleAsync())
-        return;   // on to the next hand, which its own page plays
+      }
+      await SaveAndCheckAsync(page, $"71-mission{mission}-{taps:00}", what);
       var step = await page.Locator("[data-testid=learn]").GetAttributeAsync("data-step");
       await page.Locator(Tap).Last.ClickAsync();   // where the learner chooses: HOSS, and the weaker card
       await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
     }
+  }
+
+  /// <summary>The path in both looks: two missions done, the end of it, the way to a real game; and the marker that walks on after a reward.</summary>
+  [Theory]
+  [InlineData("wood", "en")]
+  [InlineData("neon", "es")]
+  public async Task ShowHowFarTheLearnerIs(string theme, string language)
+  {
+    using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish);
+    await Task.WhenAll(Sizes.Select(async size =>
+    {
+      var what = $"{size.Name}-{language}-{theme}";
+      await using (var context = await ContextAsync(size.Width, size.Height, language))
+      {
+        var page = await OpenAsync(context, "/learn", theme: theme, lesson: """{"done":2}""");
+        await page.Locator("[data-testid=mission-path] svg [data-marker]").WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15_000 });
+        await SaveAndCheckAsync(page, "75-path-two-done", what);
+        (await page.Locator("[data-testid=mission-path] button:disabled").CountAsync()).Should().Be(3, "two missions and the real game");
+      }
+      await using (var context = await ContextAsync(size.Width, size.Height, language))
+      {
+        var page = await OpenAsync(context, "/learn", theme: theme, lesson: """{"done":5}""");
+        await page.Locator("[data-testid=mission-path] svg [data-marker]").WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15_000 });
+        await SettledAsync(page);
+        await SaveAsync(page, "75-path-all-done", what);
+        await page.Locator("[data-testid=a-real-game]").ClickAsync();
+        await SaveAndCheckAsync(page, "75-path-end", what);
+      }
+    }));
+  }
+
+  [Fact]
+  public async Task WalkOnAfterTheLastMissionToTheRealGame()
+  {
+    using var flag = app.WithFlags(HossFeatures.TapAndSee);
+    await using var context = await ContextAsync(390, 844);
+    var page = await OpenAsync(context, "/learn", lesson: """{"done":4}""");
+    await page.Locator("[data-testid=mission-5]").ClickAsync();
+    while (!await page.Locator("[data-testid=learn-continue]").IsVisibleAsync())
+    {
+      await page.Locator(Tap).First.WaitForAsync(new() { Timeout = 60_000 });
+      if (await page.Locator("[data-testid=learn-continue]").IsVisibleAsync())
+        break;
+      var step = await page.Locator("[data-testid=learn]").GetAttributeAsync("data-step");
+      await page.Locator(Tap).First.ClickAsync();
+      await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
+    }
+    await page.Locator("[data-testid=learn-continue]").ClickAsync();
+
+    await page.Locator("[data-testid=learn-end]").WaitForAsync(new() { Timeout = 15_000 });
+    await Assertions.Expect(page.Locator("[data-testid=play-a-real-one]")).ToBeEnabledAsync();
+    await page.ReloadAsync();
+    await Assertions.Expect(page.Locator("[data-testid=missions-done]")).ToHaveTextAsync("All five missions done");
   }
 
   /// <summary>BACK from the weaker card's loss to the choice, then the other card; and from there to where the lesson was opened.</summary>
@@ -112,7 +177,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   {
     using var flag = app.WithFlags(HossFeatures.TapAndSee);
     await using var context = await ContextAsync(390, 844);
-    var page = await OpenAsync(context, "/learn?hand=3");
+    var page = await OpenAsync(context, "/learn?mission=4");
     var learn = page.Locator("[data-testid=learn]");
     var back = page.Locator("[data-testid=learn-back]");
     async Task<string> TapAsync(ILocator control)
@@ -132,13 +197,14 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     var choice = stops.Pop();
 
     await TapAsync(page.Locator(Tap).Last);   // the queen, which loses
-    await Assertions.Expect(page.Locator("[data-testid=learn-take-back]")).ToBeVisibleAsync();
+    await TapAsync(page.Locator("[data-testid=learn-take-back]"));
     (await TapAsync(back)).Should().Be(choice);
     await Assertions.Expect(page.Locator(Tap)).ToHaveCountAsync(2);
     await SaveAndCheckAsync(page, "74-first-game-back-at-the-choice", "mobile");
 
     while (stops.TryPop(out var before))
     {
+      await page.WaitForTimeoutAsync(700);   // sooner is a double tap
       (await TapAsync(back)).Should().Be(before);
       await SaveAndCheckAsync(page, $"74-first-game-back-{stops.Count:00}", "mobile");
     }
@@ -171,14 +237,12 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       await page.Locator("[data-testid=timeline-next]").ClickAsync();
     await SaveAsync(page.Locator("[data-testid=game-timeline]"), "72-timeline-still", "mobile");
 
-    await page.GotoAsync("/learn?hand=4");
+    await page.GotoAsync("/learn?mission=4");
     await page.Locator(Tap).WaitForAsync(new() { Timeout = 60_000 });
+    await page.Locator("[data-testid=learn-pointing] .arrows .head").First.WaitForAsync();
     (await page.Locator(Tap).EvaluateAsync<int>("tap => tap.getAnimations().length")).Should().Be(0, "the glow stands still");
     (await page.Locator(Tap).EvaluateAsync<string>("tap => getComputedStyle(tap).outlineStyle")).Should().Be("solid", "and is still there");
     (await page.Locator("[data-testid=learn-pointing]").EvaluateAsync<int>("p => p.getAnimations({ subtree: true }).length")).Should().Be(0, "the arrow is there at once");
-    // "These 6 cards": an arrow on each end of the hand.
-    await Assertions.Expect(page.Locator("[data-testid=learn-pointing] .arrows .head").First).ToBeVisibleAsync();
-    await Assertions.Expect(page.Locator("[data-testid=learn-pointing] .arrows .head").Last).ToBeVisibleAsync();
   }
 
   [Fact]
@@ -304,8 +368,19 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
         }
       }
       const corner = [...document.querySelectorAll('[data-testid=corner-bar] button')].map(box);
-      const skip = document.querySelector('[data-testid=learn-skip]');
-      if (skip && corner.some(c => c.left < box(skip).right && c.bottom > box(skip).top && c.right > box(skip).left)) found.push('SKIP is under the corner buttons');
+      for (const mine of document.querySelectorAll('.top .progress, .top .leave, .path .head'))
+        if (corner.some(c => c.left < box(mine).right && c.bottom > box(mine).top && c.right > box(mine).left && c.top < box(mine).bottom)) found.push(`${mine.className} is under the corner buttons`);
+      const labels = [...document.querySelectorAll('.stop .name, .stop .under, .path .real, .path .knows')];
+      for (const label of labels) {
+        const l = box(label), own = box(label.closest('button'));
+        if (label.scrollWidth > label.clientWidth + 1 && label.matches('.real, .knows') || l.right > own.right + 1 || l.left < own.left - 1 || l.top < own.top - 1 || l.bottom > own.bottom + 1) found.push(`"${label.textContent.trim()}" leaves its button`);
+        for (const other of labels) {
+          const o = box(other.closest('button'));
+          if (other.closest('button') !== label.closest('button') && o.left < own.right - 2 && o.right > own.left + 2 && o.top < own.bottom - 2 && o.bottom > own.top + 2) found.push(`"${label.textContent.trim()}" lies on "${other.textContent.trim()}"`);
+        }
+      }
+      const reward = document.querySelector('[data-testid=learn-reward] .said');
+      if (reward && (box(reward).bottom > innerHeight || [...reward.children].some(e => e.scrollWidth > innerWidth))) found.push('the reward\'s words leave the screen');
       return found;
     }
     """;

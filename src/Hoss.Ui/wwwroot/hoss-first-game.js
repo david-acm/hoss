@@ -232,8 +232,10 @@ export function point(root, looks, tap, choose = false) {
   };
   follow();
   window.addEventListener('resize', place);
+  window.addEventListener('scroll', place, true);   // the mission path scrolls on a short screen
   letGo = () => {
     cancelAnimationFrame(frame);
     window.removeEventListener('resize', place);
+    window.removeEventListener('scroll', place, true);
   };
 }

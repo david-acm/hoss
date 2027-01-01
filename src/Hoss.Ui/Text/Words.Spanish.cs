@@ -155,6 +155,7 @@ public sealed partial record Words
       ChangeName = "Cambiar nombre",
       NewToHoss = "¿Primera vez?",
       LearnToPlay = "APRENDE A JUGAR",
+      KeepLearning = "SIGUE APRENDIENDO",
       DownloadInAppStore = "Descargar en el App Store",
       WhatsNew = "Novedades",
       Records = "Récords",

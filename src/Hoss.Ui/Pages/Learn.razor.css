@@ -99,6 +99,13 @@
   color: var(--hoss-text-muted);
 }
 
+/* ---- The path: the drawing goes to the edges ---- */
+
+.learn.on-path {
+  max-width: 560px;
+  padding: 0;
+}
+
 /* ---- The table ---- */
 
 .at-table {
@@ -119,48 +126,40 @@
   padding-right: calc(3 * 44px + 6px);
 }
 
-.pips {
-  display: flex;
-  gap: 4px;
-}
-
-.pip {
-  width: 12px;
-  height: 17px;
-  box-sizing: border-box;
-  border: 2px solid var(--hoss-lines);
-  border-radius: var(--hoss-radius-card);
-}
-
-.pip.now { border-color: var(--hoss-primary); }
-
-.pip.done {
-  border-color: var(--hoss-primary);
-  background: var(--hoss-primary);
-}
-
-.hand-of {
-  font-family: var(--hoss-font-label);
-  font-weight: 700;
-  font-size: calc(13px * var(--hoss-label-scale));
-  line-height: 1.1;
-  letter-spacing: .04em;
-  color: var(--hoss-text-muted);
-}
-
-.skip {
-  min-width: 44px;
+.leave {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
   height: 44px;
-  margin-left: auto;
-  padding: 0 8px;
+  padding: 0;
   border: 0;
   background: var(--hoss-clear);
   color: var(--hoss-text-muted);
-  font-family: var(--hoss-font-label);
-  font-weight: 700;
-  font-size: calc(14px * var(--hoss-label-scale));
-  letter-spacing: .05em;
   cursor: pointer;
+}
+
+.leave svg { width: 26px; }
+
+/* The mission's taps, filling up. */
+.progress {
+  flex: 1;
+  height: 16px;
+  margin-right: 8px;
+  overflow: hidden;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+}
+
+.made {
+  display: block;
+  width: calc(100% * var(--made) / var(--taps));
+  min-width: 8px;
+  height: 100%;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-primary);
+  transition: width var(--hoss-motion-move) var(--hoss-motion-ease-out);
 }
 
 /* The felt and the seats round it, as on the phone's table (Pages/Game.razor.css). */
@@ -235,7 +234,7 @@
   box-sizing: border-box;
 }
 
-/* Hand 1: the tricks fill the bar, and Ada's promise comes only at its end. */
+/* The first hand is about tricks: they fill the bar, and nobody's promise is on it. */
 .felt[data-hide-bid] ::deep .flag,
 .felt[data-hide-bid] ::deep .pole,
 .felt[data-hide-bid] ::deep .says {
@@ -324,8 +323,8 @@
   justify-content: center;
   position: relative;
   z-index: 5;
-  min-height: 122px;   /* three rows, and NEXT and BACK */
-  padding: 6px 10px 32px;
+  min-height: 132px;   /* three rows, and NEXT and BACK */
+  padding: 6px 10px 44px;
   box-sizing: border-box;
   border: 1.5px solid var(--hoss-lines);
   border-radius: var(--hoss-radius-large);
@@ -341,7 +340,7 @@
 .line.past { opacity: .5; }
 
 /* NEXT stands on the box's lower edge, clear of the words above it and of the cards' raised tops below. */
-.with-next { padding-bottom: 32px; }
+.question.with-next { padding-bottom: 32px; }
 
 .with-next > .main.next {
   position: absolute;
@@ -355,29 +354,46 @@
   animation: words-in var(--hoss-motion-quick) var(--hoss-motion-ease-out), tap-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out 3;
 }
 
-/* BACK, beside NEXT and quieter: in the same corner at every step, under the words. */
+/* BACK, beside NEXT and quieter: in the same corner at every step, under the words. It answers a little over and under what is drawn. */
 .back-place {
   position: absolute;
-  left: 2px;
-  bottom: -12px;
+  left: 8px;
+  bottom: 2px;
 }
 
 .back {
-  min-width: 44px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   height: 44px;
-  padding: 0 8px;
+  padding: 0 11px 0 8px;
   border: 0;
   background: var(--hoss-clear);
-  color: var(--hoss-text-muted);
+  color: var(--hoss-text);
   font-family: var(--hoss-font-label);
   font-weight: 700;
-  font-size: calc(14px * var(--hoss-label-scale));
-  letter-spacing: .05em;
+  font-size: calc(16px * var(--hoss-label-scale));
+  letter-spacing: .03em;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.scrim .back { color: var(--hoss-primary); }
+.back::before {
+  content: "";
+  position: absolute;
+  inset: 3px 0;
+  z-index: -1;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-surface);
+}
+
+.back svg { height: 17px; }
+
+/* NEXT makes room for it. */
+.coach:has(.back) > .main.next { margin-left: -56px; }
 
 /* ---- What the words are about (hoss-first-game.js) ---- */
 
@@ -564,7 +580,7 @@
   white-space: nowrap;
 }
 
-/* ---- The cards over the table: the name, a hand's score, the end ---- */
+/* ---- The cards over the page: the name, the end ---- */
 
 /* Over the whole screen, not only the column, which a tablet on its side shows wood on both sides of. */
 .scrim {
@@ -623,20 +639,11 @@
   color: var(--hoss-banner-muted);
 }
 
-.panel-title,
-.points {
+.panel-title {
   font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale)));
   line-height: 1.15;
   color: var(--hoss-made);
-}
-
-.panel-title { font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale))); }
-.points { font-size: max(var(--hoss-display-min), calc(50px * var(--hoss-display-scale))); }
-.points.them { font-size: max(var(--hoss-display-min), calc(38px * var(--hoss-display-scale))); }
-
-.final {
-  font-family: var(--hoss-font-display);
-  font-size: max(var(--hoss-display-min), calc(24px * var(--hoss-display-scale)));
 }
 
 .panel-line {
@@ -660,17 +667,6 @@
   font-family: var(--hoss-font);
   font-weight: 600;
   font-size: 21px;
-}
-
-/* What to remember from the hand, under a line of its own. */
-.recap {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding-top: 10px;
-  border-top: 1.5px solid var(--hoss-banner-edge);
 }
 
 /* The lesson's words down one side, what each means beside it. */
@@ -716,15 +712,8 @@
   cursor: pointer;
 }
 
-.scrim > .main { width: min(100%, 380px); }
-
-/* BACK and "Not now", side by side under the last card. */
-.links {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-}
+.scrim > .main,
+.main.on { width: min(100%, 380px); }
 
 .main:disabled {
   border-color: var(--hoss-action-disabled-background);
@@ -748,7 +737,7 @@
 }
 
 .main:focus-visible,
-.skip:focus-visible,
+.leave:focus-visible,
 .back:focus-visible,
 .name-input:focus-visible,
 .quiet-link:focus-visible {
@@ -789,8 +778,8 @@
   .question { min-height: 104px; }
   .strip { padding: 26px 8px 8px; }
   .top { min-height: 54px; }
-  .coach { min-height: 104px; padding: 4px 8px 32px; }
-  .with-next { padding-bottom: 32px; }
+  .coach { min-height: 112px; padding: 4px 8px 42px; }
+  .back-place { bottom: 0; }
   .with-next > .main.next { bottom: -11px; }
 
   /* NEXT wholly in its place, so the arrow to the cards starts below it. */
@@ -807,7 +796,6 @@
   .scrim.ending { padding-top: calc(12px + var(--hoss-safe-top)); }
   .ending ::deep .crown { display: none; }
   .learned { gap: 3px 8px; font-size: 15px; }
-  .recap { padding-top: 7px; }
 }
 
 /* The logo steps aside where there is no height for it. */
@@ -835,6 +823,8 @@
     padding: 0 24px;
   }
 
+  .learn.on-path { max-width: none; }
+
   .felt,
   .seat { --side-seat-w: 160px; }
 
@@ -854,9 +844,9 @@
   .who { font-size: 21px; }
   .question ::deep .big { font-size: 40px; }
   .logo { flex-basis: 250px; }
-  .coach { min-height: 140px; padding-bottom: 38px; }
-  .with-next { padding-bottom: 38px; }
-  .back { font-size: calc(18px * var(--hoss-label-scale)); }
+  .coach { min-height: 152px; padding-bottom: 52px; }
+  .back { height: 50px; padding: 0 15px 0 11px; font-size: calc(19px * var(--hoss-label-scale)); }
+  .coach:has(.back) > .main.next { margin-left: -74px; }
   .quiet-link { font-size: 23px; }
 }
 
@@ -871,7 +861,8 @@
   .card-panel { animation: none; }
 
   .pointing[data-on="look"] .dim,
-  .pointing ::deep .finger { transition: none; }
+  .pointing ::deep .finger,
+  .made { transition: none; }
 
   .landed { animation: words-in var(--hoss-motion-quick) linear; }
 }
