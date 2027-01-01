@@ -1,7 +1,8 @@
 # While the server wakes
 
-With no one playing, Azure puts the server to sleep ([deploy.md](deploy.md#database-sku-and-replicas)), and the first
-player after that waits about 20 seconds. The owner asked for friendly words in that wait, each with its own little
+When the server starts, a player waits about 20 seconds. Production's is always on ([deploy.md](deploy.md#always-on)), so there
+that is a deploy or a restart; a server that scales to zero, as dev's does, also starts for the first player after a quiet
+time. The owner asked for friendly words in that wait, each with its own little
 animation, and a word on what keeps Hoss fast (December 29, 2026).
 
 **Behind the `WaitingMessages` flag, off until the owner turns it on** ([feature-flags.md](feature-flags.md)). Off, a player
@@ -14,7 +15,7 @@ sees what they did before: "Trying to connect..." and the plain RECONNECTING car
 | The iPhone app | The app's own screens are on the phone, so they open at once. After 2.5 seconds without an answer the **waiting card** comes in at the bottom of the landing page or the lobby (in the corner on a wide screen), over none of the ways in, the code field included. It goes the moment the server answers |
 | At the table, in the app | The line alone, in the small pill the connection notices use |
 | A website page that was open already | The RECONNECTING card tells the same lines, then the page loads again |
-| **The first visit to the website** | **A blank tab until the server answers.** The page itself comes from the sleeping server, so none of our words can be there yet |
+| **The first visit to the website** | **A blank tab until the server answers.** The page itself comes from the server that is still starting, so none of our words can be there yet |
 
 It is told for any answer that takes longer than 2.5 seconds, not only a server waking: the page can't tell them apart.
 A device with no network still reads "You're offline", and never that a table is being set.

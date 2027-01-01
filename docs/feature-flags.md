@@ -104,8 +104,8 @@ then keeps the flags it has and the defaults for any it never read).
   once per 5 minutes per running app copy: 2 × 24 × 60 / 5 = **576 a day** for an environment that never stops. A changed
   setting costs one more.
 - Each start reads the store once more (the `Hoss:*` settings and the flags: about 2 requests).
-- Each environment runs one app copy (`maxReplicas: 1`), and both scale to zero when idle (prod after an hour, dev
-  after 5 minutes), so a real day is less.
+- Each environment runs one app copy (`maxReplicas: 1`). Prod's is always on, so it uses its 576 every day; dev's stops
+  after 5 idle minutes, so its real day is less.
 - One environment up all day leaves room for starts and for the owner's edits in the portal or CLI (which count too).
   **Prod and dev both up all day would be 1,152, over the limit**; dev stops after 5 idle minutes, so keep it that way.
 - `GET /api/features` never reaches the store, however many apps call it.
