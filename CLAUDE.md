@@ -397,8 +397,8 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
     sets it back to 400, the status the released app shows a `detail` for. `UsageShould` pins it.
 13. **Wolverine's count of its stored messages is off** (`DurabilityMetricsEnabled = false`): it needs `VIEW DATABASE STATE`,
     which the app's database user hasn't got, so it failed every 5 s ([`docs/telemetry.md`](docs/telemetry.md#waiting-messages)).
-14. **Wolverine looks for stored messages less often than by default, and Live Metrics is off** (`CritterStack.StoredMessagesPoll`
-    10 s, `StoppedServersPoll` 30 s): Azure's idle rate needs under 1,000 bytes a second received
+14. **Wolverine looks for stored messages less often than by default, and Live Metrics is off** (`QuietServer.StoredMessagesPoll`
+    10 s, `StoppedServersPoll` 30 s; `Hoss:QuietServer` = false goes back, from the next start): Azure's idle rate needs under 1,000 bytes a second received
     ([`docs/telemetry.md`](docs/telemetry.md#a-quiet-server)). `ScheduledJobPollingTime` also paces the recovery of lost messages,
     so it can't be long.
 

@@ -266,7 +266,32 @@ eight minutes, its database then sent it about 525 bytes a second instead of 800
 | Live Metrics (`EnableLiveMetrics`) | asks Azure every 5 s whether someone is watching | off | The Live Metrics page in the portal stays empty. Everything else is sent as before, a minute or so behind. |
 
 Wolverine's heartbeat (`HealthCheckPollingTime`, 10 s) is left alone: it is how one server sees that another has crashed.
-`QuietWhenIdleShould` holds these settings. Whether production is under the limit, Azure's own metrics say: `RxBytes`
+`QuietWhenIdleShould` holds these settings.
+
+**The way back:** all three go back to their defaults with one setting in the App Configuration store
+([feature flags](feature-flags.md#the-store)), and no code change or deploy. The server reads it only as it starts, so restart it
+after: open tables lose their connection for some seconds and then go on.
+
+```bash
+STORE=$(az appconfig list -g rg-hoss-shared --query "[0].name" -o tsv)
+
+# the old timings and Live Metrics (the dev site's setting has --label dev)
+az appconfig kv set --name "$STORE" --key Hoss:QuietServer --value false --auth-mode login --yes
+
+# quiet again
+az appconfig kv delete --name "$STORE" --key Hoss:QuietServer --auth-mode login --yes
+
+# restart, after either
+RG=rg-hoss-prod; APP=ca-hoss-web-prod
+REV=$(az containerapp show -g $RG -n $APP --query properties.latestRevisionName -o tsv)
+az containerapp revision restart -g $RG -n $APP --revision "$REV"
+```
+
+The server logs `Quiet server: True` or `False` as it starts (category `Hoss.QuietServer`). A deploy keeps the setting: the
+Bicep creates the store and writes no settings in it, and each new version reads it. If the store can't be reached at the
+start, the server is quiet.
+
+Whether production is under the limit, Azure's own metrics say: `RxBytes`
 (total a minute, divided by 60) and `UsageNanoCores` on the container app, in minutes with no `Requests`.
 
 ### Cost
