@@ -20,7 +20,6 @@ public class QuietWhenIdleShould(AppFixture fixture) : IntegrationTest(fixture)
     var durability = Host.Services.GetRequiredService<IWolverineRuntime>().Options.Durability;
 
     durability.ScheduledJobPollingTime.Should().Be(TimeSpan.FromSeconds(10));
-    durability.NodeReassignmentPollingTime.Should().Be(TimeSpan.FromSeconds(30));
     durability.OrphanedMessageSweepPollingTime.Should().Be(TimeSpan.FromSeconds(30));
   }
 

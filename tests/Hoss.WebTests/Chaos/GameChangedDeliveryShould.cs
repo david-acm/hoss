@@ -23,7 +23,7 @@ public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelpe
   /// <summary>
   /// How long a stopped host's unfinished messages may take to reach the next host: Wolverine's own recovery, at the
   /// timings in <c>CritterStack</c>: up to about 45 s after a graceful restart (the released envelopes wait for the new
-  /// node's looks) and about 75 s after a kill (the dead node is ejected after missed health checks, then its envelopes
+  /// node's looks) and 60 to 90 s after a kill (the dead node is ejected after missed health checks, then its envelopes
   /// are released). The start's bot recovery (#92) is usually first.
   /// </summary>
   private static readonly TimeSpan Recovery = TimeSpan.FromSeconds(120);

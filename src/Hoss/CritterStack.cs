@@ -29,7 +29,7 @@ public static class CritterStack
   /// </summary>
   public static readonly TimeSpan StoredMessagesPoll = TimeSpan.FromSeconds(10);
 
-  /// <summary>How often Wolverine looks for what a stopped server left. Its default is 5 s (same doc).</summary>
+  /// <summary>How often Wolverine looks for messages that a stopped server still held. Its default is 5 s (same doc).</summary>
   public static readonly TimeSpan StoppedServersPoll = TimeSpan.FromSeconds(30);
 
   /// <summary>
@@ -130,7 +130,7 @@ public static class CritterStack
       // but was not yet pushed (or a bot not yet driven) survives the process stopping and is handled by the next node.
       // Cost: one inbox row per handler inserted in the command's existing transaction, marked handled afterwards; measured
       // locally (300 joins, warm host, SQL Server 2025 container) p50 8.1 -> 10.1 ms, p95 15.0 -> 14.6-20.2 ms. Recovery
-      // runs on the looks below and Wolverine's heartbeat: up to about 45 s after a graceful stop, about 75 s after a crash
+      // runs on the looks below and Wolverine's heartbeat: up to about 45 s after a graceful stop, 60 to 90 s after a crash
       // (stale-node ejection).
       opts.Policies.UseDurableLocalQueues();
 
@@ -148,11 +148,10 @@ public static class CritterStack
       // 15 s wait). Should one be handed out twice all the same, both runs reload the table, and a turn is played once.
       opts.Durability.InboxStaleTime = TimeSpan.FromSeconds(30);
 
-      // Three looks for stored messages, each every 5 s by default. The first finds scheduled messages that are due (Hoss
-      // schedules none), lost ones (above) and those no server holds; the others release what a stopped server left.
+      // Two looks for stored messages, each every 5 s by default. The first finds scheduled messages that are due (Hoss
+      // schedules none), lost ones (above) and those no server holds; the second releases what a stopped server still held.
       // None is on the way of a message in normal play: that one is queued in memory as its change commits.
       opts.Durability.ScheduledJobPollingTime = StoredMessagesPoll;
-      opts.Durability.NodeReassignmentPollingTime = StoppedServersPoll;
       opts.Durability.OrphanedMessageSweepPollingTime = StoppedServersPoll;
 
       // The bot driver waits out the bot's thinking time on its own queue, so a waiting bot neither holds

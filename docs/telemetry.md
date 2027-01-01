@@ -262,7 +262,7 @@ eight minutes, its database then sent it about 525 bytes a second instead of 800
 | What | By default | Hoss | Why it is safe |
 |---|---|---|---|
 | Wolverine's look for stored messages (`ScheduledJobPollingTime`) | 5 s | 10 s | A message in normal play is queued in memory as its change commits. Only a lost one waits for two looks, after `InboxStaleTime` (30 s). At 15 s a table could wait over a minute, and `DatabaseFaultsShould` failed. |
-| Its two looks for what a stopped server left (`NodeReassignmentPollingTime`, `OrphanedMessageSweepPollingTime`) | 5 s | 30 s | The next server sends every due bot turn as it starts (`BotRecovery`), and open pages read the table again as they reconnect. |
+| Its look for messages a stopped server still held (`OrphanedMessageSweepPollingTime`) | 5 s | 30 s | A server that stops hands its messages back itself, and the 10 s look finds them; after a crash the next start sends every due bot turn (`BotRecovery`). Only a message still being handled 30 s into the stop waits for this look, such as a bot held back for a learner: up to about 40 s after a deploy, 10 s before. |
 | Live Metrics (`EnableLiveMetrics`) | asks Azure every 5 s whether someone is watching | off | The Live Metrics page in the portal stays empty. Everything else is sent as before, a minute or so behind. |
 
 Wolverine's heartbeat (`HealthCheckPollingTime`, 10 s) is left alone: it is how one server sees that another has crashed.

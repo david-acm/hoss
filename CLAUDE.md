@@ -250,7 +250,7 @@ A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After
 `Bots:DealDelay`, default 15 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down;
 `Bots:FirstBidDelay`, default 2.6 s, more before a hand's first bid, and `Bots:RevealDelay`, 1 s, more again on a first
 hand a bot dealt: the page holds the bidding until the deal has landed and rested, `StageTiming.DealSettled`, #352) on its own `bots` queue, and sends `BotTurn`. Wolverine's
-scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
+scheduled delivery is not used: from a transactional handler it waits for the inbox poll (up to 10 s).
 A person asked to answer a Hoss has `Hoss:HossAnswerSeconds` (default 3, 0 = no limit; `Features/PlaceBid/HossAnswerTime`, read
 live, docs/hoss-answer-time.md). The Hoss's event keeps it (`BidPlaced.AnswerSeconds`), and the bar (`GameResponse.AnswerSeconds`),
 the bots' pace and the server's wait (that and 0.5 s, from the Hoss's own time in the stream) all read it from there: then `BotTurn.TimeUp`'s turn passes for them (`PlaceBidDecider.TimeUp`).
@@ -298,7 +298,7 @@ than the view, and otherwise re-reads (`PushPayloadShould`; `PushedView` holds t
 command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
-(up to about 45 s after a restart, about 75 s after a crash). The messages of a save that landed but looked failed are queued by nobody;
+(up to about 45 s after a restart, 60 to 90 s after a crash). The messages of a save that landed but looked failed are queued by nobody;
 Wolverine hands them out again after `InboxStaleTime` (30 s here, `CritterStack`; ADR 0003). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
 0.5 s / 2 s), requeues a cancelled run (a shutdown, or 60 s on a database that hangs) twice; whichever way the tries run out,
 `GivenUpGameMessages` (Wolverine's dead-letter interceptor) logs one Error (`MessageType`, `GameId`) and tells `LostGameMessages`. A
