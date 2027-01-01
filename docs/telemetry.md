@@ -254,8 +254,8 @@ To see whether anything else fails, count the failed SQL calls by the hour (Appl
 ### A quiet server
 
 Azure Container Apps bills a replica at its lower **idle rate** only while it handles no request, uses under 0.01 vCPU and
-**receives under 1,000 bytes a second**, and only when the app keeps at least one replica (`MIN_REPLICAS=1`,
-[deploy.md](deploy.md)). On 31 December 2026 production's quiet minutes received about 1,220 bytes a second (the lowest
+**receives under 1,000 bytes a second**, and only when the app keeps at least one replica, as production's
+does ([always on](deploy.md#always-on)). On 31 December 2026 production's quiet minutes received about 1,220 bytes a second (the lowest
 1,056), most of it answers to questions the server asks by itself. So it asks less often. On a test server, side by side for
 eight minutes, its database then sent it about 525 bytes a second instead of 800, and the 12 Live Metrics calls a minute were gone:
 

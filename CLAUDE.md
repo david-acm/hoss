@@ -795,9 +795,11 @@ faults** (#96): a `DbException` escaping an `/api` call is a 503 `DatabaseUnavai
 (`Features/DatabaseUnavailable`), which the page words as "The game server is busy"; `ServerlessResume` adds
 SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azure SQL database can resume (dev's free
 serverless one; prod's is **S0**, always on, where they only cover a failover: keep them). **Prod sizing**
-(`infra/env/prod.bicepparam`, [`docs/deploy.md`](docs/deploy.md#database-sku-and-replicas)): S0 database, 0..1
-replicas, scale to zero after an hour without traffic (`scaleToZeroAfterSeconds`, the app's scale `cooldownPeriod`;
-dev keeps 300 s). Never pair a serverless database with a long cooldown or a warm app: a running app keeps it online.
+(`infra/env/prod.bicepparam`, [`docs/deploy.md`](docs/deploy.md#database-sku-and-replicas)): S0 database, one
+replica, always on, so its quiet minutes get Azure's idle rate ([cost, way back](docs/deploy.md#always-on)). The repository
+variable `MIN_REPLICAS=0` goes back to scaling to zero after an hour without traffic (`scaleToZeroAfterSeconds`, the
+app's scale `cooldownPeriod`; dev always scales to zero, after 300 s). Never pair a serverless database with a long
+cooldown or a warm app: a running app keeps it online.
 A database leaving the free offer does so in its own update first (`infra/scripts/leave-free-tier.sh`, run by the
 deploy; tested by `tests/scripts/leave-free-tier.test.sh`). **While the server wakes** ([`docs/waiting.md`](docs/waiting.md); flag `WaitingMessages`, off): a check or a call
 unanswered for 2.5 s (`ConnectionStatus`, `WaitingCalls`) brings in `Components/WaitingCard`, the table being set line by line, each with its
@@ -920,9 +922,9 @@ builds the same Dockerfile at the rolled commit and scans it with Trivy (HIGH/CR
 contact): prod only, `infra/modules/alerts.bicep` (`alertsEnabled` in `infra/env/prod.bicepparam`, created only with
 `BUDGET_ALERT_EMAIL`, which the action group emails): a standard availability test on `/health/ready` from 3 US locations
 every 5 min (alert at 2 failing), and log alerts on `/api` 5xx (> 5 in 10 min) and exceptions (> 10 in 10 min). **The
-test is off unless the repository variable `AVAILABILITY_TEST=true`** (owner's decision, #278: it keeps prod warm, being
-traffic inside the hour's cooldown, about the cost of `MIN_REPLICAS=1` plus the test runs; turn it on before App Store
-submission); without it there is no site-down alert ([`docs/deploy.md`](docs/deploy.md#uptime-and-error-alerts)).
+test is off unless the repository variable `AVAILABILITY_TEST=true`** (owner's decision, #278: its runs cost
+about $31 a month; turn it on before App Store submission); without it there is no site-down alert
+([`docs/deploy.md`](docs/deploy.md#uptime-and-error-alerts)).
 
 **Feature flags** ([`docs/feature-flags.md`](docs/feature-flags.md)): one Azure App Configuration store (Free tier,
 `rg-hoss-shared`, shared by prod with no label and dev with label `dev`, local auth off, read by the app's managed

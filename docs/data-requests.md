@@ -36,8 +36,8 @@ Polecat's masking pass asks for it. It stays empty and is harmless.
 ## Running it in production
 
 1. **Find it.** For a name: the game's code and the name, from the email. Check them with
-   `curl -s https://<fqdn>/api/games/<code> | jq '.players[] | {seat, name}'` (the public view; it also wakes the app,
-   which scales to zero after an hour without traffic, and `exec` needs a running replica). For feedback: find the note
+   `curl -s https://<fqdn>/api/games/<code> | jq '.players[] | {seat, name}'` (the public view; `exec` in step 2 needs a
+   running replica, which prod always has). For feedback: find the note
    in the feedback inbox and copy its id.
 2. **Open a shell in the container** (the app's own identity and connection string are already there):
 

@@ -9,8 +9,8 @@ using static Hoss.Domain.HossEvents;
 namespace Hoss.WebTests.Chaos;
 
 /// <summary>
-/// Database faults and the cold start (#96). Production runs on an Azure SQL serverless database that auto-pauses, and an
-/// app that scales to zero (infra/modules/workload.bicep): the first players after an idle hour meet a database that is
+/// Database faults and the cold start (#96). Dev runs on an Azure SQL serverless database that auto-pauses, and an
+/// app that scales to zero, as production once did (infra/env/dev.bicepparam): the first players after an idle hour meet a database that is
 /// resuming, and they tend to arrive together. In process, the commit and read seams stand in for a slow or failing SQL
 /// Server; at container level, <c>docker pause</c> on the SQL Server container stands in for the paused database.
 /// </summary>
