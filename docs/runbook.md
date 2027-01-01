@@ -38,13 +38,13 @@ tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAI
    ```
    - live 200, ready 503: the app runs but can't reach the database. Go to [The database](#the-database-is-resuming-or-unavailable).
    - live fails too (000, 502, 504): the app is not running. Go on.
-   - both 200: it recovered (a cold start, a restart); the alert's "resolved" email follows. Check the logs for why.
+   - both 200: it recovered (a restart); the alert's "resolved" email follows. Check the logs for why.
 2. **The revision.** Is the latest revision running and healthy, and is it the image you expect?
    ```bash
    az containerapp revision list -g $RG -n $APP -o table   # Active, Running/Healthy, replicas, created
    az containerapp show -g $RG -n $APP --query 'properties.template.containers[0].image' -o tsv
    ```
-   Stuck `Activating`, `Failed`, or 0 replicas with traffic waiting: read the logs.
+   Stuck `Activating`, `Failed`, or 0 replicas (prod keeps one): read the logs.
 3. **The logs.**
    ```bash
    az containerapp logs show -g $RG -n $APP --type console --tail 200      # the app

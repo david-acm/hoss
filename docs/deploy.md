@@ -24,7 +24,7 @@ the commit's CI being green.
 | SQL logical server | `sql-hoss-prod-<suffix>` | **Entra-only auth.** The deploying identity is the Entra admin. Firewall: "allow Azure services". |
 | SQL database | `sqldb-hoss` | `S0` (Standard, 10 DTU, 250 GB, always on); see [Database SKU](#database-sku-and-replicas). |
 | Container Apps environment | `cae-hoss-prod` | Consumption plan. |
-| Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas; scales to zero after an hour without traffic. Its setting `Api__Address`, the app's own `https://<fqdn>/`, is where the pages, which run in the app, call its API and game hub; Bicep fills it in. |
+| Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. One replica, [always on](#always-on). Its setting `Api__Address`, the app's own `https://<fqdn>/`, is where the pages, which run in the app, call its API and game hub; Bicep fills it in. |
 | App Configuration | `appcs-hoss-<suffix>` in `rg-hoss-shared` | The [feature flags](feature-flags.md). **Free** tier, one store shared by prod (no label) and dev (label `dev`), local auth off: the app's identity reads it with App Configuration Data Reader, its endpoint is the setting `AppConfiguration__Endpoint`. |
 | Budget | `hoss-budget-prod` | Emails at 80% and 100% of $30/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
 | Uptime and error alerts | `webtest-hoss-ready-prod`, `alert-hoss-*-prod`, `ag-hoss-owner-prod` | Prod only, only if `BUDGET_ALERT_EMAIL` is set: an availability test on `/health/ready` (off until `AVAILABILITY_TEST=true`) and three alert rules emailing that address. See [Uptime and error alerts](#uptime-and-error-alerts). |
@@ -56,18 +56,18 @@ The files involved:
 
 ## Database SKU and replicas
 
-Prod's sizing is in `infra/env/prod.bicepparam`: an **`S0`** database (Standard, 10 DTU), **`MIN_REPLICAS=0`**, and the
-app scaling to zero only after **an hour without traffic** (`scaleToZeroAfterSeconds = 3600`). The
-repository variables `DATABASE_SKU` and `MIN_REPLICAS` override the first two when set; unset, the file
-decides. Dev's sizing is fixed in `infra/env/dev.bicepparam` (free serverless database, 5-minute cooldown).
+Prod's sizing is in `infra/env/prod.bicepparam`: an **`S0`** database (Standard, 10 DTU) and **one app
+replica that is always on** (`minReplicas` 1, [below](#always-on)). The repository variables `DATABASE_SKU` and
+`MIN_REPLICAS` override them when set; unset, the file decides. With `MIN_REPLICAS=0` the app scales to zero after **an
+hour without traffic** (`scaleToZeroAfterSeconds = 3600`, unused while it is always on). Dev's sizing is fixed in `infra/env/dev.bicepparam` (free serverless database, 5-minute cooldown).
 
 | Setting | Monthly cost (approx.) | Behaviour |
 |---|---|---|
-| **`S0` + `MIN_REPLICAS=0`, 1 h cooldown** (prod) | ~$20-22 typical (see below) | The database never sleeps. The app stays up for an hour after the last request, then scales to zero; the next visit waits for the app's cold start (about 20 s), not for a database. |
-| `FreeServerless` + `MIN_REPLICAS=0`, 5 min cooldown (dev; prod until this change) | ~$5 (the registry) | The database pauses 15 minutes after the app has gone (fixed by Azure for the free offer), so the first request after idle pays the container start **plus** up to ~1 min of database resume. 100,000 vCore-seconds a month (about 55 hours online at 0.5 vCore); when they run out the database **pauses until next month**: no bill, but no game. |
+| **`S0` + `MIN_REPLICAS=1`** (prod) | ~$37-49 expected, ~$54 at most at today's size (see [below](#always-on)) | Always on, no cold start. The replica is billed at the idle rate in the seconds it is quiet enough ([A quiet server](telemetry.md#a-quiet-server)). |
+| `S0` + `MIN_REPLICAS=0`, 1 h cooldown (prod until the move to always on) | ~$20 if it rarely runs, ~$54 if no hour passes without a request | The database never sleeps. The app stays up for an hour after the last request, then scales to zero; the next visit waits for the app's cold start (about 20 s), not for a database. |
+| `FreeServerless` + `MIN_REPLICAS=0`, 5 min cooldown (dev; prod at first) | ~$5 (the registry) | The database pauses 15 minutes after the app has gone (fixed by Azure for the free offer), so the first request after idle pays the container start **plus** up to ~1 min of database resume. 100,000 vCore-seconds a month (about 55 hours online at 0.5 vCore); when they run out the database **pauses until next month**: no bill, but no game. |
 | `Serverless` + `MIN_REPLICAS=0` | ~$5 + usage | Like the free offer, billed per vCore-second with no monthly cap. |
 | `Basic` + `MIN_REPLICAS=0`, 1 h cooldown (prod until the move to S0) | ~$10-12 typical | The same, with a 5 DTU database: about 10 tables at once, against about 25 on S0. |
-| `S0` + `MIN_REPLICAS=1` | ~$15 + ~$5 + app | Always warm; the replica bills at the idle rate in the seconds it is quiet enough ([A quiet server](telemetry.md#a-quiet-server)). |
 
 **Why prod moved to Basic.** On the free offer, a longer cooldown keeps the app running, and a running app
 keeps the database online (Wolverine's durability agent polls it). An hour's cooldown after every visit
@@ -80,17 +80,69 @@ uses up the free allowance in days, and on `Serverless` an always-online databas
 **Why prod moved to S0.** The staging load test of 2026-12-22 (wiki "Load test summary", [staging](staging.md))
 saturated S0 at about 25 tables at once, card play about 1.5 s typical; Basic is good for about 10
 ([table limits](table-limits.md)). Both tiers are database-bound at these sizes: more app CPU changed nothing. S0 is the same always-on
-DTU database, so the cooldown and cold start are unchanged; the move is an in-place scale (below).
+DTU database, so the move is an in-place scale (below).
 
-**Cost of prod, worked out.** S0 database ~$15 flat; Basic registry ~$5; Log Analytics / Application
-Insights within the 0.5 GB/day cap (cents at this traffic). The app (0.5 vCPU, 1 GiB) costs about **$0.05
-per running hour** at the consumption plan's active rate (a replica above a minimum of 0 never gets the
-idle rate), after a monthly free grant of 180,000 vCPU-seconds and 360,000 GiB-seconds per subscription,
-which is about **100 running hours** (shared with dev). Each visit keeps the app up at least an hour, so:
-a few sessions a day stays inside the grant (**~$20-22 a month in all**); traffic in every waking hour
-(~480 running hours) is about $20 more; an app that never gets an idle hour (an uptime monitor, a crawler)
-is about $34 more (~$55 in all). The budget is $30/month: the typical month is under its 80% ($24), and its
-80% / 100% emails are exactly the signal that the hour's cooldown rarely gets to run out.
+### Always on
+
+Prod keeps its one replica running (`minReplicas` 1 in `infra/env/prod.bicepparam`). Scaling to zero saved little: an
+hour without a single request was rare, and a replica above a minimum of 0 is
+[never billed at the idle rate](https://learn.microsoft.com/azure/container-apps/billing#container-apps). With a minimum of 1
+it is, in every second in which it handles no request, uses under 0.01 vCPU and receives under 1,000 bytes a second. Since
+[the quiet server](telemetry.md#a-quiet-server) most quiet minutes do. And nobody waits about 20 s for a cold start.
+
+**Cost of prod, worked out** (Azure's price list for `centralus`, January 2027). S0 database ~$15 flat; Basic registry ~$5;
+Log Analytics / Application Insights within the 0.5 GB/day cap (cents at this traffic). The app (0.5 vCPU, 1 GiB):
+
+| | vCPU, per vCPU-second | Memory, per GiB-second | This app, per hour | Per day |
+|---|---|---|---|---|
+| Active | $0.000024 | $0.000003 | $0.054 | $1.30 |
+| Idle | $0.000003 | $0.000003 | $0.016 | $0.39 |
+
+Each month starts with a free grant per subscription (180,000 vCPU-seconds and 360,000 GiB-seconds, shared with dev and
+staging). An app that is always on uses it up in just over 4 days, whatever the rate, so a month costs about 26 days of it:
+
+| Share of the time that counts as idle | The app, per month | Prod in all |
+|---|---|---|
+| none (also what an app that never gets an hour without traffic costs with `MIN_REPLICAS=0`) | $34 | $54 |
+| 20% | $29 | $49 |
+| 50% | $22 | $42 |
+| 73% | $17 | $37 |
+| all | $10 | $30 |
+
+On 1 January 2027, 62 of the 75 minutes without a request (83%) were under both limits, and 73% of the 85 minutes read would
+count as idle. That was one holiday midday; busier hours have fewer minutes without a request, and by the same 83% about 20% to
+50% of theirs would count. So **expect about $17 to $29 a month for the app**, against about $34
+before. What would make that wrong:
+
+- Azure doesn't say how it measures the limits when it bills. The metrics are averages over a minute; the bill is by the second.
+- An open page holds a WebSocket. If Azure counts that as a request being handled, a minute with a quiet table or a
+  forgotten tab is active, though the metrics show no request in it.
+- More traffic means fewer idle minutes. A change that makes the quiet server chattier can push it over the limit.
+
+It can't cost noticeably more than before: an app that is never idle costs what one costs that never sleeps.
+
+**Is the idle rate really billed?** Azure portal → Cost Management → Cost analysis, scope `rg-hoss-prod`, this month, **Group
+by: Meter**, **Granularity: Daily**, filter **Service name: Azure Container Apps**. The idle rate has its own meters, `Standard
+vCPU Idle Usage` and `Standard Memory Idle Usage`, beside the two `Active Usage` ones. A whole day of the four together says it at
+a glance: about $1.30 means never idle, $0.84 half the time, $0.39 always. Two delays: free usage
+[doesn't appear](https://learn.microsoft.com/azure/container-apps/billing#consumption-plan), so a month's first 4 or 5 days show little
+or nothing, and a day's cost takes [8 to 72 hours](https://learn.microsoft.com/azure/cost-management-billing/costs/understand-cost-mgt-data#cost-and-usage-data-updates-and-retention)
+to arrive. If no idle meter shows after that, read `RxBytes`, `UsageNanoCores` and `Requests` again
+([A quiet server](telemetry.md#a-quiet-server)).
+
+**The budget** is still $30 a month, which an app that is always on passes even when it is idle most of the time, so its 80%
+and 100% emails come every month. `monthlyBudgetAmount` in `infra/env/prod.bicepparam` raises it: at $60 the 80% email ($48)
+would mean that the idle rate is hardly being billed.
+
+**The way back** to scaling to zero after an hour, without a code change:
+
+```bash
+gh variable set MIN_REPLICAS -R david-acm/hoss --body 0
+gh workflow run deploy.yml -R david-acm/hoss --ref main     # or wait for the next deploy: the variable is in the fingerprint
+```
+
+Deleting the variable (`gh variable delete MIN_REPLICAS -R david-acm/hoss`) and deploying again makes it always on again. Either
+way the deploy applies the infrastructure and then rolls the image, so open tables reconnect twice instead of once.
 
 `maxReplicas` is fixed at 1 because SignalR has no backplane. The cooldown (Container Apps'
 [`cooldownPeriod`](https://learn.microsoft.com/azure/container-apps/scale-app#scale-behavior), default 300 s)
@@ -166,8 +218,7 @@ rather than turning the rule off.
 **The availability test is off for now (owner's decision, #278).** The test resource and its site-down alert are
 deployed but disabled until the repository variable `AVAILABILITY_TEST` is `true` (unset, or anything else, is off).
 Without it **there is no site-down alert**: an app that is down answers nothing, so it records no 5xx and no exceptions
-either. The 5xx and exception alerts work regardless, for a site that is up but failing. With the test off, the server
-keeps scaling to zero after an hour without traffic, and the cost and the $30 budget stay as they are. **Turn it on
+either. The 5xx and exception alerts work regardless, for a site that is up but failing. **Turn it on
 before App Store submission:**
 
 ```bash
@@ -175,22 +226,18 @@ gh variable set AVAILABILITY_TEST -R david-acm/hoss --body true
 gh workflow run deploy.yml -R david-acm/hoss --ref main     # or wait for the next deploy: the variable is in the fingerprint
 ```
 
-**What turning it on costs: the test keeps prod warm.** Prod scales to zero after an hour without traffic
-(`MIN_REPLICAS=0`, `scaleToZeroAfterSeconds = 3600`). A request every 5 minutes is traffic, so **while the test runs
-the app never scales to zero**: it costs about what `MIN_REPLICAS=1` does, about **$34 a month more** than an idle app
-(see the cost worked out above), and no visitor ever meets a cold start. On top of that the test runs are billed per run
-per location: 3 locations x 12 runs an hour is about 26,000 runs a month, roughly **$31 a month** at Azure Monitor's
-list price for standard tests (about $0.0012 a run when this was written: check the
-[pricing page](https://azure.microsoft.com/pricing/details/monitor/)). The two log alerts are about $1.50 a month each,
-the metric alert cents, the emails free. So with the test on, prod runs at roughly **$85-90 a month**, and the $30
-budget's 80% and 100% emails will arrive every month unless the budget is raised (`monthlyBudgetAmount` in
-`infra/env/prod.bicepparam`) at the same time.
+**What turning it on costs:** the test runs, billed per run per location: 3 locations x 12 runs an hour is about 26,000 runs a
+month, roughly **$31 a month** at Azure Monitor's list price for standard tests (about $0.0012 a run when this was written: check
+the [pricing page](https://azure.microsoft.com/pricing/details/monitor/)). The two log alerts are about $1.50 a month each, the
+metric alert cents, the emails free. The app is [always on](#always-on) anyway; the test's requests cost it a little of its idle
+time. So with the test on, prod runs at roughly **$70-85 a month**, well past the $30 budget (`monthlyBudgetAmount` in
+`infra/env/prod.bicepparam`). With `MIN_REPLICAS=0` the test would also keep the app from ever scaling to zero: a request every
+5 minutes is traffic.
 
 - **Turn it off again:** delete the variable (or set it to anything but `true`); the next deploy disables the test and
-  its alert, keeping the resources. The app goes back to scaling to zero.
+  its alert, keeping the resources.
 - **Run it less often:** `availabilityTestFrequencySeconds = 900` in `infra/env/prod.bicepparam` (15 minutes; the
-  alert window follows) cuts the test runs to about $10 a month. It still keeps the app warm: any interval under the
-  hour's cooldown does.
+  alert window follows) cuts the test runs to about $10 a month.
 - **Fewer locations:** `availabilityTestLocations` in `main.bicep` (then lower `availabilityFailedLocations` to 1, and
   expect the odd false alarm from one location's network).
 

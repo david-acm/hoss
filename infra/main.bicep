@@ -30,7 +30,7 @@ param sqlAdminClientId string
 @description('Display name recorded for the SQL Entra admin.')
 param sqlAdminLogin string = 'hoss-deployer'
 
-@description('Minimum replicas. 0 scales the app to zero once it has had no traffic for scaleToZeroAfterSeconds (the cheapest option), at the price of an app cold start (about 20 s) on the next visit. 1 keeps the app warm. With a serverless database, 1 also keeps the database awake (Wolverine polls it): pair a warm app with an always-on DTU databaseSku (Basic, S0-S2).')
+@description('Minimum replicas. 0 scales the app to zero once it has had no traffic for scaleToZeroAfterSeconds (the cheapest option), at the price of an app cold start (about 20 s) on the next visit. 1 keeps the app warm, billed at the lower idle rate while it is quiet enough (docs/deploy.md#always-on). With a serverless database, 1 also keeps the database awake (Wolverine polls it): pair a warm app with an always-on DTU databaseSku (Basic, S0-S2).')
 @minValue(0)
 @maxValue(1)
 param minReplicas int = 0
@@ -43,7 +43,7 @@ param scaleToZeroAfterSeconds int = 300
 FreeServerless: the Azure SQL free offer, 100,000 vCore seconds + 32 GB a month, then paused until next month. Costs nothing; fits a short scale-to-zero cooldown, because the database is only online while the app runs plus 15 minutes. Only a NEW database can take the free offer, and one that leaves it can't come back.
 Serverless: the same, billed per vCore second with no monthly cap. About $190/month if it never pauses, so only with minReplicas 0 and a short cooldown.
 Basic: 5 DTU / 2 GB, always on, about $5/month flat. Never pauses, so it pairs with any minReplicas and cooldown. Moving a free-offer database here takes two updates: the deploy pipeline turns the free limit off first (infra/scripts/leave-free-tier.sh).
-S0 / S1 / S2: Standard, 10 / 20 / 50 DTU, 250 GB included, always on, about $15 / $30 / $75 a month. Prod is S0 (minReplicas 0, an hour's cooldown), chosen from the load tests on staging (docs/staging.md).''')
+S0 / S1 / S2: Standard, 10 / 20 / 50 DTU, 250 GB included, always on, about $15 / $30 / $75 a month. Prod is S0 (minReplicas 1), chosen from the load tests on staging (docs/staging.md).''')
 @allowed([ 'FreeServerless', 'Serverless', 'Basic', 'S0', 'S1', 'S2' ])
 param databaseSku string = 'FreeServerless'
 
@@ -92,9 +92,9 @@ param alertsEnabled bool = false
 param alertEmail string = ''
 
 @description('''Run the availability test. A request every few minutes is traffic, so while it runs an app with minReplicas 0 never
-reaches its scale-to-zero cooldown: it costs about what minReplicas 1 does (about $34/month more than an idle app), plus
-the test runs (billed per run per location). Off (the default; prod turns it on with AVAILABILITY_TEST=true) keeps the
-test and its site-down alert but stops both, and the app keeps scaling to zero. The 5xx and exception alerts run either way.''')
+reaches its scale-to-zero cooldown and is billed at the active rate all month (about $34 more than an idle app); with
+minReplicas 1, as in prod, it costs the test runs (billed per run per location). Off (the default; prod turns it on with
+AVAILABILITY_TEST=true) keeps the test and its site-down alert but stops both. The 5xx and exception alerts run either way.''')
 param availabilityTestEnabled bool = false
 
 @description('Seconds between test runs from each location: 300 (5 min) or 900 (15 min).')

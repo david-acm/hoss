@@ -411,15 +411,15 @@ as in step 1.
 | Variable | Default | When to set it |
 |---|---|---|
 | `BUDGET_ALERT_EMAIL` | empty, so **no budget and no alerts are created** | Recommended. One address; it gets an email at 80% and 100% of $30/month for `rg-hoss-prod`, and the prod uptime and error alerts ([deploy.md](deploy.md#uptime-and-error-alerts), [runbook.md](runbook.md)). |
-| `AVAILABILITY_TEST` | unset: **off**, no uptime test and no site-down alert (the 5xx and exception alerts still run) | `true` turns on the prod availability test (every 5 minutes) and its site-down alert: do it before App Store submission. While it runs the app never scales to zero: about $34 a month more, plus about $31 a month of test runs ([deploy.md](deploy.md#uptime-and-error-alerts)). |
+| `AVAILABILITY_TEST` | unset: **off**, no uptime test and no site-down alert (the 5xx and exception alerts still run) | `true` turns on the prod availability test (every 5 minutes) and its site-down alert: do it before App Store submission. About $31 a month of test runs ([deploy.md](deploy.md#uptime-and-error-alerts)). |
 | `AZURE_LOCATION` | `eastus2` | Leave it unless you have a reason. Farkle's subscription was offer-restricted in `eastus` for some services, and a new subscription on the same account usually has the same restrictions. Changing it after the first deploy fails, because the resource group already exists in the old region. |
 | `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
 | `DATABASE_SKU` | unset: `S0`, from `infra/env/prod.bicepparam` | `Serverless` only to go back to serverless (see the rollback in `deploy.md`). Not `FreeServerless` for the existing database: the free offer only applies to a database when it is first created, and one that left it can't rejoin. |
-| `MIN_REPLICAS` | unset: `0`, from `infra/env/prod.bicepparam` | `1` keeps the app warm. With `0` it scales to zero after an hour without traffic. Never pair a warm app (or the hour's cooldown) with a serverless database: a running app keeps it online. |
+| `MIN_REPLICAS` | unset: `1`, from `infra/env/prod.bicepparam`: always on, at the idle rate while it is quiet ([deploy.md](deploy.md#always-on)) | `0` goes back to scaling to zero after an hour without traffic. Never pair a warm app (or the hour's cooldown) with a serverless database: a running app keeps it online. |
 
 ```bash
 gh variable set BUDGET_ALERT_EMAIL -R david-acm/hoss --body "you@example.com"
-# gh variable set MIN_REPLICAS -R david-acm/hoss --body 1
+# gh variable set MIN_REPLICAS -R david-acm/hoss --body 0
 ```
 
 **Verify:** `gh variable list -R david-acm/hoss`.
@@ -496,9 +496,9 @@ environment exists, and it changes if you delete and recreate the resource group
   az containerapp show -g rg-hoss-prod -n ca-hoss-web-prod --query properties.configuration.ingress.fqdn -o tsv
   ```
 
-With the defaults (`MIN_REPLICAS=0`, an S0 database that never pauses), the first request after an hour
-without traffic waits about 20 s while the container starts. (The very first deploy can take longer: the
-schema is created at startup.)
+With the defaults (an app that is always on, an S0 database that never pauses) no visit waits for a start. With
+`MIN_REPLICAS=0` the first request after an hour without traffic waits about 20 s while the container starts.
+(The very first deploy can take longer: the schema is created at startup.)
 
 ---
 
@@ -687,14 +687,12 @@ parameter file's default (a new one could take the free offer, with `DATABASE_SK
 
 ## What it costs
 
-From [`deploy.md`](deploy.md#database-sku-and-replicas), with the defaults (`S0` database,
-`MIN_REPLICAS=0`, an hour's cooldown): **about $20-22 a month** in a typical month: ~$15 for the S0
-database (always on), ~$5 for the Basic container registry, and the app inside Container Apps' monthly free
-grant (about 100 running hours of its 0.5 vCPU / 1 GiB). Every visit keeps the app up for at least an hour;
-past the grant each running hour costs about $0.05, so an app busy in every waking hour adds about $20, and
-one that never goes idle about $34. Set `BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $24
-(80% of $30): that email means the app rarely gets an idle hour. Don't combine a serverless database with
-`MIN_REPLICAS=1` or a long cooldown: on `Serverless` that is about $190 a month. Because Hoss has its own
+From [`deploy.md`](deploy.md#always-on), with the defaults (`S0` database, the app always on): **about $37 to $49 a
+month**, ~$15 for the S0 database, ~$5 for the Basic container registry, and about $17 to $29 for the app. That is an
+estimate from a few hours of readings; if Azure never counts the app as idle it is about $54. The $30 budget's 80% and 100%
+emails (`BUDGET_ALERT_EMAIL`) come every month at that level; `monthlyBudgetAmount` in `infra/env/prod.bicepparam` moves it.
+Don't combine a serverless database with an app that is always on, or with a long cooldown: on `Serverless` that is
+about $190 a month. Because Hoss has its own
 subscription, its costs show up separately from farkle's in Cost Management and on the invoice. The
 optional dev environment (step 7) adds about $5 a month (its own registry; free database, scale to zero
 after 5 minutes), with its own $10 budget.

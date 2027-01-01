@@ -10,19 +10,21 @@ param namePrefix = 'hoss'
 param containerImage = readEnvironmentVariable('CONTAINER_IMAGE', '')
 param sqlAdminClientId = readEnvironmentVariable('SQL_ADMIN_CLIENT_ID', '')
 
-// 0 = scale to zero once the app has had no traffic for scaleToZeroAfterSeconds (an hour), then a cold start
-// of about 20 s. 1 = always warm. An S0 database (Standard, 10 DTU, always on, about $15/month) never pauses, so
-// a visit after a quiet hour waits only for the app. S0 over Basic: the staging load test of 2026-12-22 (wiki
+// 1 = always on: nobody meets a cold start, and the quiet minutes are billed at Azure's idle rate, which a minimum of 0
+// never gets (docs/deploy.md#always-on). 0 = scale to zero once the app has had no traffic for scaleToZeroAfterSeconds
+// (an hour; unused with 1), then a cold start of about 20 s; MIN_REPLICAS=0 is the way back. Only with a database that
+// never pauses, such as S0 (Standard, 10 DTU, about $15/month). S0 over Basic: the staging load test of 2026-12-22 (wiki
 // "Load test summary") saturated S0 at about 25 tables; Basic is good for about 10 (docs/table-limits.md).
 // The repository variables override both (docs/deploy.md); an unset variable arrives as an empty string, hence
 // the empty() fallbacks rather than readEnvironmentVariable's own.
 var minReplicasOverride = readEnvironmentVariable('MIN_REPLICAS', '')
 var databaseSkuOverride = readEnvironmentVariable('DATABASE_SKU', '')
-param minReplicas = empty(minReplicasOverride) ? 0 : int(minReplicasOverride)
+param minReplicas = empty(minReplicasOverride) ? 1 : int(minReplicasOverride)
 param databaseSku = empty(databaseSkuOverride) ? 'S0' : databaseSkuOverride
 param scaleToZeroAfterSeconds = 3600
 
-// $30: a typical month on S0 is about $20-22 (docs/deploy.md#database-sku-and-replicas), so $20 would email every month.
+// $30 is below what a month costs with the app always on, about $37 to $54 (docs/deploy.md#always-on), so its 80% and 100%
+// emails come every month.
 param monthlyBudgetAmount = 30
 param budgetAlertEmail = readEnvironmentVariable('BUDGET_ALERT_EMAIL', '')
 param budgetStartDate = readEnvironmentVariable('BUDGET_START_DATE', '')
@@ -41,8 +43,8 @@ param appConfigLabel = ''
 // Uptime and error alerts (docs/runbook.md, docs/deploy.md#uptime-and-error-alerts), emailed to the same owner address
 // as the budget; with BUDGET_ALERT_EMAIL unset nothing is created. The 5xx and exception alerts always run. The
 // availability test (and so the site-down alert) is OFF unless the repository variable AVAILABILITY_TEST is `true`
-// (owner's decision, #278): it hits /health/ready every 5 minutes from 3 US locations, which keeps the app from ever
-// scaling to zero (about the cost of MIN_REPLICAS=1, plus the test runs). Turn it on before App Store submission.
+// (owner's decision, #278): it hits /health/ready every 5 minutes from 3 US locations; the app is always on
+// anyway, so it costs the test runs (docs/deploy.md#uptime-and-error-alerts). Turn it on before App Store submission.
 param alertsEnabled = true
 param alertEmail = readEnvironmentVariable('BUDGET_ALERT_EMAIL', '')
 param availabilityTestEnabled = readEnvironmentVariable('AVAILABILITY_TEST', '') == 'true'

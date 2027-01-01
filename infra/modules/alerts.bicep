@@ -2,11 +2,10 @@
 // three alert rules routed to one action group that emails the owner. Deployed only for prod, and only when an email
 // is set (main.bicep's alertsEnabled + alertEmail): an alert nobody receives is noise.
 //
-// Scale to zero: prod scales to zero after an hour without traffic. A test every 5 or 15 minutes is traffic, so while
-// the test is enabled the app never scales to zero; it costs about what MIN_REPLICAS=1 does, plus the test runs
-// themselves (docs/deploy.md#uptime-and-error-alerts). availabilityTestEnabled = false (prod's default until the
-// repository variable AVAILABILITY_TEST is true) keeps the resources but stops the test and its site-down alert, and the
-// app keeps scaling to zero; the 5xx and exception alerts run either way.
+// Cost: prod is always on, so the test costs its runs (docs/deploy.md#uptime-and-error-alerts). An app that may scale to
+// zero (MIN_REPLICAS=0) never would while it runs: a test every 5 or 15 minutes is traffic. availabilityTestEnabled =
+// false (prod's default until the repository variable AVAILABILITY_TEST is true) keeps the resources but stops the test
+// and its site-down alert; the 5xx and exception alerts run either way.
 
 @description('Region of the availability test (alert rules and the action group are global).')
 param location string
