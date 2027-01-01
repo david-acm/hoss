@@ -267,6 +267,20 @@ t_prod_availability_test_is_off_unless_turned_on() {
   [ "$(availability_test_enabled unset)" = false ] && [ "$(availability_test_enabled false)" = false ] &&
     [ "$(availability_test_enabled '')" = false ] && [ "$(availability_test_enabled true)" = true ]
 }
+# Prod keeps its one server running, so its quiet minutes get Azure's idle rate (docs/deploy.md#always-on). MIN_REPLICAS=0,
+# the repository variable, is the way back to scaling to zero. Skipped without the Bicep CLI, as above.
+min_replicas() { # min_replicas [MIN_REPLICAS value | unset]
+  local root; root="$(cd "$HERE/../.." && pwd)"
+  if [ "${1-unset}" = unset ]; then
+    env -u MIN_REPLICAS SQL_ADMIN_CLIENT_ID=0 bicep build-params "$root/infra/env/prod.bicepparam" --stdout
+  else
+    env MIN_REPLICAS="$1" SQL_ADMIN_CLIENT_ID=0 bicep build-params "$root/infra/env/prod.bicepparam" --stdout
+  fi 2>/dev/null | jq -r '.parametersJson | fromjson | .parameters.minReplicas.value'
+}
+t_prod_keeps_one_server_running_unless_told_to_scale_to_zero() {
+  command -v bicep > /dev/null || { echo "bicep not on PATH: skipped"; return 0; }
+  [ "$(min_replicas unset)" = 1 ] && [ "$(min_replicas '')" = 1 ] && [ "$(min_replicas 0)" = 0 ]
+}
 t_plan_full_when_the_inbox_key_changed() {
   prod_setup; earlier_runs "[{\"id\":60,\"head_sha\":\"$BASE\",\"event\":\"push\"}]"; applied 60 "$BASE"
   plan FEEDBACK_INBOX_KEY=a-new-key-of-at-least-thirty-two-characters
