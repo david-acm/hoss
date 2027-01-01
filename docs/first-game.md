@@ -11,8 +11,7 @@ and one with every card face up.
 2. **Their name**, after that first win (left out when the device remembers one).
 3. **Four hands**: 1 is cards only (the order of the cards, trick, trump), 2 is a promise of their own (bid), 3 breaks the other
    team's (set), 4 is a Hoss (bars). Each opens with its title over the felt while the cards are dealt ("Make a promise"), and ends
-   on its score with one line to remember ("The highest bid picks trump."). After hand 2 a timeline plays that hand again as
-   marbles, by itself, in about ten seconds.
+   on its score with one line to remember ("The highest bid picks trump.").
 4. **The summary**: the six words of the lesson, each with what it means.
 5. **PLAY A REAL ONE**: an ordinary table of Easy bots with Guided on, to 31. The last screen says that a card and a trump suit take
    a second tap there (PLAY, CONFIRM). In its first three hands (`?first=true`) the bid hint shows on the player's bid ("≈ 3 tricks
@@ -21,9 +20,10 @@ and one with every card face up.
    this flag on, HOSS looks like the other bids at every table: the lesson teaches that gold is the thing to tap. "Not now" goes to
    the landing page.
 
-The how-to-play page has the long timeline, behind WATCH.
+The how-to-play page has a timeline of a whole game as marbles, behind WATCH. The lesson has none (the owner's pick of Jan 1, 2027;
+until then a short one replayed hand 2).
 
-Both timelines name the hand's phases over the board (DEAL, BID, TRUMP, PLAY, POINTS) and light the one the marbles are in. While the
+The timeline names the hand's phases over the board (DEAL, BID, TRUMP, PLAY, POINTS) and lights the one the marbles are in. While the
 words wait, a tap on a winning card says why it won ("9♥ won: trump beats ♠"); a second tap, or NEXT, brings the words back.
 In a real game Guided mode says the same about the trick just taken, with the `TrickHint` flag on ([feature-flags.md](feature-flags.md)).
 
@@ -38,14 +38,25 @@ In a real game Guided mode says the same about the trick just taken, with the `T
 All that is open glows and no finger points. Each answer has its own steps (`FirstGameStep.Choices`), then the hand goes on as
 written. `FirstGameShould` plays every way through the deciders and checks that all the server allows is open.
 
+## Going back
+
+BACK stands in the corner under the words, and on a hand's score and the last screen. It goes to the thing the player tapped before, one
+at a time, as far as the first words at the table (the first trick and the name have none).
+
+- The table is drawn as it was then: nothing flies back. From there the lesson goes on as usual.
+- After a choice, BACK from its answer is the choice itself, with everything open again, so another bid or card can be tried.
+- While cards still move it takes back the tap that set them off, so a tap too soon costs nothing.
+- It crosses hands: from hand 3's first words it is hand 2's score.
+
+The page keeps the taps (`Learn.razor`, `_past`), not the script. A reload starts the lesson over.
+
 ## Rules it keeps
 
 - **One tap per step**, on the one thing that glows, or on any of them where the player chooses. A single control glows gold: its border pulses three times, then stays lit, with an arrow over it.
   Everything else is grayed.
 - **The player sets the pace.** Words never move on alone: with nothing else to tap there is NEXT, which comes a moment after the
   words so a double tap skips none. A won trick, and the last bid, stay on the table until then. Only cards, bids and marbles
-  move by themselves. The how-to-play page's timeline keeps the same rule. The recap after hand 2 is the exception (the owner's pick of Dec 31, 2026): it
-  plays through by itself, says nothing new on the way, and waits at its end.
+  move by themselves. The how-to-play page's timeline keeps the same rule.
 - **An arrow means look, the finger means tap** (the owner's pick of Dec 29, 2026). Every line names one thing: that gets a white
   glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way
   (two, one on each end, when it means the whole hand).
@@ -60,7 +71,7 @@ written. `FirstGameShould` plays every way through the deciders and checks that 
 - **The words are short**, three rows on a small phone at most.
 - **Nobody is told off.** A weaker answer is a fair try: its line says what is safer and why, and a card can be taken back.
 - **Cards are dealt once.** Only the title's step plays the deal; later steps may draw the cards anew.
-- **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, and the timeline turns into still pictures (the recap is one).
+- **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, and the timeline turns into still pictures.
 - **Screen readers**: the words are a live region, a small card is read by its name, and the focus moves to each step's control.
   The arrows, the finger and the rings are hidden from them.
 

@@ -205,7 +205,7 @@ public sealed class LearnShould : UiTest
     Api.Usage.Select(u => u.Event).Should().Contain("LearnStarted").And.Contain("LearnFinished");
   }
 
-  /// <summary>Of the cards, bids and suits on screen, only the step's own answers a tap; SKIP is the one other button, and in the recap a winning card may be asked why.</summary>
+  /// <summary>Of the cards, bids and suits on screen, only the step's own answers a tap; the only other buttons are SKIP and BACK.</summary>
   private static void OnlyTheTapIsOn(IRenderedComponent<Learn> cut, FirstGameStep step)
   {
     if (step.Choices.Count > 0)
@@ -214,7 +214,7 @@ public sealed class LearnShould : UiTest
       return;
     }
     var on = cut.FindAll("button:not([disabled])").Where(b => b.GetAttribute("aria-disabled") != "true").Select(b => b.GetAttribute("data-testid"))
-      .Except(["learn-skip", "timeline-skip"]).Where(id => id?.StartsWith("timeline-why-", StringComparison.Ordinal) != true).ToList();
+      .Except(["learn-skip", "learn-back"]).ToList();
     on.Should().HaveCount(1, "one thing to tap at {0}: {1}", step.Tap, string.Join(", ", on));
   }
 
@@ -366,7 +366,7 @@ public sealed class LearnShould : UiTest
   }
 
   [Fact]
-  public void ReplayTheSecondHandAfterItsScore()
+  public void GoFromEachHandsScoreStraightToTheNextHand()
   {
     var cut = AtTheTable();
     PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
@@ -376,8 +376,6 @@ public sealed class LearnShould : UiTest
     PlayUntil(cut, () => cut.FindAll("[data-testid=learn-score]").Count > 0);
 
     cut.Find("[data-testid=learn-next]").Click();
-    cut.WaitForElement("[data-testid=game-timeline]");
-    cut.WaitForElement("[data-testid=timeline-skip]").Click();
 
     cut.WaitForElement("[data-testid=hand-title]");
     TextOf(cut.Find("[data-testid=hand-of]")).Should().Be("HAND 3 OF 4");
@@ -491,6 +489,98 @@ public sealed class LearnShould : UiTest
     TapNext(cut);
     NextTap(cut);
     Said(cut).Should().StartWith("That’s 1 for you");
+  }
+
+  private const string Back = "[data-testid=learn-back]";
+
+  /// <summary>What the learner sees at a step: where the lesson is, its words (a hand's score hides them), the cards in the hand and on the felt, and what glows.</summary>
+  private static string Shown(IRenderedComponent<Learn> cut) => string.Join(" | ",
+    StepOf(cut), string.Join(' ', cut.FindAll(".learn:not(:has([data-testid=learn-score])) [data-testid=learn-words] .line").Select(TextOf)), TextOf(cut.Find("[data-testid=hand-of]")),
+    string.Join(' ', cut.FindAll("[data-testid=hand] .playing-card").Select(c => c.GetAttribute("data-testid"))),
+    string.Join(' ', cut.FindAll(".felt [data-place] .playing-card").Select(c => c.GetAttribute("data-testid"))),
+    string.Join(' ', cut.FindAll("[data-testid=trump-mark], [data-testid=won-bid], [data-testid=learn-score]").Select(TextOf)),
+    string.Join(' ', cut.FindAll(Tap).Select(t => t.GetAttribute("data-testid"))));
+
+  /// <summary>Every step of the lesson and back again: each is as it was, nothing flies, and the way forward is open from the first.</summary>
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public void GoBackThroughEveryStepAsItWas(bool last)
+  {
+    if (last)
+      _choose = open => open[^1];
+    var cut = AtTheTable();
+    NextTap(cut);
+    cut.FindAll(Back).Should().BeEmpty("there is nothing before the table's first words");
+    var seen = new Stack<string>();
+    while (cut.FindAll("[data-testid=learn-end]").Count == 0)
+    {
+      seen.Push(Shown(cut));
+      TapNext(cut);
+      NextTap(cut);
+    }
+
+    while (seen.TryPop(out var before))
+    {
+      cut.Find(Back).Click();
+      NextTap(cut);
+      Shown(cut).Should().Be(before);
+      cut.FindAll("[data-testid=trick-collect], [data-arrive-from], [data-motion=dealt]").Should().BeEmpty("nothing moves on the way back, at {0}", before);
+    }
+
+    cut.FindAll(Back).Should().BeEmpty();
+    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-end]").Count > 0);
+    Api.Usage.Count(u => u.Event == "LearnFinished").Should().Be(1, "the lesson is finished once, however often its end is seen");
+  }
+
+  [Fact]
+  public void LetTheLearnerChangeTheirBidByGoingBack()
+  {
+    var cut = AtHand(2);
+    PlayUntil(cut, () => cut.FindAll("[data-testid=bid-pad]").Count > 0);
+    NextTap(cut);
+    cut.Find("[data-testid=bid-Pass]").Click();
+    NextTap(cut);
+    Said(cut).Should().Contain("You could, but");
+
+    cut.Find(Back).Click();
+
+    NextTap(cut);
+    cut.FindAll($"[data-testid=bid-pad] {Tap}").Should().HaveCount(6, "every bid is open again");
+    cut.Find("[data-testid=bid-Three]").Click();
+    NextTap(cut);
+    Said(cut).Should().Contain("so 3 is a good promise");
+  }
+
+  /// <summary>A tap too soon: BACK needn't wait for the cards it set off, and they don't go on behind it.</summary>
+  [Fact]
+  public void TakeATapBackWhileItsCardsStillMove()
+  {
+    var cut = AtTheTable();
+    PlayUntil(cut, () => cut.FindAll($"[data-testid=hand] {Tap}[data-testid=card-9C]").Count > 0);
+    var before = Shown(cut);
+    TapNext(cut);
+    cut.FindAll(Tap).Should().BeEmpty("the others play");
+
+    cut.Find(Back).Click();
+    NextTap(cut);
+    cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMinutes(1)));
+
+    Shown(cut).Should().Be(before);
+  }
+
+  [Theory]
+  [InlineData("en", "BACK")]
+  [InlineData("es", "ATRÁS")]
+  public void NameTheWayBack(string language, string name)
+  {
+    Session.Name = "Ann";
+    Navigation.NavigateTo("/learn?hand=4");
+    var cut = Opened(language == "es" ? Words.Spanish : Words.English);
+    TapNext(cut);
+
+    TextOf(cut.Find(Back)).Should().EndWith(name);
+    cut.Find($"{Back} [aria-hidden=true]").TextContent.Should().Be("‹", "a screen reader hears the word alone");
   }
 
   /// <summary>The real table asks for a second tap: the last screen names both buttons as they are written there.</summary>

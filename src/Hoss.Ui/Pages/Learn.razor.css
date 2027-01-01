@@ -108,13 +108,6 @@
   grid-template-areas: "top" "felt" "coach" "hand" "actions";
 }
 
-/* The timeline takes the whole column. */
-.at-table:has(.timeline) {
-  display: flex;
-  padding-top: calc(12px + 44px + 8px);
-  padding-bottom: 14px;
-}
-
 /* Clear of the corner bar (Layout/CornerBar: three 44px buttons), which every screen has. */
 .top {
   grid-area: top;
@@ -331,8 +324,8 @@
   justify-content: center;
   position: relative;
   z-index: 5;
-  min-height: 122px;   /* three rows and NEXT */
-  padding: 6px 10px;
+  min-height: 122px;   /* three rows, and NEXT and BACK */
+  padding: 6px 10px 32px;
   box-sizing: border-box;
   border: 1.5px solid var(--hoss-lines);
   border-radius: var(--hoss-radius-large);
@@ -361,6 +354,30 @@
   font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
   animation: words-in var(--hoss-motion-quick) var(--hoss-motion-ease-out), tap-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out 3;
 }
+
+/* BACK, beside NEXT and quieter: in the same corner at every step, under the words. */
+.back-place {
+  position: absolute;
+  left: 2px;
+  bottom: -12px;
+}
+
+.back {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(14px * var(--hoss-label-scale));
+  letter-spacing: .05em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.scrim .back { color: var(--hoss-primary); }
 
 /* ---- What the words are about (hoss-first-game.js) ---- */
 
@@ -701,6 +718,14 @@
 
 .scrim > .main { width: min(100%, 380px); }
 
+/* BACK and "Not now", side by side under the last card. */
+.links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
 .main:disabled {
   border-color: var(--hoss-action-disabled-background);
   background: var(--hoss-action-disabled-background);
@@ -724,6 +749,7 @@
 
 .main:focus-visible,
 .skip:focus-visible,
+.back:focus-visible,
 .name-input:focus-visible,
 .quiet-link:focus-visible {
   outline-width: 3px;
@@ -763,7 +789,7 @@
   .question { min-height: 104px; }
   .strip { padding: 26px 8px 8px; }
   .top { min-height: 54px; }
-  .coach { min-height: 104px; padding: 4px 8px; }
+  .coach { min-height: 104px; padding: 4px 8px 32px; }
   .with-next { padding-bottom: 32px; }
   .with-next > .main.next { bottom: -11px; }
 
@@ -828,8 +854,9 @@
   .who { font-size: 21px; }
   .question ::deep .big { font-size: 40px; }
   .logo { flex-basis: 250px; }
-  .coach { min-height: 140px; }
+  .coach { min-height: 140px; padding-bottom: 38px; }
   .with-next { padding-bottom: 38px; }
+  .back { font-size: calc(18px * var(--hoss-label-scale)); }
   .quiet-link { font-size: 23px; }
 }
 

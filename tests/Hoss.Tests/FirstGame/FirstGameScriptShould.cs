@@ -179,7 +179,7 @@ public sealed class FirstGameScriptShould
     Steps[0].Title.Should().NotBeNull("the first hand is dealt already, so its title comes before anything else");
   }
 
-  /// <summary>Every hand's score has one line to remember, and after the learner's own promise the marbles tell the hand again.</summary>
+  /// <summary>Every hand's score has one line to remember, and the next hand follows it.</summary>
   [Fact]
   public void End_every_hand_with_a_recap()
   {
@@ -187,7 +187,7 @@ public sealed class FirstGameScriptShould
 
     scores.Select(s => s.Score!.Recap(Words.English.FirstGame)).Should()
       .Equal("The highest card wins, unless someone plays trump.", "The highest bid picks trump.", "Only the team that won the bid can score.", "A Hoss is all six tricks, without your partner.");
-    Steps[Steps.ToList().IndexOf(scores[1]) + 1].Tap.Should().Be(FirstGameTap.Timeline);
+    scores[..^1].Select(s => Steps[Steps.ToList().IndexOf(s) + 1].Moment.Hand).Should().Equal(2, 3, 4);
   }
 
   [Theory]
@@ -204,9 +204,9 @@ public sealed class FirstGameScriptShould
   [Fact]
   public void Let_the_learner_choose_and_come_back_to_the_hand()
   {
-    foreach (var steps in new[] { FirstGameTake.Written, FirstGameTake.KingFirst }.Select(FirstGameScript.StepsAfter))
+    foreach (var choices in new[] { FirstGameTake.Written, FirstGameTake.KingFirst }
+      .Select(first => FirstGameScript.StepsAfter(first).Where(s => s.Choices.Count > 0).ToList()))
     {
-      var choices = steps.Where(s => s.Choices.Count > 0).ToList();
       choices.Select(s => (s.Moment.Hand, s.Tap)).Should().Equal((2, FirstGameTap.Bid), (3, FirstGameTap.Card));
       foreach (var step in choices)
         foreach (var last in step.Choices.Where(c => c.Aside.Count > 0).Select(c => c.Aside[^1]))
@@ -218,13 +218,11 @@ public sealed class FirstGameScriptShould
     FirstGameScript.StepsAfter(FirstGameTake.KingFirst).Should().HaveCount(Steps.Count);
   }
 
-  [Theory]
-  [InlineData(true)]
-  [InlineData(false)]
-  public void Replay_a_hand_as_marbles(bool whole)
+  [Fact]
+  public void Replay_the_first_hand_as_marbles()
   {
-    var hand = FirstGameHand.All[whole ? 0 : 1];
-    var marbles = (whole ? TimelineScript.Whole : TimelineScript.Short).Marbles;
+    var hand = FirstGameHand.All[0];
+    var marbles = TimelineScript.Whole.Marbles;
 
     marbles.Where(m => m.Card is not null).Select(m => m.Card).Should().Equal(hand.Tricks.SelectMany(t => t.Cards));
     marbles.Where(m => m is { Lane: TimelineLane.Result, Text: null }).Select(m => m.Ours).Should()
@@ -233,17 +231,15 @@ public sealed class FirstGameScriptShould
     marbles.Select(m => m.Column).Should().BeInAscendingOrder();
   }
 
-  [Theory]
-  [InlineData(true)]
-  [InlineData(false)]
-  public void Only_ever_add_marbles_then_laps(bool whole)
+  [Fact]
+  public void Only_ever_add_marbles_then_laps()
   {
-    var (marbles, frames, _) = whole ? TimelineScript.Whole : TimelineScript.Short;
+    var (marbles, frames, _) = TimelineScript.Whole;
 
     frames.Select(f => f.Marbles).Should().BeInAscendingOrder();
     frames[^1].Marbles.Should().Be(marbles.Count);
     frames.SkipWhile(f => f.Ring is null).Count(f => f.Ring is null).Should().Be(0);
-    frames.Any(f => f.Ring is not null).Should().Be(whole, "the recap ends with the hand");
+    frames.Any(f => f.Ring is not null).Should().BeTrue();
     frames.Where(f => f.Ring is not null).Select(f => f.Ring!.Laps).Should().BeInAscendingOrder();
     frames[0].Line.Should().NotBeNull("the words on screen are the timeline's own from the start");
   }

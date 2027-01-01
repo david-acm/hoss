@@ -146,6 +146,7 @@
     {
       _mounted = true;
       _seenTaken = taken;
+      _collectedKey = AlreadyHeld ? taken : null;
       _shown = [.. Visible()];
       return;
     }

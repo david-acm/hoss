@@ -22,9 +22,6 @@ public enum FirstGameTap
   /// <summary>TAKE IT BACK: the weaker of two cards comes back to the hand, and nothing is lost.</summary>
   TakeBack,
 
-  /// <summary>The recap on the timeline is over (or skipped).</summary>
-  Timeline,
-
   /// <summary>The last screen.</summary>
   End,
 }
@@ -222,7 +219,6 @@ public static class FirstGameScript
     s.PlayOn("KS", w => w.ExtraOnes);
     s.PlayOn("AC", w => w.LastCard);
     s.Score(new(w => w.PromiseKept, w => w.YouKept, 5, Ours: true) { Recap = w => w.HighestPicksTrump });
-    s.Ask(null, FirstGameTap.Timeline);   // the hand again as marbles, by itself: now a bid means something
 
     // Hand 3: their promise, and how to break it.
     s.Hand(3);

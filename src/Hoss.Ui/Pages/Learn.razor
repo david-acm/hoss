@@ -16,7 +16,8 @@
    beats the queen?"), then the name, then the table, drawn by the game's own components from the scripted game (FirstGameTable).
    FirstGameScript says each step's words, what on the table they are about, and its one tap; this page runs the clock and takes
    the tap. Three times the learner chooses (the first card, their first bid, a card to follow with): all that is open glows, with
-   no finger, and each answer has its own few steps before the hand goes on as written. Words wait for the learner: with nothing else to tap there is NEXT. What they are about glows white, with an
+   no finger, and each answer has its own few steps before the hand goes on as written. BACK goes to the thing tapped before, one
+   at a time, so an answer can be changed. Words wait for the learner: with nothing else to tap there is NEXT. What they are about glows white, with an
    arrow from the words; the thing to tap glows gold, with a finger on it (hoss-first-game.js); everything else steps back.
    Nothing here talks to the server until PLAY A REAL ONE. *@
 
@@ -78,10 +79,6 @@
       </div>
     }
   }
-  else if (Step.Tap == FirstGameTap.Timeline)
-  {
-    <GameTimeline Short="true" OnDone="@(() => TapAsync(FirstGameTap.Timeline))" />
-  }
   else
   {
     var step = Step;
@@ -110,7 +107,7 @@
       @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)
       {
         <TrickArea Slots="SlotsOf(view, step)" Taken="view.LastTrickSlots" AlreadyHeld="true" Hand="view.Game.HandNumber" Trump="@(step.HideTrump ? null : view.TrumpShown)"
-                   Dimmed="view.ShowingLastTrick" Moving="true" Overlay="view.Stage != GameStage.Playing" />
+                   Dimmed="view.ShowingLastTrick" Moving="true" Overlay="view.Stage != GameStage.Playing" @key="@(("trick", _backs))" />
       }
       @if (step.Ladder is { } ladder)
       {
@@ -118,7 +115,7 @@
       }
       @if (view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Playing)
       {
-        <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised" Order="@(view.Game.Bids.Select(b => b.Seat).ToList())" />
+        <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised" Order="@(view.Game.Bids.Select(b => b.Seat).ToList())" @key="@(("bids", _backs))" />
       }
       @if (step.Tap == FirstGameTap.Suit)
       {
@@ -170,6 +167,10 @@
       {
         @NextButton(() => TapAsync(FirstGameTap.Next))
       }
+      @if (_past.Count > 0 && step.Tap is not (FirstGameTap.Score or FirstGameTap.End))   // those cards have their own
+      {
+        <span class="back-place">@BackButton</span>
+      }
     </div>
 
     var raised = RaisedIn(view, step);
@@ -213,6 +214,10 @@
           </span>
         </div>
         <button type="button" class="main" data-testid="learn-next" data-coach="focus" @onclick="() => TapAsync(FirstGameTap.Score)">@(step.Moment.Hand == 4 ? W.FirstGame.SeeTheScore : W.FirstGame.NextHand)</button>
+        @if (_past.Count > 0)
+        {
+          @BackButton
+        }
       </div>
     }
     else if (step.Tap == FirstGameTap.End)
@@ -238,7 +243,13 @@
         {
           <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
         }
-        <button type="button" class="quiet-link" data-testid="learn-home" @onclick="GoHome">@W.FirstGame.Home</button>
+        <div class="links">
+          @if (_past.Count > 0)
+          {
+            @BackButton
+          }
+          <button type="button" class="quiet-link" data-testid="learn-home" @onclick="GoHome">@W.FirstGame.Home</button>
+        </div>
       </div>
     }
   }
@@ -259,6 +270,9 @@
 
   private enum Scene { FirstTrick, Name, Table }
 
+  /// <summary>A step by its place: in the hand, or among an answer's own.</summary>
+  private readonly record struct Stop(int At, int Answer, int? Aside);
+
   /// <summary>The page's words (Layout/LanguageProvider).</summary>
   [CascadingParameter]
   public Words W { get; set; } = Words.English;
@@ -270,7 +284,8 @@
   private readonly IReadOnlySet<Card> _none = new HashSet<Card>();
   /// <summary>The two cards that beat the queen: either wins the first trick, and the other one is played later.</summary>
   private readonly IReadOnlySet<Card> _openers = new HashSet<Card> { FirstGameScript.FirstTrick(FirstGameTake.Written).Cards[2], FirstGameScript.FirstTrick(FirstGameTake.KingFirst).Cards[2] };
-  private readonly CancellationTokenSource _gone = new();
+  /// <summary>The things tapped so far at the table, for BACK: where each was asked.</summary>
+  private readonly Stack<Stop> _past = new();
   private readonly NextCue _nextCue = new();
 
   private bool _open;              // the flag as the page opened: switched off meanwhile, a lesson under way still ends
@@ -283,6 +298,9 @@
   private int? _aside;             // which of those
   private bool _waiting;           // for the step's tap: false from the tap until the next one
   private bool _busy;
+  private bool _finished;          // the end was reached, and counted, once
+  private int _backs;              // the bids and the trick are drawn anew after each BACK, so no card flies
+  private CancellationTokenSource _run = new();   // the steps going by: ended by BACK, and with the page
   private string _name = "";
   private string? _nameError;
   private string? _words;
@@ -407,8 +425,11 @@
     for (; ; Advance())
     {
       Follow(Step);
-      if (Step.Tap == FirstGameTap.End)
+      if (Step.Tap == FirstGameTap.End && !_finished)
+      {
+        _finished = true;
         _ = Usage.SendUsageAsync(UsageEvent.LearnFinished);
+      }
       if (Step.Tap is not null)
       {
         if (Step is { Tap: FirstGameTap.Next } or { Known: true, Tap: FirstGameTap.Card } && !await ShowForAsync(BeforeNext))
@@ -501,6 +522,7 @@
     if (!_waiting || Step.Tap != tap)
       return Task.CompletedTask;   // a second tap on its way while the first is answered
     _waiting = false;
+    _past.Push(new(_at, _answer, _aside));
     if (Step.Choices is { Count: > 0 } choices && chosen is not null)
     {
       _answer = choices.TakeWhile(c => !chosen(c)).Count();
@@ -512,13 +534,36 @@
     return RunAsync();
   }
 
-  /// <summary>Draws the page and waits; false when the page has gone meanwhile.</summary>
+  /// <summary>
+  /// BACK: the thing tapped before this one is asked again, over the table as it was then. While cards still move it takes back
+  /// the tap that set them off. After a choice that is the choice itself, once its own steps are behind: another answer may be tried.
+  /// </summary>
+  private Task GoBackAsync()
+  {
+    if (_busy || !_past.TryPop(out var stop))
+      return Task.CompletedTask;
+    _run.Cancel();
+    _run.Dispose();
+    _run = new();
+    _waiting = false;
+    (_at, _answer, _aside) = stop;
+    (_view, _moment, _focused) = (null, null, null);   // as if the lesson opened there: no card flies back
+    _backs++;
+    return RunAsync();
+  }
+
+  private RenderFragment BackButton => __builder =>
+  {
+    <button type="button" class="back" data-testid="learn-back" @onclick="GoBackAsync"><span aria-hidden="true">‹</span> @W.FirstGame.Back</button>
+  };
+
+  /// <summary>Draws the page and waits; false when the page has gone meanwhile, or the learner went back.</summary>
   private async Task<bool> ShowForAsync(TimeSpan time)
   {
     StateHasChanged();
     try
     {
-      await Task.Delay(time, Clock, _gone.Token);
+      await Task.Delay(time, Clock, _run.Token);
       return true;
     }
     catch (OperationCanceledException)
@@ -626,8 +671,8 @@
 
   public async ValueTask DisposeAsync()
   {
-    await _gone.CancelAsync();
-    _gone.Dispose();
+    await _run.CancelAsync();
+    _run.Dispose();
     if (_cuePlayer is not null)
       await _cuePlayer.DisposeAsync();
     if (_script is null)

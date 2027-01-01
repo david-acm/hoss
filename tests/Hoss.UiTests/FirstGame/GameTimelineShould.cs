@@ -6,21 +6,19 @@ using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests.FirstGame;
 
-/// <summary>The game as marbles: the recap inside the first game, which plays by itself, and the long one on WATCH, whose words wait for NEXT.</summary>
+/// <summary>The game as marbles: it starts on WATCH, its marbles play by themselves and its words wait for NEXT.</summary>
 public sealed class GameTimelineShould : UiTest
 {
   private const string Next = "[data-testid=timeline-next]:not([disabled])";
 
   private const string Done = "[data-testid=timeline-done]:not([disabled])";
 
-  private int _done;
-
-  private IRenderedComponent<GameTimeline> Shown(bool shorter, bool still = false, Words? words = null)
+  private IRenderedComponent<GameTimeline> Shown(bool still = false, Words? words = null)
   {
     var script = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-first-game.js");
     script.Mode = JSRuntimeMode.Loose;
     script.Setup<bool>("reducedMotion").SetResult(still);
-    return Render<GameTimeline>(p => p.Add(c => c.Short, shorter).Add(c => c.OnDone, () => _done++).AddCascadingValue(words ?? Words.English));
+    return Render<GameTimeline>(p => p.AddCascadingValue(words ?? Words.English));
   }
 
   private void RunToTheEnd(IRenderedComponent<GameTimeline> cut)
@@ -38,70 +36,19 @@ public sealed class GameTimelineShould : UiTest
     throw new InvalidOperationException("The timeline never ended.");
   }
 
-  /// <summary>The long one, on its way: the page's WATCH was tapped.</summary>
+  /// <summary>On its way: the page's WATCH was tapped.</summary>
   private IRenderedComponent<GameTimeline> Watched(bool still = false, Words? words = null)
   {
-    var cut = Shown(shorter: false, still, words);
+    var cut = Shown(still, words);
     cut.Find("[data-testid=timeline-watch]").Click();
     cut.WaitForElement(".board");
     return cut;
   }
 
   [Fact]
-  public void PlayTheRecapByItselfThenGoOnToHandThree()
-  {
-    var cut = Shown(shorter: true);
-    var took = TimeSpan.Zero;
-    var step = TimeSpan.FromMilliseconds(100);
-
-    while (cut.FindAll(Done).Count == 0)
-    {
-      cut.WaitForState(() => Clock.Waiting || cut.FindAll(Done).Count > 0, TimeSpan.FromSeconds(10));
-      cut.FindAll("[data-testid=timeline-next]").Should().BeEmpty("nothing to tap on the way");
-      cut.InvokeAsync(() => Clock.Advance(step));
-      took += step;
-      took.Should().BeLessThan(TimeSpan.FromSeconds(13));
-    }
-
-    took.Should().BeGreaterThan(TimeSpan.FromSeconds(8), "it is about ten seconds");
-    TextOf(cut.Find("[data-testid=timeline-words]")).Should().Be("That was one hand. Tap a winning card to see why it won.");
-    cut.FindAll(".marble").Should().HaveCount(TimelineScript.Short.Marbles.Count);
-    TextOf(cut.Find("[data-testid=timeline-done]")).Should().Be("HAND 3");
-    cut.Find("[data-testid=timeline-done]").Click();
-    _done.Should().Be(1);
-  }
-
-  [Theory]
-  [InlineData("en")]
-  [InlineData("es")]
-  public void SayWhyACardWonAtTheRecapsEnd(string language)
-  {
-    var cut = Shown(shorter: true, still: true, language == "es" ? Words.Spanish : Words.English);
-    cut.WaitForElement(Done);
-    var before = TextOf(cut.Find("[data-testid=timeline-words]"));
-
-    cut.FindAll("[data-testid^=timeline-why-]").Should().HaveCount(5, "the tricks in the window with the points");
-    Why(cut, TimelineScript.Short.Marbles.First(m => m.Card == Card.Parse("10S"))).Click();
-
-    TextOf(cut.Find("[data-testid=timeline-words]")).Should().NotBe(before).And.Contain("trump", "a ♠ on a trick of hearts");
-  }
-
-  /// <summary>With reduced motion there is nothing to wait for: the recap is its last picture.</summary>
-  [Fact]
-  public void ShowTheRecapAsOneStillPicture()
-  {
-    var cut = Shown(shorter: true, still: true);
-
-    cut.WaitForElement(Done);
-
-    Clock.Waiting.Should().BeFalse();
-    cut.FindAll(".marble").Should().HaveCount(TimelineScript.Short.Marbles.Count);
-  }
-
-  [Fact]
   public void WaitForWatchOnTheHowToPlayPageThenPlayTo31()
   {
-    var cut = Shown(shorter: false);
+    var cut = Shown();
     cut.FindAll(".board").Should().BeEmpty();
 
     cut.Find("[data-testid=timeline-watch]").Click();
@@ -130,7 +77,7 @@ public sealed class GameTimelineShould : UiTest
   [Fact]
   public void StandStillWithReducedMotionUntilNext()
   {
-    var cut = Shown(shorter: false, still: true);
+    var cut = Shown(still: true);
     cut.Find("[data-testid=timeline-watch]").Click();
     cut.WaitForElement("[data-testid=timeline-next]");
     Clock.Waiting.Should().BeFalse("nothing moves on by itself");
@@ -169,7 +116,7 @@ public sealed class GameTimelineShould : UiTest
     said.Add(TextOf(cut.Find("[data-testid=timeline-words]"))).Should().BeFalse();
   }
 
-  /// <summary>The long one, standing still, once all six tricks are on the board and it waits for NEXT.</summary>
+  /// <summary>Standing still, once all six tricks are on the board and it waits for NEXT.</summary>
   private IRenderedComponent<GameTimeline> AtTheSixTricks(Words? words = null)
   {
     var cut = Watched(still: true, words);
@@ -277,19 +224,9 @@ public sealed class GameTimelineShould : UiTest
     int.Parse(cut.Find("[data-testid=game-timeline]").GetAttribute("data-frame")!, System.Globalization.CultureInfo.InvariantCulture);
 
   [Fact]
-  public void SkipTheRecap()
-  {
-    var cut = Shown(shorter: true);
-
-    cut.WaitForElement("[data-testid=timeline-skip]").Click();
-
-    _done.Should().Be(1);
-  }
-
-  [Fact]
   public void SpeakSpanish()
   {
-    var cut = Shown(shorter: false, words: Words.Spanish);
+    var cut = Shown(words: Words.Spanish);
 
     TextOf(cut.Find("[data-testid=timeline-watch]")).Should().Be(Words.Spanish.FirstGame.Timeline.Watch);
   }

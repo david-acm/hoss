@@ -72,7 +72,7 @@ public sealed record TimelineRing(int Laps, int Us, int Them, bool Full = false,
 }
 
 /// <summary>
-/// One moment of the timeline: how many marbles are out, and the words. Words wait for the viewer's NEXT (the recap's play on by themselves); a frame without its own
+/// One moment of the timeline: how many marbles are out, and the words. Words wait for the viewer's NEXT; a frame without its own
 /// follows by itself after the last one's <paramref name="Pause"/>, under the words on screen.
 /// </summary>
 public sealed record TimelineFrame(Func<TimelineWords, string>? Line, int Marbles, TimeSpan Pause)
@@ -97,20 +97,17 @@ public sealed record TimelineReel(IReadOnlyList<TimelineMarble> Marbles, IReadOn
 }
 
 /// <summary>
-/// The game as marbles on a timeline (Components/FirstGame/GameTimeline). The short one is the recap inside the lesson: its
-/// second hand, the learner's own promise, played by itself in about ten seconds. The long one tells the first hand move by
-/// move, then the ring it bends into, a quick game's end and the way to 31. Pure.
+/// The game as marbles on a timeline (Components/FirstGame/GameTimeline): the lesson's first hand move by move, then the ring it
+/// bends into, a quick game's end and the way to 31. Pure.
 /// </summary>
 public static class TimelineScript
 {
-  public static TimelineReel Short { get; } = Of(FirstGameHand.All[1], Replay);
+  public static TimelineReel Whole { get; } = Of(FirstGameHand.All[0]);
 
-  public static TimelineReel Whole { get; } = Of(FirstGameHand.All[0], Tour);
-
-  private static TimelineReel Of(FirstGameHand hand, Func<IReadOnlyList<TimelineMarble>, IReadOnlyList<TimelineFrame>> frames)
+  private static TimelineReel Of(FirstGameHand hand)
   {
     var marbles = MarblesOf(hand);
-    return new(marbles, frames(marbles), hand.Trump);
+    return new(marbles, Tour(marbles), hand.Trump);
   }
 
   private static int Out(IReadOnlyList<TimelineMarble> marbles, int column) => marbles.Count(m => m.Column <= column);
@@ -140,22 +137,6 @@ public static class TimelineScript
     }
     marbles.Add(new(TimelineLane.Result, 9) { Text = $"+{hand.Points}", Ours = true });
     return marbles;
-  }
-
-  /// <summary>The recap: no words of its own on the way, so that it plays through and only its end waits.</summary>
-  private static List<TimelineFrame> Replay(IReadOnlyList<TimelineMarble> marbles)
-  {
-    TimelineFrame Shown(int column, int milliseconds, TimelineOperator? by = null) =>
-      new(null, Out(marbles, column), TimeSpan.FromMilliseconds(milliseconds)) { Operator = by };
-    return
-    [
-      new(w => w.WatchItAgain, 0, TimeSpan.FromMilliseconds(1000)),
-      Shown(0, 1100),
-      Shown(1, 1700, TimelineOperator.HighestPromise),
-      Shown(2, 1000),
-      .. Enumerable.Range(3, 6).Select(column => Shown(column, 800, TimelineOperator.BestCard)),
-      new(w => w.AskWhy, marbles.Count, TimeSpan.FromMilliseconds(1000)),
-    ];
   }
 
   private static List<TimelineFrame> Tour(IReadOnlyList<TimelineMarble> marbles)

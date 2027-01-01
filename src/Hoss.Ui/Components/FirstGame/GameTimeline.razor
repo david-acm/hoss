@@ -5,20 +5,17 @@
 @using System.Globalization
 @using Hoss.Ui.FirstGame
 @* The game as marbles on a timeline: a lane a player, a marble a move, left to right; under the lanes, what comes of each
-   column; and at the end the line bends into a ring, a lap a hand (FirstGame/TimelineScript). Short: the recap after the first
-   game's second hand, which plays by itself in about ten seconds and then waits on HAND 3. Whole (the how-to-play page): it starts on WATCH.
+   column; and at the end the line bends into a ring, a lap a hand (FirstGame/TimelineScript). It is on the how-to-play page and
+   starts on WATCH.
    Over the board stand the hand's phases (deal, bid, trump, play, points), the one the marbles are in lit. While the words
    wait, a tap on a winning marble says why that card won, in the words' place; NEXT goes on (Table/WhyItWon).
-   In the whole one the marbles play by themselves and the words wait for NEXT. With reduced motion NEXT goes from still
-   picture to still picture, and the recap is its last picture. *@
+   The marbles play by themselves and the words wait for NEXT. With reduced motion NEXT goes from still picture to still
+   picture. *@
 
-<div class="timeline @(Short ? "short" : "")" data-testid="game-timeline" data-frame="@_at" role="group" aria-label="@T.Title" @ref="_board">
+<div class="timeline" data-testid="game-timeline" data-frame="@_at" role="group" aria-label="@T.Title" @ref="_board">
   @if (_at is not { } at)
   {
-    @if (!Short)
-    {
     <button type="button" class="main" data-testid="timeline-watch" disabled="@(!_live)" @onclick="StartAsync">@T.Watch</button>
-    }
   }
   else
   {
@@ -136,11 +133,7 @@
     <div class="says" role="status" aria-live="polite" data-testid="timeline-words"><LessonWords Text="@(_why ?? _words)" /></div>
     @if (Over)
     {
-      <button type="button" class="main" data-testid="timeline-done" data-coach="focus" disabled="@(!_waiting)" @ref="_go" @onclick="DoneAsync">@(Short ? T.ThirdHand : T.Again)</button>
-    }
-    else if (Short)
-    {
-      <button type="button" class="quiet-link" data-testid="timeline-skip" @onclick="DoneAsync">@T.Skip</button>
+      <button type="button" class="main" data-testid="timeline-done" data-coach="focus" disabled="@(!_waiting)" @ref="_go" @onclick="StartAsync">@T.Again</button>
     }
     else
     {
@@ -176,19 +169,11 @@
   [CascadingParameter]
   public Words W { get; set; } = Words.English;
 
-  /// <summary>The recap inside the first game: one hand, then on to the next.</summary>
-  [Parameter]
-  public bool Short { get; set; }
-
-  /// <summary>The recap was watched, or skipped.</summary>
-  [Parameter]
-  public EventCallback OnDone { get; set; }
-
   private TimelineWords T => W.FirstGame.Timeline;
 
-  private TimelineReel Reel => Short ? TimelineScript.Short : TimelineScript.Whole;
+  private static TimelineReel Reel => TimelineScript.Whole;
 
-  private IReadOnlyList<TimelineFrame> Frames => Reel.Frames;
+  private static IReadOnlyList<TimelineFrame> Frames => Reel.Frames;
 
   private bool Over => _at == Frames.Count - 1;
 
@@ -197,10 +182,7 @@
     if (firstRender)
     {
       _live = true;
-      if (Short)
-        await StartAsync();
-      else
-        StateHasChanged();
+      StateHasChanged();
       return;
     }
     // The button a keyboard or a screen reader goes on with, as it comes: NEXT, then the one at the end.
@@ -214,20 +196,19 @@
   private async Task StartAsync()
   {
     _still = await WantsStillAsync();
-    if (!Short)
-      _ = BringIntoViewAsync();
+    _ = BringIntoViewAsync();
     await PlayAsync(0);
   }
 
   private Task NextAsync() => _waiting ? PlayAsync(_at!.Value + 1) : Task.CompletedTask;
 
-  /// <summary>The words of the frame at <paramref name="at"/> and its marbles, and the frames after it that say nothing new; then it waits. The recap goes through to its end.</summary>
+  /// <summary>The words of the frame at <paramref name="at"/> and its marbles, and the frames after it that say nothing new; then it waits.</summary>
   private async Task PlayAsync(int at)
   {
     _waiting = false;
     for (Show(at); ; Show(_at!.Value + 1))
     {
-      var more = !Over && (Short || Frames[_at!.Value + 1].Line is null);
+      var more = !Over && Frames[_at!.Value + 1].Line is null;
       if (!_still)
       {
         StateHasChanged();
@@ -273,8 +254,6 @@
   /// <summary>"♦ {r:diamonds}": a suit as the lesson writes one, its sign before its name.</summary>
   private string MarkedSuit(Suit suit) =>
     $"{CardText.Symbol(suit)[0]} {{{(CardText.IsRed(suit) ? "r" : "p")}:{W.Table.SuitName(suit).ToLowerInvariant()}}}";
-
-  private Task DoneAsync() => Short ? OnDone.InvokeAsync() : StartAsync();
 
   /// <summary>The board opens under WATCH, which may stand at the screen's foot: the page scrolls to show all of it.</summary>
   private async Task BringIntoViewAsync()

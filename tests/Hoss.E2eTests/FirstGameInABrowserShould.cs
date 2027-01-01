@@ -94,19 +94,11 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     for (var taps = 1; ; taps++)
     {
       taps.Should().BeLessThan(30, "a hand is twenty taps or so, NEXT's among them");
-      await page.Locator($"{Tap}, [data-testid=timeline-skip]").First.WaitForAsync(new() { Timeout = 60_000 });
-      if (await page.Locator("[data-testid=game-timeline]").IsVisibleAsync())
-      {
-        // The recap plays by itself; at its end each winning card says why.
-        await page.Locator("[data-testid=timeline-done]:not([disabled])").WaitForAsync(new() { Timeout = 60_000 });
-        await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}-marbles", what);
-        await AskWhyEachCardWonAsync(page, $"71-first-game-hand{hand}-{taps:00}-why", what);
-        return;
-      }
+      await page.Locator(Tap).First.WaitForAsync(new() { Timeout = 60_000 });
       await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}", what);
       if (await page.Locator("[data-testid=learn-end]").IsVisibleAsync())
         return;
-      if (hand is 1 or 3 && await page.Locator("[data-testid=learn-score]").IsVisibleAsync())
+      if (hand < 4 && await page.Locator("[data-testid=learn-score]").IsVisibleAsync())
         return;   // on to the next hand, which its own page plays
       var step = await page.Locator("[data-testid=learn]").GetAttributeAsync("data-step");
       await page.Locator(Tap).Last.ClickAsync();   // where the learner chooses: HOSS, and the weaker card
@@ -114,32 +106,43 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     }
   }
 
-  /// <summary>With the hand on the board, a tap on each winning card says why it won; nothing scrolls, and the button stays where it was.</summary>
-  private static async Task AskWhyEachCardWonAsync(IPage page, string step, string viewport)
+  /// <summary>BACK from the weaker card's loss to the choice, then the other card; and from there to where the lesson was opened.</summary>
+  [Fact]
+  public async Task GoBackToAChoiceAndThenToTheStart()
   {
-    var words = page.Locator("[data-testid=timeline-words]");
-    var said = new HashSet<string> { await words.InnerTextAsync() };
-    var winners = await page.Locator("[data-testid^=timeline-why-]").AllAsync();
-    winners.Should().HaveCount(5, "the winners in the window beside the points at {0}", viewport);
-    foreach (var winner in winners)
+    using var flag = app.WithFlags(HossFeatures.TapAndSee);
+    await using var context = await ContextAsync(390, 844);
+    var page = await OpenAsync(context, "/learn?hand=3");
+    var learn = page.Locator("[data-testid=learn]");
+    var back = page.Locator("[data-testid=learn-back]");
+    async Task<string> TapAsync(ILocator control)
     {
-      var box = (await winner.BoundingBoxAsync())!;
-      box.Height.Should().BeGreaterThanOrEqualTo(43.5f, "a finger's size at {0}", viewport);
-      await winner.ClickAsync(new() { Timeout = 10_000 });
-      await Assertions.Expect(winner).ToHaveAttributeAsync("aria-pressed", "true");
-      said.Add(await words.InnerTextAsync()).Should().BeTrue("each has its own reason at {0}", viewport);
-      (await page.EvaluateAsync<string>("""
-        () => {
-          const page = document.scrollingElement, box = s => document.querySelector(s).getBoundingClientRect();
-          const [words, next, board] = [box('[data-testid=timeline-words]'), box('[data-testid=timeline-done]'), box('[data-testid=game-timeline] .board')];
-          return page.scrollHeight > innerHeight + 1 || page.scrollWidth > innerWidth + 1 ? `the page scrolls: ${page.scrollWidth}x${page.scrollHeight}`
-            : next.bottom > innerHeight + .5 ? 'the button is off the screen'
-            : words.bottom > next.top + 1 ? 'the words run into the button'
-            : board.bottom > words.top + 1 ? 'the board runs into the words' : '';
-        }
-        """)).Should().BeEmpty("at {0}", viewport);
+      var step = await learn.GetAttributeAsync("data-step");
+      await control.ClickAsync();
+      await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
+      await page.Locator(Tap).First.WaitForAsync(new() { Timeout = 60_000 });
+      return (await learn.GetAttributeAsync("data-step"))!;
     }
-    await SaveAsync(page, step, viewport);
+
+    await page.Locator(Tap).First.WaitForAsync(new() { Timeout = 60_000 });
+    await Assertions.Expect(back).ToHaveCountAsync(0);
+    var stops = new Stack<string>([(await learn.GetAttributeAsync("data-step"))!]);
+    while (await page.Locator(Tap).CountAsync() == 1)
+      stops.Push(await TapAsync(page.Locator(Tap)));
+    var choice = stops.Pop();
+
+    await TapAsync(page.Locator(Tap).Last);   // the queen, which loses
+    await Assertions.Expect(page.Locator("[data-testid=learn-take-back]")).ToBeVisibleAsync();
+    (await TapAsync(back)).Should().Be(choice);
+    await Assertions.Expect(page.Locator(Tap)).ToHaveCountAsync(2);
+    await SaveAndCheckAsync(page, "74-first-game-back-at-the-choice", "mobile");
+
+    while (stops.TryPop(out var before))
+    {
+      (await TapAsync(back)).Should().Be(before);
+      await SaveAndCheckAsync(page, $"74-first-game-back-{stops.Count:00}", "mobile");
+    }
+    await Assertions.Expect(back).ToHaveCountAsync(0);
   }
 
   /// <summary>NEXT until the timeline is at <paramref name="frame"/>: its words wait, its marbles don't.</summary>
@@ -208,6 +211,17 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         if (!top || !t.contains(top)) found.push(`the control is covered by ${top?.className}`);
         if (r.width < 36 || r.height < 44) found.push(`the control is small: ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+      const back = document.querySelector('[data-testid=learn-back]');
+      if (back) {
+        const b = box(back), top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        if (b.width < 36 || b.height < 44) found.push(`BACK is small: ${Math.round(b.width)}x${Math.round(b.height)}`);
+        if (b.left < 0 || b.bottom > innerHeight + .5) found.push(`BACK is off the screen: ${JSON.stringify(b)}`);
+        if (!top || !back.contains(top)) found.push(`BACK is covered by ${top?.className}`);
+        for (const other of document.querySelectorAll('.coach > button, .lesson-words .big, [data-testid=hand] .playing-card, .scrim button:not([data-testid=learn-back]), .scrim .card-panel')) {
+          const o = box(other);
+          if (back.closest('.scrim') === other.closest('.scrim') && o.left < b.right - 1 && o.right > b.left + 1 && o.top < b.bottom - 1 && o.bottom > b.top + 1) found.push(`BACK lies on ${other.className}: "${other.textContent.trim()}"`);
+        }
       }
       const panel = document.querySelector('.scrim .card-panel');
       for (const words of panel?.querySelectorAll('.kicker, .panel-line, .word, .means') ?? []) {

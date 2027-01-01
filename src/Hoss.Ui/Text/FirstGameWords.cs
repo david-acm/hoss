@@ -23,6 +23,8 @@ public sealed record FirstGameWords
   /// <summary>(the hand, 1 to 4): "HAND 1 OF 4".</summary>
   public required Func<int, string> HandOf { get; init; }
   public required string Skip { get; init; }
+  /// <summary>The button to the thing tapped before this one: "BACK".</summary>
+  public required string Back { get; init; }
   public required string YourTeam { get; init; }
   /// <summary>The lesson's words, as a screen reader names the region.</summary>
   public required string Lesson { get; init; }
@@ -138,7 +140,7 @@ public sealed record FirstGameWords
   public required TimelineWords Timeline { get; init; }
 }
 
-/// <summary>One game as marbles on a timeline (Components/GameTimeline): the recap after the second hand, and the whole game on the how-to-play page.</summary>
+/// <summary>One game as marbles on a timeline (Components/FirstGame/GameTimeline), on the how-to-play page.</summary>
 public sealed record TimelineWords
 {
   public required string Title { get; init; }
@@ -146,14 +148,8 @@ public sealed record TimelineWords
   public required string Watch { get; init; }
   public required string Next { get; init; }
   public required string Again { get; init; }
-  public required string Skip { get; init; }
-  public required string ThirdHand { get; init; }
 
   public required string OneHand { get; init; }
-  /// <summary>Under the recap while it plays by itself.</summary>
-  public required string WatchItAgain { get; init; }
-  /// <summary>Its end, once it stands still.</summary>
-  public required string AskWhy { get; init; }
   public required string SixCards { get; init; }
   public required string Promises { get; init; }
   public required string AdaIsHighest { get; init; }

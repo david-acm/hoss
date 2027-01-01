@@ -9,13 +9,6 @@
   color: var(--hoss-text);
 }
 
-/* The recap inside the lesson takes the table's place: the whole screen under the corner bar. */
-.timeline.short {
-  flex: 1;
-  min-height: 0;
-  justify-content: center;
-}
-
 /* The hand's phases, one word each: past ones lit softly, the one the marbles are in filled. */
 .phases {
   display: flex;
