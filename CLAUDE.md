@@ -920,7 +920,7 @@ builds the same Dockerfile at the rolled commit and scans it with Trivy (HIGH/CR
 
 **Alerts and incidents** ([`docs/runbook.md`](docs/runbook.md): site down, rollback, database, a bad iOS build, who to
 contact): prod only, `infra/modules/alerts.bicep` (`alertsEnabled` in `infra/env/prod.bicepparam`, created only with
-`BUDGET_ALERT_EMAIL`, which the action group emails): a standard availability test on `/health/ready` from 3 US locations
+the repository secret `BUDGET_ALERT_EMAIL`, which the action group emails): a standard availability test on `/health/ready` from 3 US locations
 every 5 min (alert at 2 failing), and log alerts on `/api` 5xx (> 5 in 10 min) and exceptions (> 10 in 10 min). **The
 test is off unless the repository variable `AVAILABILITY_TEST=true`** (owner's decision, #278: its runs cost
 about $31 a month; turn it on before App Store submission); without it there is no site-down alert

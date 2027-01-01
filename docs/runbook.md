@@ -10,7 +10,7 @@ FQDN=$(az containerapp show -g $RG -n $APP --query properties.configuration.ingr
 
 ## How you hear about it
 
-The prod alerts ([deploy.md](deploy.md#uptime-and-error-alerts)) email the `BUDGET_ALERT_EMAIL` address, and email
+The prod alerts ([deploy.md](deploy.md#uptime-and-error-alerts)) email the address in the repository secret `BUDGET_ALERT_EMAIL`, and email
 again when the condition clears:
 
 | Email | Means | Go to |
@@ -25,7 +25,7 @@ site that is down sends **no** email: a dead app answers nothing, so it records 
 error alerts work either way, for a site that is up but failing.
 
 Also: a player's note in the [feedback inbox](deploy.md#the-feedback-inbox), a red **CD - Deploy** run, or a TestFlight
-tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAIL` is set, `AVAILABILITY_TEST` is
+tester. No email at all while the site is plainly down? Check the secret `BUDGET_ALERT_EMAIL` is set, `AVAILABILITY_TEST` is
 `true` (unset, the uptime test and the site-down alert are off), and the action group `ag-hoss-owner-prod` exists (Azure Monitor → Alerts → Action groups).
 
 ## The site is down

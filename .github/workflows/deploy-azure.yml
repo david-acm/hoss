@@ -56,6 +56,9 @@ on:
       FEEDBACK_INBOX_KEY:
         description: 'Key of the owner''s feedback inbox (owner-setup.sh --inbox-key); absent leaves the inbox off'
         required: false
+      BUDGET_ALERT_EMAIL:
+        description: 'Address the budget and the alerts email (owner-setup.sh --budget-email); absent creates neither'
+        required: false
     outputs:
       fqdn:
         description: 'The app FQDN, once it rolled'
@@ -73,7 +76,8 @@ env:
   AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus2' }}
   AZURE_RESOURCE_GROUP: ${{ inputs.resource_group }}
   PARAM_FILE: infra/env/${{ inputs.target }}.bicepparam
-  BUDGET_ALERT_EMAIL: ${{ vars.BUDGET_ALERT_EMAIL }}
+  # A secret, so GitHub masks it in every log.
+  BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
   # Prod sizing overrides; empty (unset) keeps infra/env/prod.bicepparam's defaults (1 replica, S0).
   # infra/env/dev.bicepparam ignores both (dev always scales to zero, free database).
   MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
@@ -114,6 +118,7 @@ jobs:
           SHA: ${{ github.sha }}
           AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
           FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
+          ALERT_EMAIL_IS_A_VARIABLE: ${{ vars.BUDGET_ALERT_EMAIL != '' }}
         run: bash .github/scripts/deploy-plan.sh
 
   # Prod never rolls a commit CI did not pass. Runs beside infra and image, so the wait costs nothing CI doesn't take

@@ -9,13 +9,14 @@
 #   - an earlier run of this workflow on main recorded the infrastructure it applied (the infra job's artifact
 #     infra-applied-prod-<fingerprint>), that run's commit is an ancestor of this one, and nothing under infra/ or in
 #     the deploy workflows changed between the two;
-#   - the inputs Bicep reads outside git (repository variables, the inbox key: the fingerprint) are the same.
+#   - the inputs Bicep reads outside git (repository variables, the inbox key, the alert email: the fingerprint) are the same.
 # The comparison is with the last deploy that recorded its infrastructure, not with the previous commit.
 #
 # Inputs (env): TARGET (prod|dev|staging), EVENT (github.event_name), FULL (true|false), REPO, RUN_ID (this run), SHA (this
 #   commit; run from the checkout with full history), and the fingerprint's inputs: AZURE_LOCATION,
 #   AZURE_RESOURCE_GROUP, AZURE_SUBSCRIPTION_ID, SQL_ADMIN_CLIENT_ID, MIN_REPLICAS, DATABASE_SKU, BUDGET_ALERT_EMAIL,
-#   AVAILABILITY_TEST, FEEDBACK_INBOX_KEY; gh authenticated (GH_TOKEN with actions: read).
+#   AVAILABILITY_TEST, FEEDBACK_INBOX_KEY; gh authenticated (GH_TOKEN with actions: read). ALERT_EMAIL_IS_A_VARIABLE
+#   (true|false): the old repository variable is still set. Without the secret that replaced it, prod and dev stop here.
 # Outputs: full=true|false, fingerprint (16 hex characters) on stdout and in $GITHUB_OUTPUT; the reason in the summary.
 # Tested by tests/scripts/deploy-gate.test.sh (fake gh, a throwaway repository).
 set -euo pipefail
@@ -27,7 +28,12 @@ REPO="${REPO:-}"
 RUN_ID="${RUN_ID:-}"
 SHA="${SHA:?SHA is required}"
 
-# What reaches Bicep from outside git. The inbox key goes in only through the hash, never printed.
+if [ "$TARGET" != staging ] && [ -z "${BUDGET_ALERT_EMAIL:-}" ] && [ "${ALERT_EMAIL_IS_A_VARIABLE:-false}" = true ]; then
+  echo "::error::BUDGET_ALERT_EMAIL is a repository secret now and only the old variable is set. Copy it: gh variable get BUDGET_ALERT_EMAIL -R ${REPO:-<repo>} | gh secret set BUDGET_ALERT_EMAIL -R ${REPO:-<repo>}"
+  exit 1
+fi
+
+# What reaches Bicep from outside git. The inbox key and the alert email go in only through the hash, never printed.
 fingerprint="$(printf '%s\n' "target=$TARGET" "location=${AZURE_LOCATION:-}" "resource_group=${AZURE_RESOURCE_GROUP:-}" \
   "subscription=${AZURE_SUBSCRIPTION_ID:-}" "sql_admin=${SQL_ADMIN_CLIENT_ID:-}" "min_replicas=${MIN_REPLICAS:-}" \
   "database_sku=${DATABASE_SKU:-}" "budget_email=${BUDGET_ALERT_EMAIL:-}" "availability_test=${AVAILABILITY_TEST:-}" \
@@ -72,7 +78,7 @@ done < <(jq -r --arg self "$RUN_ID" '.workflow_runs[] | select(.event != "pull_r
 
 [ -n "$last_sha" ] || decide true "no earlier deploy on main recorded the infrastructure it applied."
 [ "$last_fp" = "$fingerprint" ] \
-  || decide true "a deploy variable (MIN_REPLICAS, DATABASE_SKU, BUDGET_ALERT_EMAIL, AVAILABILITY_TEST, AZURE_LOCATION, ...) or the inbox key changed since run $last_run."
+  || decide true "a deploy variable (MIN_REPLICAS, DATABASE_SKU, AVAILABILITY_TEST, AZURE_LOCATION, ...), the alert email or the inbox key changed since run $last_run."
 git cat-file -e "${last_sha}^{commit}" 2>/dev/null || decide true "the last deploy's commit ${last_sha:0:7} is not in this history."
 git merge-base --is-ancestor "$last_sha" "$SHA" 2>/dev/null \
   || decide true "the last deploy's commit ${last_sha:0:7} is not an ancestor of ${SHA:0:7}."

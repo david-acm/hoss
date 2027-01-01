@@ -115,10 +115,24 @@ t_subscription_in_other_tenant_stops() {
 t_deploys_and_prints_url() {
   setup; run --subscription-id 33333333-3333-4333-8333-333333333333 --budget-email ops@example.com --yes
   [ "$(cat "$WORK/exit")" = 0 ] &&
-  [ "$(hoss_var DEPLOY_ENABLED)" = true ] && [ "$(hoss_var BUDGET_ALERT_EMAIL)" = ops@example.com ] &&
+  [ "$(hoss_var DEPLOY_ENABLED)" = true ] && [ "$(alert_email_secret)" = ops@example.com ] &&
   [ "$(calls 'gh workflow run deploy.yml -R david-acm/hoss --ref main')" = 1 ] &&
   [ "$(calls 'gh run watch -R david-acm/hoss 4242 --exit-status')" = 1 ] &&
   grep -q 'https://ca-hoss-web-prod.example.eastus2.azurecontainerapps.io' "$WORK/out.txt"
+}
+
+# The address the budget and the alerts email is a secret: never a variable, on a command line or on the screen.
+alert_email_secret() { cat "$FAKE_STATE/secrets/david-acm_hoss/BUDGET_ALERT_EMAIL" 2>/dev/null; }
+t_budget_email_is_stored_as_a_secret_and_never_printed() {
+  setup; run --subscription-id 33333333-3333-4333-8333-333333333333 --budget-email ops@example.com --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] && [ "$(alert_email_secret)" = ops@example.com ] && [ -z "$(hoss_var BUDGET_ALERT_EMAIL)" ] &&
+  ! grep -qF ops@example.com "$WORK/out.txt" && ! grep -qF ops@example.com "$FAKE_LOG"
+}
+t_an_alert_email_left_in_a_variable_is_pointed_out() {
+  setup; mkdir -p "$FAKE_STATE/vars/david-acm_hoss"; printf 'old@example.com' > "$FAKE_STATE/vars/david-acm_hoss/BUDGET_ALERT_EMAIL"
+  run --subscription-id 33333333-3333-4333-8333-333333333333 --budget-email ops@example.com --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] && [ "$(alert_email_secret)" = ops@example.com ] &&
+  grep -q 'gh variable delete BUDGET_ALERT_EMAIL' "$WORK/out.txt" && ! grep -qF old@example.com "$WORK/out.txt"
 }
 
 t_failed_deploy_exits_non_zero() {
@@ -249,9 +263,9 @@ t_staging_creates_the_environment_its_credential_and_a_budget_on_the_subscriptio
   grep -q 'gh workflow run load-test.yml' "$WORK/out.txt"
 }
 
-t_staging_reads_the_budget_email_and_takes_its_own_amount() {
-  setup; hoss_is_set_up; printf 'owner@example.com' > "$FAKE_STATE/vars/david-acm_hoss/BUDGET_ALERT_EMAIL"
-  run --staging --staging-budget 35 --yes
+t_staging_takes_its_own_amount() {
+  setup; hoss_is_set_up
+  run --staging --staging-budget 35 --budget-email owner@example.com --yes
   [ "$(cat "$WORK/exit")" = 0 ] && jq -e '.properties.amount == 35' "$FAKE_STATE/staging-budget.json" >/dev/null
 }
 

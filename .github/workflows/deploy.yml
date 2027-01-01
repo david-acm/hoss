@@ -114,6 +114,7 @@ jobs:
       wait_for_ci: ${{ inputs.skip_ci_wait != true }}
     secrets:
       FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
+      BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
 
   # The image just released, scanned for known vulnerabilities (docs/deploy.md#image-scan). Report only, like
   # security.yml: it starts after the roll (never in its `needs`), and neither findings nor a failed scan turn the

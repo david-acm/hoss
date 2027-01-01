@@ -405,12 +405,13 @@ All seven should say `Registered`.
 **Goal:** adjust region, names, cost alerts and sizing. Set these **before the first deploy**. Region
 and resource group are hard to change afterwards.
 
-All are repository variables (Settings → Secrets and variables → Actions → Variables), set the same way
-as in step 1.
+All but one are repository variables (Settings → Secrets and variables → Actions → Variables), set the same way
+as in step 1. `BUDGET_ALERT_EMAIL` is a repository **secret** (the **Secrets** tab beside it), so GitHub masks the address in
+every log.
 
 | Variable | Default | When to set it |
 |---|---|---|
-| `BUDGET_ALERT_EMAIL` | empty, so **no budget and no alerts are created** | Recommended. One address; it gets an email at 80% and 100% of $30/month for `rg-hoss-prod`, and the prod uptime and error alerts ([deploy.md](deploy.md#uptime-and-error-alerts), [runbook.md](runbook.md)). |
+| `BUDGET_ALERT_EMAIL` (secret) | empty, so **no budget and no alerts are created** | Recommended. One address; it gets an email at 80% and 100% of $30/month for `rg-hoss-prod`, and the prod uptime and error alerts ([deploy.md](deploy.md#uptime-and-error-alerts), [runbook.md](runbook.md)). |
 | `AVAILABILITY_TEST` | unset: **off**, no uptime test and no site-down alert (the 5xx and exception alerts still run) | `true` turns on the prod availability test (every 5 minutes) and its site-down alert: do it before App Store submission. About $31 a month of test runs ([deploy.md](deploy.md#uptime-and-error-alerts)). |
 | `AZURE_LOCATION` | `eastus2` | Leave it unless you have a reason. Farkle's subscription was offer-restricted in `eastus` for some services, and a new subscription on the same account usually has the same restrictions. Changing it after the first deploy fails, because the resource group already exists in the old region. |
 | `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
@@ -418,11 +419,20 @@ as in step 1.
 | `MIN_REPLICAS` | unset: `1`, from `infra/env/prod.bicepparam`: always on, at the idle rate while it is quiet ([deploy.md](deploy.md#always-on)) | `0` goes back to scaling to zero after an hour without traffic. Never pair a warm app (or the hour's cooldown) with a serverless database: a running app keeps it online. |
 
 ```bash
-gh variable set BUDGET_ALERT_EMAIL -R david-acm/hoss --body "you@example.com"
+gh secret set BUDGET_ALERT_EMAIL -R david-acm/hoss     # asks for the address
 # gh variable set MIN_REPLICAS -R david-acm/hoss --body 0
 ```
 
-**Verify:** `gh variable list -R david-acm/hoss`.
+**Verify:** `gh variable list -R david-acm/hoss` and `gh secret list -R david-acm/hoss` (names only).
+
+**If it was a variable before:** copy it, and once a deploy has gone through, delete the variable: a branch from before the
+change would still read it when it is deployed to dev.
+Until the secret is there, prod and dev deploys stop at their plan, before the infrastructure or the app changes.
+
+```bash
+gh variable get BUDGET_ALERT_EMAIL -R david-acm/hoss | gh secret set BUDGET_ALERT_EMAIL -R david-acm/hoss
+gh variable delete BUDGET_ALERT_EMAIL -R david-acm/hoss     # after the next deploy
+```
 
 **If you skip it:** nothing fails. You get the defaults and no budget email.
 

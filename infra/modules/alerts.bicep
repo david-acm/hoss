@@ -19,7 +19,7 @@ param namePrefix string
 @description('Resource id of the Application Insights component the test reports to and the log alerts query.')
 param appInsightsId string
 
-@description('Email the action group notifies. Never hard-coded: from the BUDGET_ALERT_EMAIL repository variable.')
+@description('Email the action group notifies. Never hard-coded: from the BUDGET_ALERT_EMAIL repository secret.')
 param alertEmail string
 
 @description('Public FQDN of the web app; empty (no app yet, the first deploy) skips the availability test and its alert.')
