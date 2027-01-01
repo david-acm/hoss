@@ -426,10 +426,13 @@
     return KeepAsync(new() { KingFirst = _first == FirstGameTake.KingFirst, Back = isNew });
   }
 
-  private Task KeepAsync(LessonPlace place)
+  /// <summary>Keeps the place on the device. Another tab may have gone further: then that is the place here too.</summary>
+  private async Task KeepAsync(LessonPlace place)
   {
     _place = place;
-    return Lesson.RememberAsync(place);
+    var kept = await Lesson.RememberAsync(place);
+    if (ReferenceEquals(_place, place))   // no tap since
+      _place = kept;
   }
 
   /// <summary>A mission tapped on the path: the next one, where it was left, or one that is done.</summary>
@@ -514,7 +517,7 @@
     {
       _from = _place!.Done;
       await KeepAsync(_place with { Done = _mission, Open = null });
-      if (_place.AllDone)
+      if (_mission == FirstGameScript.Missions.Count)
         _ = Usage.SendUsageAsync(UsageEvent.LearnFinished);
     }
     _reward = new([new(_mission == FirstGameScript.Missions.Count ? Sound.SuccessBig : Sound.Success, RewardLands)], [new(Pattern.HandWon, RewardLands)]);

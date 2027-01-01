@@ -49,9 +49,9 @@ public sealed class NewPlayerShould : UiTest
 
   /// <summary>Someone who left the lesson early has a name by then: they come back to it, until they finish it or say they know how.</summary>
   [Theory]
-  [InlineData("""{"done":1,"back":true}""", true)]
-  [InlineData("""{"done":1,"back":false}""", false)]
-  [InlineData("""{"done":5,"back":true}""", false)]
+  [InlineData("""{"done":["trick"],"back":true}""", true)]
+  [InlineData("""{"done":["trick"],"back":false}""", false)]
+  [InlineData("""{"done":["trick","trump","bid","set","hoss"],"back":true}""", false)]
   public void ComeBackToTheLessonTheyLeftEarly(string place, bool there)
   {
     FlagOn();
@@ -63,9 +63,25 @@ public sealed class NewPlayerShould : UiTest
     Navigation.Uri.Should().Be(there ? "http://localhost/learn" : "http://localhost/");
   }
 
+  /// <summary>They started the lesson, then took a seat at a friend's table: they play now, so the next visit opens the landing page.</summary>
   [Theory]
-  [InlineData("""{"done":2}""", "2 of 5 missions done", "KEEP LEARNING")]
-  [InlineData("""{"done":5}""", "New to Hoss?", "LEARN TO PLAY")]
+  [InlineData("""{"done":["trick"],"back":true}""", true)]
+  [InlineData("""{"done":["trick"],"back":false}""", false)]
+  [InlineData(null, false)]
+  public async Task StopBeingNewOnceTheyTakeASeat(string? place, bool written)
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", LessonMemory.StorageKey).SetResult(place);
+
+    await Services.GetRequiredService<SeatMemory>().RememberAsync(123456, 1, "Ann", "t");
+
+    var writes = JSInterop.Invocations["localStorage.setItem"].Where(i => Equals(i.Arguments[0], LessonMemory.StorageKey)).Select(i => (string)i.Arguments[1]!);
+    writes.Where(w => w.Contains("trick") && w.Contains("\"back\":false")).Should().HaveCount(written ? 1 : 0);
+    writes.Should().HaveCount(written ? 1 : 0);
+  }
+
+  [Theory]
+  [InlineData("""{"done":["trick","trump"]}""", "2 of 5 missions done", "KEEP LEARNING")]
+  [InlineData("""{"done":["trick","trump","bid","set","hoss"]}""", "New to Hoss?", "LEARN TO PLAY")]
   [InlineData(null, "New to Hoss?", "LEARN TO PLAY")]
   public void SayHowFarTheLessonIs(string? place, string sofar, string action)
   {

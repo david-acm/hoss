@@ -95,8 +95,9 @@ public sealed record FirstGameStep(FirstGameMoment Moment, Func<FirstGameWords, 
 }
 
 /// <summary>One mission of the path: a few steps about one thing. Its number, 1 to 5, is its place on the path.</summary>
+/// <param name="Name">What the device keeps when it is done (<see cref="LessonPlace.Finished"/>): never changed, nor given to another mission.</param>
 /// <param name="Before">The taps made before the table opens: the first mission starts on the first screen.</param>
-public sealed record FirstGameMission(int Number, IReadOnlyList<FirstGameStep> Steps, int Before = 0)
+public sealed record FirstGameMission(int Number, string Name, IReadOnlyList<FirstGameStep> Steps, int Before = 0)
 {
   /// <summary>How many taps it takes, where a choice adds none: with the weaker card, taking it back isn't counted.</summary>
   public int Taps { get; } = Before + Steps.Sum(TapsIn);
@@ -168,7 +169,7 @@ public static class FirstGameScript
     s.OthersPlay();
     s.Play("QS", w => w.GotASpade);
     s.Say(w => w.BixIsHigher, Cards("AS"));
-    var tricks = new FirstGameMission(1, s.Steps, Before: 2);
+    var tricks = new FirstGameMission(1, "trick", s.Steps, Before: 2);
 
     // 2, the boss suit: the same hand goes on, and a 9 beats a king.
     s = new Writer(known);
@@ -185,7 +186,7 @@ public static class FirstGameScript
     s.OthersPlay();
     s.Play("KC", w => w.OneCardLeft);
     s.Say(w => w.AdaSavesIt, Cards("JH"));
-    var boss = new FirstGameMission(2, s.Steps);
+    var boss = new FirstGameMission(2, "trump", s.Steps);
 
     // 3, a promise of your own, and the boss suit you pick. It ends as the promise is kept.
     s = new Writer(known);
@@ -201,7 +202,7 @@ public static class FirstGameScript
     s.PlayOn("AH", w => w.AceOfHearts);
     s.PlayOn("AC", w => w.AceOfClubs);
     s.Say(w => w.ThatsThree, On(FirstGameSpot.Tricks, 3));
-    var promise = new FirstGameMission(3, s.Steps);
+    var promise = new FirstGameMission(3, "bid", s.Steps);
 
     // 4, their promise, and how to break it. Cleo has bid, named clubs and won the first trick.
     s = new Writer(known);
@@ -212,7 +213,7 @@ public static class FirstGameScript
     s.PlayOn("AS", w => w.YourBestCard);
     s.Play("10H", w => w.WillAdaHelp);
     s.Say(w => w.AdasAce, Cards("AH"));
-    var set = new FirstGameMission(4, s.Steps);
+    var set = new FirstGameMission(4, "set", s.Steps);
 
     // 5, a Hoss, with cards that can't lose. The last four play by themselves.
     s = new Writer(known);
@@ -228,7 +229,7 @@ public static class FirstGameScript
     s.Gather();
     s.PlayOn("AH", w => w.FourToGo);
     s.TheRestByThemselves();
-    return [tricks, boss, promise, set, new(5, s.Steps)];
+    return [tricks, boss, promise, set, new(5, "hoss", s.Steps)];
   }
 
   /// <summary>Writes the steps in order, keeping count of the moves already on the table.</summary>

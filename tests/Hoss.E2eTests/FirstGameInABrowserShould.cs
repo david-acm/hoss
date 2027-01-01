@@ -130,14 +130,14 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       var what = $"{size.Name}-{language}-{theme}";
       await using (var context = await ContextAsync(size.Width, size.Height, language))
       {
-        var page = await OpenAsync(context, "/learn", theme: theme, lesson: """{"done":2}""");
+        var page = await OpenAsync(context, "/learn", theme: theme, lesson: """{"done":["trick","trump"]}""");
         await page.Locator("[data-testid=mission-path] svg [data-marker]").WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15_000 });
         await SaveAndCheckAsync(page, "75-path-two-done", what);
         (await page.Locator("[data-testid=mission-path] button:disabled").CountAsync()).Should().Be(3, "two missions and the real game");
       }
       await using (var context = await ContextAsync(size.Width, size.Height, language))
       {
-        var page = await OpenAsync(context, "/learn", theme: theme, lesson: """{"done":5}""");
+        var page = await OpenAsync(context, "/learn", theme: theme, lesson: """{"done":["trick","trump","bid","set","hoss"]}""");
         await page.Locator("[data-testid=mission-path] svg [data-marker]").WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15_000 });
         await SettledAsync(page);
         await SaveAsync(page, "75-path-all-done", what);
@@ -152,7 +152,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   {
     using var flag = app.WithFlags(HossFeatures.TapAndSee);
     await using var context = await ContextAsync(390, 844);
-    var page = await OpenAsync(context, "/learn", lesson: """{"done":4}""");
+    var page = await OpenAsync(context, "/learn", lesson: """{"done":["trick","trump","bid","set"]}""");
     await page.Locator("[data-testid=mission-5]").ClickAsync();
     while (!await page.Locator("[data-testid=learn-continue]").IsVisibleAsync())
     {

@@ -695,6 +695,7 @@ public sealed class LearnShould : UiTest
   [Theory]
   [InlineData("not json")]
   [InlineData("""{"done":9}""")]
+  [InlineData("""{"done":null}""")]
   [InlineData("null")]
   public void StartOnTheFirstScreenWithAPlaceThatMakesNoSense(string kept)
   {
@@ -757,6 +758,44 @@ public sealed class LearnShould : UiTest
     NextTap(cut);
     StepOf(cut).Should().Be(step);
   }
+
+  /// <summary>The path open in two tabs: the one left behind goes on from what the other has done, and never takes it back.</summary>
+  [Fact]
+  public void KeepWhatAnotherTabHasDone()
+  {
+    var cut = BackAt(Done(0));
+    NextTap(cut).Click();
+    NextTap(cut);
+
+    Keep(Done(3, new(FirstGameScript.Missions[3].Steps.ToList().FindIndex(s => s.Tap is not null))));   // the other tab, meanwhile
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
+    Kept().Should().Match<LessonPlace>(p => p.Done == 3 && p.Open != null);
+    NextTap(cut).Click();
+
+    StatesOn(cut).Should().Equal("done", "done", "done", "now", "later");
+    Api.Usage.Should().NotContain(u => u.Event == "LearnFinished");
+  }
+
+  [Fact]
+  public void StayLeftWhenAnotherTabGoesOn()
+  {
+    var cut = BackAt(Done(1) with { Back = true });
+    Keep(Done(1) with { Back = false });
+
+    NextTap(cut).Click();
+    NextTap(cut);
+
+    Kept().Should().Match<LessonPlace>(p => !p.Back && p.Open != null);
+  }
+
+  /// <summary>By name: a mission this version doesn't have counts for nothing, and one left out before the last one finished is behind them.</summary>
+  [Theory]
+  [InlineData("""{"done":[]}""", 0)]
+  [InlineData("""{"done":["gone"]}""", 0)]
+  [InlineData("""{"done":["trick","gone","bid"]}""", 3)]
+  [InlineData("""{"done":["trick","trump","bid","set","hoss","gone"]}""", 5)]
+  public void ReadTheMissionsDoneByName(string kept, int done) =>
+    System.Text.Json.JsonSerializer.Deserialize<LessonPlace>(kept, System.Text.Json.JsonSerializerOptions.Web)!.Known()!.Done.Should().Be(done);
 
   /// <summary>Both are the learner's own word, so the landing page doesn't bring them back; it says how far they are.</summary>
   [Theory]

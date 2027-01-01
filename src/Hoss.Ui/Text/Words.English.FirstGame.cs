@@ -62,7 +62,7 @@ public sealed partial record Words
     JackOnTop = "Yes, because in the boss suit the {JS=} is on top.",
     AceOfHearts = "That’s {u:1 for you}. You start again, so tap your {AH=}.",
     AceOfClubs = "That’s {u:2 for you}, so you need just one more: {AC=}.",
-    ThatsThree = "That’s {u=3 tricks}, so your promise is kept! Each trick you win is a point.",
+    ThatsThree = "That’s {u=3 tricks}! Only the team that promised most scores: 1 point a trick.",
 
     WinThreeToBreak = "{t:Cleo} promised {t=4} of the 6 tricks. If your team wins 3, the promise breaks.",
     WhichStopsTheKing = "{t:Cleo} plays the {KD}. Which ♦ {r=diamond} stops it?",

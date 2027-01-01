@@ -62,7 +62,7 @@ public sealed partial record Words
     JackOnTop = "Sí, porque en el palo que manda la {JS=} va arriba.",
     AceOfHearts = "Va {u:1 para ti}. Empiezas otra vez, así que toca tu {AH=}.",
     AceOfClubs = "Van {u:2 para ti}, así que solo falta una: {AC=}.",
-    ThatsThree = "Van {u=3 manos}, ¡así que cumpliste! Cada mano que ganas es un punto.",
+    ThatsThree = "¡Van {u=3 manos}! Solo suma el equipo que prometió más: 1 punto por mano.",
 
     WinThreeToBreak = "{t:Cleo} prometió {t=4} de las 6 manos. Si tu equipo gana 3, la promesa se rompe.",
     WhichStopsTheKing = "{t:Cleo} juega el {KD}. ¿Qué ♦ {r=diamante} lo para?",

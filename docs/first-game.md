@@ -44,10 +44,12 @@ teams and letters take the theme's tokens; a landscape's colours are its own, as
 card that opened the lesson, and in the mission under way the step that waits with the steps before it, so a visit cut short goes on at the
 same tap and BACK still works.
 
+- Missions are kept by name (`FirstGameMission.Name`), so adding, moving or removing one later doesn't misread old progress.
+- Each save reads the saved place first. With the lesson open in two tabs, the missions done never go down.
 - A saved step goes with its mission's shape (`FirstGameMission.Shape`): after an edit to the script that mission starts over.
 - A finished mission may be played again at any time. That moves nothing, and doesn't touch the mission left open.
-- A new player who closes the page early comes back to the path at the next visit, until they have finished or left it with its cross or "I
-  know how to play". Then the landing page's link says how far they are ("2 of 5 missions done, KEEP LEARNING").
+- A new player who closes the page early comes back to the path at the next visit, until they have finished, left it with its cross or "I
+  know how to play", or taken a seat in a real game (`SeatMemory`). Then the landing page's link says how far they are ("2 of 5 missions done, KEEP LEARNING").
 
 The how-to-play page has a timeline of a whole game as marbles, behind WATCH. The lesson has none (the owner's pick of Jan 1, 2027;
 until then a short one replayed hand 2).
@@ -87,7 +89,7 @@ The cross at the top goes to the path; the mission waits there at the same tap.
   words so a double tap skips none. A won trick, and the last bid, stay on the table until then. Only cards, bids and marbles
   move by themselves. The how-to-play page's timeline keeps the same rule.
 - **An arrow means look, the finger means tap** (the owner's pick of Dec 29, 2026). Every line names one thing: that gets a white
-  glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way
+  glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way.
   On a step with something to tap the finger goes to that, and another card that the words name gets an arrow.
 - **A label is never covered.** The ring opens where a card's or a seat's label stands (WON, HIGH BID, a bar's R or L, a seat's
   bid), and what is pointed at keeps its own label in the light.
@@ -99,7 +101,8 @@ The cross at the top goes to the path; the mission waits there at the same tap.
 - **The words are short**, three rows on a small phone at most.
 - **Nobody is told off.** A weaker answer is a fair try: its line says what is safer and why, and a card can be taken back.
 - **Cards are dealt once.** Only the title's step plays the deal; later steps may draw the cards anew.
-- **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, and the timeline turns into still pictures.
+- **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, the timeline turns into still pictures, the
+  marker is at its next stop at once, and a mission's reward is its last picture (its sound and vibration still play).
 - **Screen readers**: the words are a live region, a small card is read by its name, and the focus moves to each step's control.
   The arrows, the finger and the rings are hidden from them.
 

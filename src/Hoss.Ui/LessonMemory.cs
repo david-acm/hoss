@@ -15,8 +15,20 @@ public sealed record LessonOpen(string Shape, LessonStop Now, IReadOnlyList<Less
 /// <summary>How far this device's learner is: what is kept is where they stand, and nothing about who they are.</summary>
 public sealed record LessonPlace
 {
-  /// <summary>The missions done, 0 to 5, in order.</summary>
-  public int Done { get; init; }
+  /// <summary>
+  /// The missions done, by name (<see cref="FirstGameMission.Name"/>): a mission added, moved or taken out later leaves the learner
+  /// past the last one they finished, where a count would put them on another.
+  /// </summary>
+  [JsonPropertyName("done")]
+  public IReadOnlyList<string> Finished { get; init; } = [];
+
+  /// <summary>How many of this version's missions are behind them, 0 to 5: they open in order, so all up to the last one finished.</summary>
+  [JsonIgnore]
+  public int Done
+  {
+    get => FirstGameScript.Missions.LastOrDefault(m => Finished.Contains(m.Name))?.Number ?? 0;
+    init => Finished = [.. FirstGameScript.Missions.Take(value).Select(m => m.Name)];
+  }
 
   /// <summary>They opened with the K♦, so the A♦ is the card they keep for later.</summary>
   public bool KingFirst { get; init; }
@@ -35,11 +47,19 @@ public sealed record LessonPlace
   /// <summary>The place as this version can open it: a mission that has changed since starts over, and what makes no sense is dropped.</summary>
   public LessonPlace? Known()
   {
-    if (Done < 0 || Done > FirstGameScript.Missions.Count)
+    if (Finished is null)
       return null;
     return Open is { Shape: var shape, Now: var now, Past: { } past } && !AllDone && Missions[Done] is var mission && shape == mission.Shape
       && past.Count <= 2 * mission.Steps.Count && past.Append(now).All(stop => mission.StepAt(stop)?.Tap is not null) ? this : this with { Open = null };
   }
+
+  /// <summary>
+  /// This place with what another tab has saved since: the missions done never go down, and once the landing page is told to stop
+  /// bringing them back, it stays told. With as many done, the step under way is this one's, if it has one.
+  /// </summary>
+  public LessonPlace With(LessonPlace? saved) => saved is null
+    ? this
+    : (saved.Done > Done || (saved.Done == Done && Open is null) ? saved : this) with { Back = Back && saved.Back };
 }
 
 /// <summary>
@@ -64,7 +84,22 @@ public sealed class LessonMemory(IJSRuntime js)
     }
   }
 
-  public async Task RememberAsync(LessonPlace place)
+  /// <summary>Keeps <paramref name="place"/>, and answers what is kept: another tab may have gone further (<see cref="LessonPlace.With"/>).</summary>
+  public async Task<LessonPlace> RememberAsync(LessonPlace place)
+  {
+    var kept = place.With(await RecallAsync());
+    await WriteAsync(kept);
+    return kept;
+  }
+
+  /// <summary>They took a seat in a real game, so they aren't new any more: the landing page no longer brings them back here.</summary>
+  public async Task SatDownAsync()
+  {
+    if (await RecallAsync() is { Back: true } place)
+      await WriteAsync(place with { Back = false });
+  }
+
+  private async Task WriteAsync(LessonPlace place)
   {
     try
     {
