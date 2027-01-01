@@ -425,8 +425,9 @@ gh secret set BUDGET_ALERT_EMAIL -R david-acm/hoss     # asks for the address
 
 **Verify:** `gh variable list -R david-acm/hoss` and `gh secret list -R david-acm/hoss` (names only).
 
-**If it was a variable before:** copy it, and once a deploy has gone through, delete the variable, which nothing reads any more.
-Until the secret is there, prod and dev deploys stop at their plan, before anything changes.
+**If it was a variable before:** copy it, and once a deploy has gone through, delete the variable: a branch from before the
+change would still read it when it is deployed to dev.
+Until the secret is there, prod and dev deploys stop at their plan, before the infrastructure or the app changes.
 
 ```bash
 gh variable get BUDGET_ALERT_EMAIL -R david-acm/hoss | gh secret set BUDGET_ALERT_EMAIL -R david-acm/hoss

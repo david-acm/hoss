@@ -315,6 +315,7 @@ t_plan_staging_needs_no_alert_email() {
   [ "$(exit_code)" = 0 ] && [ "$(output full)" = true ]
 }
 # No workflow reads the address from a variable, only whether one is still set; both deploys hand over the secret.
+# shellcheck disable=SC2016 # the literal workflow text is the point
 t_workflows_take_the_alert_email_from_the_secret() {
   local w="$HERE/../../.github/workflows"
   ! grep -rhE 'vars\.BUDGET_ALERT_EMAIL' "$w" | grep -vqF "ALERT_EMAIL_IS_A_VARIABLE: \${{ vars.BUDGET_ALERT_EMAIL != '' }}" &&
