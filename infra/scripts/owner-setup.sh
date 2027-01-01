@@ -7,7 +7,7 @@
 #   2. add the hoss-main federated credential to farkle's deploy app registration
 #   3. give that identity rights on the new subscription
 #   4. register the resource providers the Bicep uses
-#   5. optional variables (budget email)
+#   5. optional: the address the budget and the alerts email
 #   6. set DEPLOY_ENABLED=true, run CD - Deploy and print the app URL
 #
 # With --dev it instead sets up the dev environment, after the steps above have been done once:
@@ -37,11 +37,11 @@
 #                             enrollment account ID); found automatically when there is only one
 #   --role ROLE               least-privilege (default: Contributor + RBAC Administrator that can
 #                             only assign AcrPull and App Configuration Data Reader) or owner
-#   --budget-email EMAIL      set BUDGET_ALERT_EMAIL (no budget is created without it)
+#   --budget-email EMAIL      store it as the repository secret BUDGET_ALERT_EMAIL (no budget or alerts without it)
 #   --dev                     set up the dev environment only (see above)
 #   --staging                 set up the staging environment only (see above)
-#   --staging-budget AMOUNT   staging's monthly budget, in the billing currency (default 20); needs --budget-email or
-#                             the BUDGET_ALERT_EMAIL repository variable
+#   --staging-budget AMOUNT   staging's monthly budget, in the billing currency (default 20); needs --budget-email
+#                             (a stored secret can't be read back)
 #   --inbox-key               make the feedback inbox's key only (see above); needs gh and openssl, not az
 #   --key-file PATH           where --inbox-key keeps your copy of the key (default: ~/.hoss-feedback-inbox-key)
 #   --no-deploy               stop before setting DEPLOY_ENABLED and running the first deploy
@@ -226,7 +226,6 @@ if [ "$STAGING" = 1 ]; then
     fail "$REPO has no AZURE_CLIENT_ID / AZURE_SUBSCRIPTION_ID yet. Run this script without --staging first."
   fi
   info "identity $CLIENT_ID, subscription $SUB_ID"
-  [ -n "$BUDGET_EMAIL" ] || BUDGET_EMAIL="$(gh variable get BUDGET_ALERT_EMAIL -R "$REPO" 2>/dev/null || true)"
 
   step "Creating the GitHub environment staging on $REPO"
   if gh api "repos/$REPO/environments/staging" >/dev/null 2>&1; then
@@ -249,7 +248,7 @@ if [ "$STAGING" = 1 ]; then
   step "Staging budget: $STAGING_BUDGET a month for $STAGING_GROUP, on the subscription"
   BUDGET_URL="/subscriptions/$SUB_ID/providers/Microsoft.Consumption/budgets/hoss-budget-staging?api-version=2024-08-01"
   if [ -z "$BUDGET_EMAIL" ]; then
-    info "no budget: pass --budget-email (or set BUDGET_ALERT_EMAIL on $REPO) and re-run to add one"
+    info "no budget: pass --budget-email and re-run to add one"
   elif az rest --method get --url "$BUDGET_URL" -o none >/dev/null 2>&1; then
     info "the budget hoss-budget-staging already exists"
   else
@@ -404,7 +403,14 @@ set_var() {
 set_var AZURE_CLIENT_ID "$CLIENT_ID"
 set_var AZURE_TENANT_ID "$TENANT_ID"
 set_var AZURE_SUBSCRIPTION_ID "$SUB_ID"
-[ -n "$BUDGET_EMAIL" ] && set_var BUDGET_ALERT_EMAIL "$BUDGET_EMAIL"
+# A secret, so GitHub masks it in every log; piped, so it is on no command line.
+if [ -n "$BUDGET_EMAIL" ]; then
+  printf '%s' "$BUDGET_EMAIL" | gh secret set BUDGET_ALERT_EMAIL -R "$REPO"
+  info "BUDGET_ALERT_EMAIL stored as a secret"
+  if gh variable get BUDGET_ALERT_EMAIL -R "$REPO" >/dev/null 2>&1; then
+    info "it is also still a repository variable, which nothing reads: gh variable delete BUDGET_ALERT_EMAIL -R $REPO"
+  fi
+fi
 
 # --- Step 2: federated credential ---------------------------------------------------------------
 step "Adding the federated credential for $REPO (branch main)"

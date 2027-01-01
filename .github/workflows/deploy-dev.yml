@@ -28,3 +28,4 @@ jobs:
       resource_group: rg-hoss-dev
     secrets:
       FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
+      BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
