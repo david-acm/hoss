@@ -838,6 +838,24 @@
   .landing.resuming:has(.learn-link) .support-dot { display: none; }
 }
 
+/* The air round the fan gives the links their room, so an iPad mini still shows the whole page. */
+@media (min-width: 720px) and (max-height: 1160px) and (orientation: portrait) {
+  .landing.resuming:has(.learn-link) .fan { margin: 10px 0 8px; }
+}
+
+/* On its side a small tablet has less room beside the column: the corner's links stay clear of that last line with the guide left to
+   Help, as on a phone, and Support Hoss over the others. */
+@media (min-width: 720px) and (max-width: 1100px) and (orientation: landscape) {
+  .landing.resuming:has(.learn-link) .guide-link,
+  .landing.resuming:has(.learn-link) .support-dot { display: none; }
+
+  .landing.resuming:has(.learn-link) .support-hoss-link {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+  }
+}
+
 @media (min-width: 720px) and (max-height: 1000px) and (orientation: portrait) {
   .landing:has(.learn-link) .foot {
     position: relative;
