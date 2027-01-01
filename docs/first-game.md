@@ -49,7 +49,7 @@ same tap and BACK still works.
 - A saved step goes with its mission's shape (`FirstGameMission.Shape`): after an edit to the script that mission starts over.
 - A finished mission may be played again at any time. That moves nothing, and doesn't touch the mission left open.
 - A new player who closes the page early comes back to the path at the next visit, until they have finished, left it with its cross or "I
-  know how to play", or taken a seat in a real game (`SeatMemory`). Then the landing page's link says how far they are ("2 of 5 missions done, KEEP LEARNING").
+  know how to play", or taken a seat in a real game (`SeatMemory`). Then the landing page's link says how far they are ("2 of 5 missions done, KEEP LEARNING"). That link opens the lesson at once, even with a game waiting: the lesson takes nobody's seat. PLAY A REAL ONE, at its end, is what asks "You're still in game N" first.
 
 The how-to-play page has a timeline of a whole game as marbles, behind WATCH. The lesson has none (the owner's pick of Jan 1, 2027;
 until then a short one replayed hand 2).

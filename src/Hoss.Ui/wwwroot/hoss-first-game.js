@@ -110,7 +110,13 @@ const between = (now, from, to) => { const t = clamp((now - from) / (to - from),
 /** What a card or a seat wears: WON, HIGH BID, a bar's R or L, PARTNER HAS IT, a seat's bid. */
 const LABELS = ['.tag', '.bar', '.note', '.seat-tag'];
 
+/** The bid's flag over the race: it stands out of the cells, so a ring round those opens for it, and it stays in the light with them. */
+const FLAG = '[data-testid="race-flag"]';
+
 const meet = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** The first hand's flag is there, and not to be seen (Pages/Learn). */
+const seen = e => getComputedStyle(e).visibility !== 'hidden';
 
 /** A label, as round at its ends as it is drawn. */
 const pill = label => ({ ...label, r: Math.min(label.w, label.h) / 2 });
@@ -164,15 +170,15 @@ export function point(root, looks, tap, choose = false) {
     const panel = find(root, '[data-words]'), next = find(root, '[data-words] > button');
     // A label lies over the ring's border, never under it: the ring opens there, and what is pointed at keeps its own in the light.
     const labelsOf = (...on) => each(root, on.flatMap(o => LABELS.map(l => o + l)).join(', ')).filter(b => b.width).map(b => here(around([b])));
-    const labels = labelsOf('');
+    const labels = labelsOf(''), flags = [...root.querySelectorAll(FLAG)].filter(seen).map(e => here(around([e.getBoundingClientRect()]))).filter(Boolean);
     const worn = looks.map(() => []);
     boxes.forEach((box, i) => {
       const ring = rings.children[i];
       ring.hidden = !box;
       if (!box) return;
-      const round = wider(box, 2), near = labels.filter(l => meet(l, wider(round, 6)));
+      const round = wider(box, 2), flag = flags.filter(f => meet(f, wider(round, 6)) && f.y < box.y), near = [...labels.filter(l => meet(l, wider(round, 6))), ...flag];
       Object.assign(ring.style, { left: `${round.x}px`, top: `${round.y}px`, width: `${round.w}px`, height: `${round.h}px`, clipPath: openAt(near.map(l => wider(l, 1)), round) });
-      worn[i] = labelsOf(`${looks[i]} `, `${looks[i]} ~ `);
+      worn[i] = [...labelsOf(`${looks[i]} `, `${looks[i]} ~ `), ...flag];
     });
     if (!tap) {
       dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), panel && wider(panel, 3)].filter(Boolean), width, height);
@@ -206,7 +212,7 @@ export function point(root, looks, tap, choose = false) {
     });
 
     if (!tap || choose) return;
-    const target = find(root, TAP);
+    const target = find(root, `${TAP} [data-tip]`) ?? find(root, TAP);
     finger.toggleAttribute('hidden', !target);
     if (!target) return;
     const { x, y, down } = tipOn(target, { words: panel, height });

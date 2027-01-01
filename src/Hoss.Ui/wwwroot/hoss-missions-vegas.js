@@ -1,7 +1,7 @@
 // The mission path with neon: a boulevard through the desert at night, past signs and palms in glass tubes, to a casino where a
 // real game waits; its rewards are signs too (hoss-missions.js). Every sign here is made up. Nothing flashes more than twice in a
 // second (WCAG 2.3.1): a sign that fails dims, and then is dark.
-import { FACE, RED, THEM, US, along, at, both, burst, card, clamp, dice, into, letters, mix, n, out, part, roadEdges, roadShape, spring, suit, suitPath, times } from './hoss-missions-art.js';
+import { FACE, RED, THEM, US, along, at, both, burst, card, clamp, dice, into, letters, mix, n, out, part, roadEdges, roadShape, spring, suit, suitPath, times, wide } from './hoss-missions-art.js';
 
 const NIGHT = '#0A0A1A', DARK = '#16123A', YELLOW = '#FFE600', PINK = '#FF2D6B', CYAN = '#00E5FF', GREEN = '#39FF88', ORANGE = '#FF9A3D', VIOLET = '#9B5CFF', WHITE = '#FFF6FF';
 
@@ -45,7 +45,7 @@ const defs = `<defs>
 
 // ---- The boulevard ----
 
-const stars = times(90, i => `<circle cx="${n(-230 + dice(i) * 850)}" cy="${n(-380 + dice(i + 200) * 500)}" r="${n(.6 + dice(i + 400) * 1.1)}" fill="${WHITE}" opacity="${n(.35 + dice(i + 600) * .6)}"/>`);
+const stars = times(240, i => `<circle cx="${n(-1100 + dice(i) * 2590)}" cy="${n(-380 + dice(i + 200) * 500)}" r="${n(.6 + dice(i + 400) * 1.1)}" fill="${WHITE}" opacity="${n(.35 + dice(i + 600) * .6)}"/>`);
 
 /** A hotel on the skyline: dark, its windows lit here and there, a tube along its roof. */
 const hotel = (x, w, h, colour, seed) => `<path d="M${x} 216V${216 - h}H${x + w}V216Z" fill="#1A1140"/>${times(Math.floor(w / 6) * Math.floor(h / 8), i => {
@@ -90,17 +90,19 @@ const edges = (() => {
 
 const ridge = (d, fill, colour) => `<path d="${d}V1100H-240Z" fill="${fill}"/><path d="${d}" fill="none" stroke="${colour}" stroke-width="1.6" opacity=".55"/>`;
 
-const scenery = lit => `<rect x="-240" y="-400" width="870" height="640" fill="url(#v-sky)"/>${stars}
-  <path d="M-240 222V176L-170 130L-110 168L-50 120L10 172L60 138L120 184L190 142L240 176L320 124L390 170L450 132L520 176L630 128V222Z" fill="#1E0F45"/><path d="M-240 176L-170 130L-110 168L-50 120L10 172L60 138L120 184L190 142L240 176L320 124L390 170L450 132L520 176L630 128" fill="none" stroke="${VIOLET}" stroke-width="1.4" opacity=".6"/>
-  ${hotel(-190, 44, 70, PINK, 1)}${hotel(-132, 36, 104, CYAN, 2)}${hotel(-76, 52, 62, YELLOW, 3)}${hotel(-16, 30, 88, PINK, 4)}${wheel}${hotel(104, 34, 74, GREEN, 5)}${hotel(146, 30, 102, CYAN, 6)}${hotel(182, 26, 56, ORANGE, 7)}${hotel(338, 30, 84, PINK, 8)}${hotel(374, 40, 116, VIOLET, 9)}${hotel(424, 50, 68, CYAN, 10)}${hotel(488, 38, 96, YELLOW, 11)}
-  <rect x="-240" y="210" width="870" height="900" fill="url(#v-sand)"/>
-  ${ridge('M-240 322Q-100 300 0 330Q110 282 230 318T390 300T630 312', '#2A1450', VIOLET)}
-  ${ridge('M-240 456Q-100 440 0 470Q140 420 270 462T390 444T630 458', '#201043', VIOLET)}
-  ${ridge('M-240 626Q-100 608 0 640Q120 590 240 626T390 606T630 622', '#170C33', VIOLET)}
+const skyline = `<path d="M-240 222V176L-170 130L-110 168L-50 120L10 172L60 138L120 184L190 142L240 176L320 124L390 170L450 132L520 176L630 128V222Z" fill="#1E0F45"/><path d="M-240 176L-170 130L-110 168L-50 120L10 172L60 138L120 184L190 142L240 176L320 124L390 170L450 132L520 176L630 128" fill="none" stroke="${VIOLET}" stroke-width="1.4" opacity=".6"/>
+  ${hotel(-190, 44, 70, PINK, 1)}${hotel(-132, 36, 104, CYAN, 2)}${hotel(-76, 52, 62, YELLOW, 3)}${hotel(-16, 30, 88, PINK, 4)}${hotel(104, 34, 74, GREEN, 5)}${hotel(146, 30, 102, CYAN, 6)}${hotel(182, 26, 56, ORANGE, 7)}${hotel(338, 30, 84, PINK, 8)}${hotel(374, 40, 116, VIOLET, 9)}${hotel(424, 50, 68, CYAN, 10)}${hotel(488, 38, 96, YELLOW, 11)}`;
+const desert = `<rect x="-240" y="210" width="870" height="900" fill="url(#v-sand)"/>
+  ${ridge('M-240 322Q-100 300 0 330Q110 282 230 318Q320 330 390 308T630 312', '#2A1450', VIOLET)}
+  ${ridge('M-240 456Q-100 440 0 470Q140 420 270 462Q330 474 390 456T630 458', '#201043', VIOLET)}
+  ${ridge('M-240 626Q-100 608 0 640Q120 590 240 626Q320 636 390 616T630 622', '#170C33', VIOLET)}
+  ${palm(446, 430, .9)}${palm(-58, 730, 1.4)}${cactus(440, 640, 1.2)}`;
+
+const scenery = lit => `<rect x="-1110" y="-400" width="2610" height="640" fill="url(#v-sky)"/>${stars}
+  ${wide('v-skyline', skyline)}${wheel}${wide('v-desert', desert)}
   ${casino(lit)}
   <path d="${roadShape(0)}" fill="url(#v-road)"/>${dashes}${edges}
-  ${palm(364, 356, .62)}${dicePair(24, 378, .8)}${arrowSign(364, 498, .82, 'D', PINK)}${cactus(24, 560, .95)}${palm(356, 704, 1.15)}${palm(40, 420, .5)}
-  ${arrowSign(-62, 486, 1, 'H', CYAN)}${palm(446, 430, .9)}${palm(-58, 730, 1.4)}${cactus(440, 640, 1.2)}`;
+  ${palm(364, 356, .62)}${dicePair(24, 378, .8)}${arrowSign(364, 498, .82, 'D', PINK)}${cactus(24, 560, .95)}${palm(356, 704, 1.15)}${palm(40, 420, .5)}${arrowSign(-62, 486, 1, 'H', CYAN)}`;
 
 const LOCK = '<rect x="-10" y="-3" width="20" height="16" rx="3" fill="#A8A2D8"/><path d="M-6 -3V-8a6 6 0 0 1 12 0V-3" fill="none" stroke="#A8A2D8" stroke-width="3.6"/><circle cy="5" r="2.6" fill="#26204A"/>';
 const ICONS = [

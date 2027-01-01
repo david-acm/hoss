@@ -207,6 +207,35 @@ test('the winning card keeps its label in the light, over the ring', () => {
   point(null, [], false);
 });
 
+test('the ring round the promised tricks opens for the flag over them, which stays in the light', () => {
+  const flag = '[data-testid="race-flag"]', cells = at(80, 500, 120, 20);
+  globalThis.getComputedStyle = () => ({ visibility: 'visible' });
+  const p = page({ ...WORDS, '.cells': [cells], [flag]: [at(168, 479, 32, 16)] }, { still: true });
+
+  point(p.root, ['.cells'], false);
+  assert.match(p.rings.children[0].style.clipPath, /evenodd/);
+  assert.match(p.dim.children[0].style.clipPath, /M176 479h16/, 'bright, as the tricks are');
+
+  point(p.root, [flag], false);
+  assert.equal(p.rings.children[0].style.clipPath, '', 'round the flag itself the ring is whole');
+
+  globalThis.getComputedStyle = () => ({ visibility: 'hidden' });
+  point(p.root, ['.cells'], false);
+  assert.equal(p.rings.children[0].style.clipPath, '', 'the first hand hides its flag');
+  point(null, [], false);
+});
+
+test('on the mission path the finger points at the sign, clear of the words beside it', () => {
+  const button = 'button[data-coach="focus"]:not(:disabled)';
+  const p = page({ [button]: [at(56, 609, 270, 62)], [`${button} [data-tip]`]: [at(56, 609, 58, 62)] }, { still: true });
+
+  point(p.root, [], true);
+
+  const [x] = p.finger.style.translate.split(' ').map(parseFloat);
+  assert.ok(x > 56 && x + 42 < 56 + 102, `the hand ends before the words: ${x}`);
+  point(null, [], false);
+});
+
 test('the arrow comes to the label a card wears, never onto it', () => {
   const labels = (...on) => on.flatMap(o => ['.tag', '.bar', '.note', '.seat-tag'].map(l => o + l)).join(', ');
   const above = { ...WORDS, '[data-words]': [at(10, 20, 370, 100)], '[data-words] > button': [at(20, 90, 60, 30)], '[data-from]': [at(150, 40, 40, 24)] };

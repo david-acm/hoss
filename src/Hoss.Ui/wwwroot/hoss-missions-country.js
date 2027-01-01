@@ -1,6 +1,6 @@
 // The mission path with the wooden table: a country road at dusk, past fields and fences, to a barn where a real game waits; and
 // its rewards on a stage of the signs' blue (hoss-missions.js).
-import { FACE, RED, THEM, US, at, both, burst, card, clamp, crown, flag, into, letters, mix, n, out, part, roadShape, spring, suit, times } from './hoss-missions-art.js';
+import { FACE, RED, THEM, US, at, both, burst, card, clamp, crown, flag, into, letters, mix, n, out, part, roadShape, spring, suit, times, wide } from './hoss-missions-art.js';
 
 const INK = '#F6EEDC', WOOD = '#24160D', GOLD = '#FFEDB8', BRASS = '#D4A548', NAVY = '#1E3A5F', PINK = '#FF9C8F';
 
@@ -27,20 +27,25 @@ const barn = lit => at(270, 168, `<ellipse cx="8" cy="30" rx="66" ry="7" fill="#
   ${[-29, 21].map(x => `<rect x="${x}" y="4" width="8" height="9" fill="#FFD98A"/>`).join('')}
   ${lit ? '<path d="M-13 28L-46 66H46L13 28Z" fill="#FFD98A" opacity=".32"/>' : ''}`, { s: .92 });
 
-const hill = (d, fill, lip, light) => `<path d="${d}V1100H-240Z" fill="${fill}"/><path d="${lip}Z" fill="${light}" opacity=".6"/>`;
+/** A hill, its brow in the last of the sun. */
+const hill = (d, fill, light) => `<path d="${d}V1100H-240Z" fill="${fill}"/><path d="${d}V1100H-240Z" fill="${light}" opacity=".6"/><path d="${d}V1100H-240Z" fill="${fill}" transform="translate(0 11)"/>`;
 
-/** The land, wider and taller than the path: on a tablet, and on a tall phone, there is more of it to see. */
-const scenery = lit => `<rect x="-240" y="-400" width="870" height="660" fill="#17304F"/><rect x="-240" y="-60" width="870" height="320" fill="url(#m-sky)"/>
+const far = `<path d="M-240 190Q-120 166 0 196Q60 160 128 184T262 172T390 190T630 178V320H-240Z" fill="#5B6B7C"/><path d="M-240 216Q-100 190 0 212Q90 176 190 204T390 196T630 206V340H-240Z" fill="#41685A"/>
+  <path d="M-240 240Q-100 214 0 236Q120 196 250 196T390 216T630 224V440H-240Z" fill="#4F7F52"/>`;
+const near = `${hill('M-240 322Q-100 300 0 330Q110 282 230 318Q320 330 390 308T630 312', '#3A6B45', '#5E8A4C')}
+  ${hill('M-240 456Q-100 440 0 470Q140 420 270 462Q330 474 390 456T630 458', '#2B5A3C', '#4C7A47')}
+  ${hill('M-240 626Q-100 608 0 640Q120 590 240 626Q320 636 390 616T630 622', '#1F4D3A', '#3C6B46')}
+  ${tree(-62, 470, .9)}${tree(446, 420, .8)}${tree(-54, 720, 1.4)}${tree(440, 620, 1.2)}`;
+
+/** The land, wider and taller than the path: on a tablet, on a desktop, and on a tall phone, there is more of it to see. */
+const scenery = lit => `<rect x="-1110" y="-400" width="2610" height="660" fill="#17304F"/><rect x="-1110" y="-60" width="2610" height="320" fill="url(#m-sky)"/>
   <circle cx="92" cy="186" r="34" fill="#FFE9B0"/><circle cx="92" cy="186" r="52" fill="#FFE9B0" opacity=".2"/>
-  <path d="M-240 190Q-120 166 0 196Q60 160 128 184T262 172T390 190T630 178V320H-240Z" fill="#5B6B7C"/><path d="M-240 216Q-100 190 0 212Q90 176 190 204T390 196T630 206V340H-240Z" fill="#41685A"/>
-  <path d="M-240 240Q-100 214 0 236Q120 196 250 196T390 216T630 224V440H-240Z" fill="#4F7F52"/>
+  ${wide('m-far', far)}
   ${times(16, i => `<path d="M${n(-101 + i * 15)} ${n(243 - i * 2.4)}L${n(-193 + i * 21)} ${n(321 - i * 3)}" stroke="#7FA163" stroke-width="3" opacity=".7"/>`)}
   ${barn(lit)}
-  ${hill('M-240 322Q-100 300 0 330Q110 282 230 318T390 300T630 312', '#3A6B45', 'M-240 322Q-100 300 0 330Q110 282 230 318T390 300T630 312V324T390 312T230 330T0 342T-240 334', '#5E8A4C')}
-  ${hill('M-240 456Q-100 440 0 470Q140 420 270 462T390 444T630 458', '#2B5A3C', 'M-240 456Q-100 440 0 470Q140 420 270 462T390 444T630 458V470T390 456T270 474T0 482T-240 468', '#4C7A47')}
-  ${hill('M-240 626Q-100 608 0 640Q120 590 240 626T390 606T630 622', '#1F4D3A', 'M-240 626Q-100 608 0 640Q120 590 240 626T390 606T630 622V636T390 620T240 640T0 654T-240 640', '#3C6B46')}
+  ${wide('m-near', near)}
   <path d="${roadShape(3)}" fill="#6E4D31"/><path d="${roadShape(0)}" fill="url(#m-road)"/>
-  ${tree(362, 352, .62)}${tree(22, 372, .7)}${tree(366, 486, .9)}${tree(24, 556, 1)}${tree(352, 690, 1.3)}${tree(-62, 470, .9)}${tree(446, 420, .8)}${tree(-54, 720, 1.4)}${tree(440, 620, 1.2)}${fence(296, 612, 9, .9, -2)}${fence(-96, 458, 9, .62, -1)}`;
+  ${tree(362, 352, .62)}${tree(22, 372, .7)}${tree(366, 486, .9)}${tree(24, 556, 1)}${tree(352, 690, 1.3)}${fence(296, 612, 9, .9, -2)}${fence(-96, 458, 9, .62, -1)}`;
 
 // A keystone, for Pennsylvania: the signs of its back roads.
 const KEYSTONE = 'M-26 -31H26V-25H31L25 31H-25L-31 -25H-26Z';

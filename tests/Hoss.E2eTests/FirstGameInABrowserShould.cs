@@ -18,6 +18,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   private static readonly (string Name, int Width, int Height)[] Sizes =
   [
     ("se-safari", 375, 553), ("mobile", 390, 844), ("fold", 344, 882), ("ipad", 820, 1180), ("ipad-sideways", 1180, 820),
+    ("ipad-mini-safari", 744, 1059), ("ipad-short", 820, 992),
   ];
 
   private async Task<IPage> OpenAsync(IBrowserContext context, string path, string? name = "Ann", string? theme = null, string? lesson = null)
@@ -89,6 +90,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   [InlineData("se-safari", null, null, "fold", null)]
   [InlineData("mobile", "es", "neon", "ipad-sideways", null)]
   [InlineData("ipad", null, "neon", "fold", "es")]
+  [InlineData("ipad-short", "es", null, "ipad-mini-safari", null)]
   public async Task PlayEveryMissionByItsOneGlowingControl(string screen, string? language, string? theme, string another, string? itsLanguage)
   {
     using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish);
@@ -116,6 +118,46 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       await page.Locator(Tap).Last.ClickAsync();   // where the learner chooses: HOSS, and the weaker card
       await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
     }
+  }
+
+  /// <summary>
+  /// With a game waiting the landing page is at its longest, and KEEP LEARNING is its last line: on a tablet the page's links never lie over
+  /// it, and it opens the lesson at once, since that takes nobody's seat.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task KeepTheWayIntoTheLessonClearOfThePagesLinks(string theme)
+  {
+    using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish, HossFeatures.Records);
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+    await Task.WhenAll(Sizes.Append((Name: "ipad-9-sideways", Width: 1024, Height: 768)).Select(async size =>
+    {
+      await using var context = await ContextAsync(size.Width, size.Height, "es");
+      var page = await OpenAsync(context, $"/games/{code}/play?playerId={viewer}", theme: theme, lesson: """{"done":["trick","trump"]}""");
+      await page.Locator("[data-testid=hand]").First.WaitForAsync(new() { Timeout = 30_000 });
+      await page.GotoAsync("/");
+      await page.Locator("[data-testid=resume-strip]").WaitForAsync(new() { Timeout = 30_000 });
+      var link = page.Locator("[data-testid=learn-to-play]");
+      await link.ScrollIntoViewIfNeededAsync();
+      await SettledAsync(page);
+      await SaveAsync(page, "76-landing-keep-learning", $"{size.Name}-{theme}");
+      (await link.EvaluateAsync<string[]>("""
+        link => {
+          const r = link.getBoundingClientRect(), found = [];
+          for (const x of [.02, .25, .5, .75, .98]) {
+            const top = document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2);
+            if (!link.contains(top)) found.push(`at ${x}: ${top?.className ?? 'off the screen'} (${Math.round(r.top)} of ${innerHeight})`);
+          }
+          const foot = document.querySelector('.foot').getBoundingClientRect();
+          if (foot.left < -1 || foot.right > innerWidth + 1) found.push(`the links leave the screen: ${foot.left} to ${foot.right}`);
+          return found;
+        }
+        """)).Should().BeEmpty($"the way into the lesson can be tapped at {size.Name}");
+      await link.ClickAsync();
+      await page.Locator("[data-testid=mission-path]").WaitForAsync(new() { Timeout = 30_000 });
+    }));
   }
 
   /// <summary>The path in both looks: two missions done, the end of it, the way to a real game; and the marker that walks on after a reward.</summary>
@@ -366,6 +408,24 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
           if (x < on.left || x > on.right || y < on.top || y > on.bottom) found.push(`the finger points at ${Math.round(x)},${Math.round(y)}, not at ${JSON.stringify(on)}`);
           if (y < 0 || y > innerHeight) found.push('the fingertip is off the screen');
         }
+      }
+      const seen = e => getComputedStyle(e).visibility !== 'hidden' && box(e).width > 1;
+      for (const card of document.querySelectorAll('.trick-area .playing-card')) {
+        const c = box(card);
+        for (const other of [...document.querySelectorAll('.trick-race .track, .trick-race .flag, .trick-race .now, .seat-top .seat-badge, .seat-top .seat-tag')].filter(seen)) {
+          const o = box(other);
+          if (o.left < c.right - 1 && o.right > c.left + 1 && o.top < c.bottom - 1 && o.bottom > c.top + 1) found.push(`${card.getAttribute('aria-label')} lies on ${other.className}: ${Math.round(Math.min(c.bottom - o.top, o.bottom - c.top))}px`);
+        }
+      }
+      if (layer?.dataset.on === 'look') for (const flag of [...document.querySelectorAll('.trick-race .flag')].filter(seen))
+        for (const ring of layer.children[1].children) {
+          const [f, g] = [box(flag), box(ring)];
+          if (f.top < g.top && f.bottom > g.top - 6 && f.left < g.right + 6 && f.right > g.left - 6 && !ring.style.clipPath) found.push('the border cuts through the bid on its flag');
+        }
+      const words = document.querySelectorAll('.now .name, .now .under'), finger = document.querySelector('.pointing .skin');
+      if (words.length && finger) {
+        const f = box(finger);
+        for (const word of words) { const w = box(word); if (f.left < w.right && f.right > w.left && f.top < w.bottom && f.bottom > w.top) found.push(`the finger lies over "${word.textContent.trim()}"`); }
       }
       const corner = [...document.querySelectorAll('[data-testid=corner-bar] button')].map(box);
       for (const mine of document.querySelectorAll('.top .progress, .top .leave, .path .head'))

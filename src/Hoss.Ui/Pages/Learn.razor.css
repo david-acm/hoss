@@ -102,7 +102,8 @@
 /* ---- The path: the drawing goes to the edges ---- */
 
 .learn.on-path {
-  max-width: 560px;
+  width: 100%;
+  max-width: none;
   padding: 0;
 }
 
@@ -826,13 +827,13 @@
     padding: 0 24px;
   }
 
-  .learn.on-path { max-width: none; }
-
   .felt,
   .seat { --side-seat-w: 160px; }
 
   .felt {
-    --trick-card-w: min(128px, calc((100vw - 120px) / 6.4));
+    /* In a shorter window (Safari's bars, an iPad mini) the cross of cards gives way: its top card stays under Ada's name, its
+       bottom one above the race's flag. */
+    --trick-card-w: max(44px, min(128px, (100vw - 120px) / 6.4, (100cqh - 250px) / 3.74));
     --trick-inset: 72px var(--felt-side-clear) 98px;
     --bid-card-w: initial;
     margin: 22px 0 16px;

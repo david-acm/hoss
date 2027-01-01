@@ -23,6 +23,7 @@
         var state = number <= Place.Done ? "done" : number == Place.Done + 1 ? "now" : "later";
         <li class="stop stop-@number @state">
           <button type="button" data-testid="mission-@number" data-state="@state" data-coach="@(state == "now" ? "focus" : null)" disabled="@(state == "later")" @onclick="() => OnOpen.InvokeAsync(number)">
+            <span class="sign" data-tip></span>
             <span class="name">@W.FirstGame.MissionNames[number - 1]</span>
             <span class="under">@Under(mission, state)</span>
           </button>

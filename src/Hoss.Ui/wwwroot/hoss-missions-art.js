@@ -99,6 +99,9 @@ export function roadEdges(grow = 0) {
 }
 export const roadShape = grow => { const { left, right } = roadEdges(grow); return `M${left.join('L')}L${right.reverse().join('L')}Z`; };
 
+/** A piece of the land, drawn from 240 left of the path to 240 right of it, and the same again mirrored on each side, where a wide screen shows more. */
+export const wide = (id, land) => `${[-479, 1259].map(x => `<use href="#${id}" transform="translate(${x} 0) scale(-1 1)"/>`).join('')}<g id="${id}">${land}</g>`;
+
 /** Where the learner's marker stands, `stop` stops along: 0 at the first mission, 5 at the end; a fraction while it walks. */
 export function markerAt(stop) {
   const [x, y] = along(2 + stop), size = mix(1, .62, stop / 5);

@@ -789,7 +789,7 @@
   color: var(--hoss-text);
 }
 
-@media (max-width: 719px) {
+@media (max-width: 719px), (orientation: portrait) {
   .foot .support-hoss-link {
     flex-basis: 100%;
     justify-content: center;
@@ -807,14 +807,23 @@
   }
 }
 
-/* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of
-   the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
-@media (min-width: 720px) {
+/* With room beside the centred column (a tablet on its side, a desktop), the links sit in the bottom-left corner instead,
+   out of the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
+@media (min-width: 720px) and (orientation: landscape) {
   .foot {
     position: fixed;
     left: calc(16px + var(--hoss-safe-left));
     bottom: calc(4px + var(--hoss-safe-bottom));
     margin: 0;
+  }
+}
+
+/* A tablet held upright has no such room: the page is the phone's, scaled up, so the links end it there too. In the corner
+   they would lie over the column's last line, the way into the lesson. They may be wider than the column. */
+@media (min-width: 720px) and (orientation: portrait) {
+  .foot {
+    width: max-content;
+    max-width: calc(100vw / var(--hoss-screen-zoom) - 24px);
   }
 }
 
@@ -827,12 +836,12 @@
   z-index: 0;
 }
 
-/* The foot is already fixed in the corner from 720px wide: only the phone's in-flow foot needs a position for its patch. */
+/* Where the foot is fixed in the corner it has a position already: only the one in the page's flow needs one for its patch. */
 .foot {
   z-index: 0;
 }
 
-@media (max-width: 719px) {
+@media (max-width: 719px), (orientation: portrait) {
   .foot {
     position: relative;
   }

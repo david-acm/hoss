@@ -160,7 +160,7 @@
     {
       @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. A code's error takes its line for the moment,
          so the page never grows past the screen; the link is back as the code changes. *@
-      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@(_lesson is { AllDone: false, Done: var done } ? W.FirstGame.MissionsDone(done) : W.Landing.NewToHoss) <span class="join-link-action">@(_lesson is { AllDone: false } ? W.Landing.KeepLearning : W.Landing.LearnToPlay)</span></button>
+      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="LearnAskingFirstAsync">@(_lesson is { AllDone: false, Done: var done } ? W.FirstGame.MissionsDone(done) : W.Landing.NewToHoss) <span class="join-link-action">@(_lesson is { AllDone: false } ? W.Landing.KeepLearning : W.Landing.LearnToPlay)</span></button>
     }
 
     @if (Session.Full == FullTables.None && Session.ErrorIn(W) is { } error)
@@ -523,6 +523,9 @@
     _askingLevel = false;
     return OpenAsync(() => Tables.WithBotsAsync(level), again: () => PlayWithBotsAsync(level));
   }
+
+  /// <summary>The first game takes nobody's seat, so it opens at once; its own end asks before a real game does (Pages/Learn).</summary>
+  private Task LearnAskingFirstAsync() => Flags.IsOn(HossFeatures.TapAndSee) ? LearnAsync() : AskFirstAsync(LearnAsync);
 
   /// <summary>LEARN TO PLAY: the first game, which needs no name and no table; or, without its flag, the coached hand.</summary>
   private async Task LearnAsync()

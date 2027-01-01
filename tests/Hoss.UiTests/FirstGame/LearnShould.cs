@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using Hoss.Domain;
 using Hoss.Features.GetFeatures;
+using Hoss.Features.GetGame;
 using Hoss.Features.PlayWithBots;
 using Hoss.Ui;
 using Hoss.Ui.Components;
@@ -9,6 +10,7 @@ using Hoss.Ui.Pages;
 using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
 using Microsoft.Extensions.DependencyInjection;
+using static Hoss.UiTests.Harness.Tables;
 
 namespace Hoss.UiTests.FirstGame;
 
@@ -908,6 +910,68 @@ public sealed class LearnShould : UiTest
     cut.WaitForAssertion(() => Navigation.Uri.Should().Contain("/games/777002/play"));
     Navigation.Uri.Should().NotContain("learn=true").And.Contain("first=true", "its first hands help with the bid");
     Settings.Guided.Should().BeTrue("the cards that can't be played stay gray, as in the lesson");
+  }
+
+  private IRenderedComponent<Learn> AskedForARealOneWhileIn(GameResponse game)
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", SeatMemory.StorageKey)
+      .SetResult(System.Text.Json.JsonSerializer.Serialize(new RememberedSeat(Code, 1, "Ana", "tok-ana"), System.Text.Json.JsonSerializerOptions.Web));
+    Api.Reply(HttpMethod.Post, PlayWithBots.Route, new { gameId = 777002, playerId = 1, team = "NorthSouth", seat = 0, seatToken = "token" });
+    Api.Game = game;
+    var cut = AtTheEnd();
+    cut.Find("[data-testid=play-a-real-one]").Click();
+    return cut;
+  }
+
+  [Fact]
+  public void AskBeforeARealGameTakesTheSeatOfOneStillGoing()
+  {
+    var cut = AskedForARealOneWhileIn(AnasTurnToFollowSpades());
+
+    TextOf(cut.WaitForElement("[data-testid=resume-ask-title]")).Should().Be($"You're still in game {Code}");
+    Api.Requests.Should().NotContain(r => r.Method == HttpMethod.Post && r.PathAndQuery == PlayWithBots.Route, "nothing starts before the player answers");
+
+    cut.Find(".ask-scrim").Click();
+    cut.FindAll("[data-testid=resume-ask]").Should().BeEmpty("the question goes away, and the card stays");
+
+    cut.Find("[data-testid=play-a-real-one]").Click();
+    cut.WaitForElement("[data-testid=resume-ask-new]").Click();
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Contain("/games/777002/play"));
+  }
+
+  [Fact]
+  public void GoBackToTheGameStillGoing()
+  {
+    var cut = AskedForARealOneWhileIn(AnasTurnToFollowSpades());
+
+    cut.WaitForElement("[data-testid=resume-ask-resume]").Click();
+
+    Navigation.Uri.Should().Be($"http://localhost/games/{Code}/play?playerId=1");
+  }
+
+  [Fact]
+  public void GoBackToTheLobbyOfAGameNotStartedYet()
+  {
+    var cut = AskedForARealOneWhileIn(Game(Code, Player(1, "Ana", 0), Player(2, "Ben", 1)));
+
+    cut.WaitForElement("[data-testid=resume-ask-resume]").Click();
+
+    Navigation.Uri.Should().Be($"http://localhost/games/{Code}?playerId=1");
+  }
+
+  [Theory]
+  [InlineData("over")]
+  [InlineData("someone else's")]
+  [InlineData("unknown")]
+  public void StartTheRealGameAtOnceWhenTheLastOneIsOver(string last)
+  {
+    var game = AnasTurnToFollowSpades();
+    if (last == "unknown")
+      Api.Reply(HttpMethod.Get, $"/api/games/{Code}", System.Net.HttpStatusCode.ServiceUnavailable);
+    var cut = AskedForARealOneWhileIn(last switch { "over" => game with { Stage = GameStage.Finished }, "unknown" => game, _ => Game(Code, Player(2, "Ben", 1)) });
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Contain("/games/777002/play"));
+    cut.FindAll("[data-testid=resume-ask]").Should().BeEmpty();
   }
 
   [Fact]

@@ -12,6 +12,7 @@
 @inject IJSRuntime JS
 @inject FirstVisit Visit
 @inject LessonMemory Lesson
+@inject SeatMemory Seats
 @using Hoss.Ui.FirstGame
 @* The first game (the TapAndSee flag): the lesson a new player starts on. First one trick on a screen of its own ("Which card
    beats the queen?"), then the name, then the mission path (Components/FirstGame/MissionPath): five short missions, each at the
@@ -109,6 +110,14 @@
         }
         <button type="button" class="quiet-link" data-testid="learn-home" @onclick="LeaveForNow">@W.FirstGame.Home</button>
       </div>
+      if (_going is { } going)
+      {
+        @* The landing page's question, here because the lesson itself takes no seat. *@
+        <Ask Open="true" Label="@W.Landing.StillIn(going.Seat.GameId)" Title="@W.Landing.StillIn(going.Seat.GameId)" Line="@W.Landing.StillInLine"
+             StayLabel="@W.Landing.ResumeAnswer" GoLabel="@W.Landing.StartNew"
+             TestId="resume-ask" TitleTestId="resume-ask-title" LineTestId="resume-ask-line" StayTestId="resume-ask-resume" GoTestId="resume-ask-new"
+             OnStay="() => Navigation.NavigateTo(WayBackTo(going.Seat, going.Game))" OnGo="StartARealOneAsync" OnDismiss="() => _going = null" />
+      }
     }
   }
   else if (_scene == Scene.Reward)
@@ -278,6 +287,7 @@
   private LessonPlace? _place;     // on the path, as the device keeps it; null until the first trick is won
   private int _mission = 1;        // the one on the table, or whose reward it is
   private int? _from;              // the stop the marker walks on from, after a reward
+  private (RememberedSeat Seat, GameResponse Game)? _going;   // a game with a seat of this device's, while it asks which one to play
   private bool _ending;            // all done: what was learned, and the way to a real game
   private int _at;                 // the step on the table
   private int _answer;             // the choice the learner made at it, while its own steps are shown
@@ -698,9 +708,43 @@
     return LeaveThePathAsync();
   }
 
-  /// <summary>An ordinary table of Easy bots, with Guided on so the cards that can't be played stay gray, as in the lesson.</summary>
+  /// <summary>A real game takes this device's seat, so with one still going it asks first, as the landing page does.</summary>
   private async Task PlayARealOneAsync()
   {
+    _busy = true;
+    try
+    {
+      _going = await StillGoingAsync();
+    }
+    finally
+    {
+      _busy = false;
+    }
+    if (_going is null)
+      await StartARealOneAsync();
+  }
+
+  private async Task<(RememberedSeat Seat, GameResponse Game)?> StillGoingAsync()
+  {
+    if (await Seats.RecallAsync() is not { } seat)
+      return null;
+    try
+    {
+      return await Session.PeekAsync(seat.GameId, seat.PlayerId, seat.Token) is { Stage: not GameStage.Finished } game && game.Players.Any(p => p.PlayerId == seat.PlayerId) ? (seat, game) : null;
+    }
+    catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException)
+    {
+      return null;   // the server can't say: starting a game says so itself
+    }
+  }
+
+  private static string WayBackTo(RememberedSeat seat, GameResponse game) =>
+    $"/games/{seat.GameId}{(game.Stage == GameStage.Lobby ? "" : "/play")}?playerId={seat.PlayerId}";
+
+  /// <summary>An ordinary table of Easy bots, with Guided on so the cards that can't be played stay gray, as in the lesson.</summary>
+  private async Task StartARealOneAsync()
+  {
+    _going = null;
     _busy = true;
     Visit.KnowsHow = true;
     try

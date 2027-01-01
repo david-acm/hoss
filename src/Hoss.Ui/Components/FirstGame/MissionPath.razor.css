@@ -138,6 +138,20 @@
 .stop { z-index: 1; }
 .stop:nth-child(even) > button::after { inset: calc(4 * var(--u)) calc((2 * var(--side) - 4) * var(--u)) calc(4 * var(--u)) 0; }
 
+/* Where the finger points: the outer part of the drawn sign, so the hand lies over no word. */
+.sign {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(1.2 * var(--side) * var(--u));
+}
+
+.stop:nth-child(even) .sign {
+  left: auto;
+  right: calc(.8 * var(--side) * var(--u));
+}
+
 .name,
 .under { white-space: nowrap; }
 

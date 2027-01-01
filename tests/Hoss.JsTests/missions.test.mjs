@@ -27,6 +27,15 @@ test('the road is drawn in both looks, however far the learner is', async () => 
   assert.equal(roadPicture('another', { done: 1 }), roadPicture('country', { done: 1 }), 'a look with no road of its own takes the country one');
 });
 
+test('the land goes on past the path on both sides, drawn once and mirrored', async () => {
+  const { roadPicture } = await fresh('hoss-missions.js');
+  for (const look of LOOKS) {
+    const road = roadPicture(look, { done: 2, at: 2 }), pieces = [...road.matchAll(/<g id="([\w-]+)"/g)].map(m => m[1]);
+    assert.ok(pieces.length >= 2, look);
+    for (const piece of pieces) assert.equal(road.split(`href="#${piece}"`).length - 1, 2, `${look}: ${piece} on each side`);
+  }
+});
+
 test('the end of the road lights up with the last mission', async () => {
   const { roadPicture } = await fresh('hoss-missions.js');
   for (const look of LOOKS) {
