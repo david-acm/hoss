@@ -77,6 +77,7 @@ az appconfig feature list --name "$STORE" --label dev --auth-mode login -o table
 The store also holds plain settings under `Hoss:` (`az appconfig kv set`): the iOS version thresholds
 ([`ios-release.md`](ios-release.md)), the two table limits ([`table-limits.md`](table-limits.md)), the time to answer a Hoss
 ([`hoss-answer-time.md`](hoss-answer-time.md)) and how long a player may be away ([`away.md`](away.md)). They arrive the same way.
+`Hoss:QuietServer` ([`telemetry.md`](telemetry.md#a-quiet-server)) is read only as the server starts.
 
 ## How a change arrives
 

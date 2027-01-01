@@ -22,7 +22,7 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
 {
   private static readonly TimeSpan ThinksABit = TimeSpan.FromSeconds(10);
 
-  /// <summary>How long the server that stays may take to pick up what the stopped one left in the queue: Wolverine's recovery, about 20 s.</summary>
+  /// <summary>How long the server that stays may take to pick up what the stopped one left in the queue: Wolverine's recovery, up to about 45 s.</summary>
   private static readonly TimeSpan HandOver = TimeSpan.FromSeconds(90);
 
   private static readonly GameScore AlmostWon = new(GameScore.WinningScore - 1, GameScore.WinningScore - 1);

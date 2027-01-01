@@ -120,7 +120,8 @@ public static class CritterStack
       // but was not yet pushed (or a bot not yet driven) survives the process stopping and is handled by the next node.
       // Cost: one inbox row per handler inserted in the command's existing transaction, marked handled afterwards; measured
       // locally (300 joins, warm host, SQL Server 2025 container) p50 8.1 -> 10.1 ms, p95 15.0 -> 14.6-20.2 ms. Recovery
-      // runs on Wolverine's default timings: about 20 s after a graceful stop, about 65 s after a crash (stale-node ejection).
+      // runs on QuietServer's looks and Wolverine's heartbeat: up to about 45 s after a graceful stop, 60 to 90 s after a crash
+      // (stale-node ejection).
       opts.Policies.UseDurableLocalQueues();
 
       // Wolverine's count of those stored messages, every 5 s, is off: nothing here reads it, and it always failed first.
@@ -131,8 +132,8 @@ public static class CritterStack
 
       // A save can land and still look failed (the connection drops as SQL Server commits). Its messages are then stored as
       // this server's own, but nobody queued them, and no table hears of the change or gets its next bot. Wolverine hands
-      // out such messages once they are this old; its default is an hour. The look for them runs every 5 s whatever the
-      // age, so a shorter one adds no query. A message a server does hold, waiting or running, is not taken for lost: its
+      // out such messages once they are this old; its default is an hour. The look for them runs every 10 s (QuietServer) whatever
+      // the age, so a shorter one adds no query. A message a server does hold, waiting or running, is not taken for lost: its
       // age starts again every third of this time, one small update when a message is held that long (the bot dealer's
       // 15 s wait). Should one be handed out twice all the same, both runs reload the table, and a turn is played once.
       opts.Durability.InboxStaleTime = TimeSpan.FromSeconds(30);
@@ -141,6 +142,9 @@ public static class CritterStack
       // up the realtime push nor another game's bots (docs/decisions/0003-bots.md).
       opts.LocalQueue(BotDriverHandler.Queue).MaximumParallelMessages(64);
     });
+
+    // How often Wolverine looks for stored messages, by a setting read at the start (docs/telemetry.md#a-quiet-server).
+    services.AddSingleton<IWolverineExtension, QuietServer>();
 
     // A game message whose tries ran out while the host keeps running: its game is sent its change again once the database answers.
     services.AddSingleton(sp => LostGameMessages.For(sp));
