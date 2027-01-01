@@ -21,10 +21,10 @@ namespace Hoss.WebTests.Chaos;
 public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelper output) : ChaosExperiment(fixture)
 {
   /// <summary>
-  /// How long a stopped host's unfinished messages may take to reach the next host: Wolverine's own recovery, at its
-  /// default timings. Measured locally: about 20 s after a graceful restart (the released envelopes wait for the new
-  /// node's recovery poll) and about 65 s after a kill (the dead node is ejected after two missed health checks, then
-  /// its envelopes are released).
+  /// How long a stopped host's unfinished messages may take to reach the next host: Wolverine's own recovery, at the
+  /// timings in <c>CritterStack</c>: up to about 45 s after a graceful restart (the released envelopes wait for the new
+  /// node's looks) and about 75 s after a kill (the dead node is ejected after missed health checks, then its envelopes
+  /// are released). The start's bot recovery (#92) is usually first.
   /// </summary>
   private static readonly TimeSpan Recovery = TimeSpan.FromSeconds(120);
 

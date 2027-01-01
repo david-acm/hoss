@@ -24,7 +24,7 @@ The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
 | Per-turn think-time histogram (`hoss.turn.duration`, ms; human vs. bot by stage) | `Hoss.Gameplay` meter (`TurnMetrics`) | `customMetrics` / `AppMetrics` |
 | Bot lateness and queue wait (`hoss.bot.lateness`, `hoss.bot.queue_wait`, ms) and the game hub's open connections (`hoss.hub.connections`) | `Hoss.Gameplay` meter (`BotMetrics`, `HubMetrics`) | `customMetrics` / `AppMetrics` |
 | ASP.NET Core server metrics: requests in flight and their duration, open and queued TCP connections, SignalR connections (Blazor circuits and the game hub together) | `Microsoft.AspNetCore.Hosting`, `...Server.Kestrel`, `...Http.Connections` meters | `customMetrics` / `AppMetrics` |
-| Standard metrics, performance counters, Live Metrics | distro defaults | `performanceCounters`, Live Metrics blade |
+| Standard metrics, performance counters (not Live Metrics: [A quiet server](#a-quiet-server)) | distro defaults | `performanceCounters` |
 | Logs: **Warning and above** from everything, **Information and above** from `Hoss.*` | `ILogger` (the `Logging:OpenTelemetry` section of `appsettings.json`) | `traces` / `AppTraces` |
 | Game milestones and usage events (below), as named events `Hoss.<Name>` | `ILogger` + `HossLogProcessor` | `customEvents` / `AppEvents` |
 | Unhandled exceptions | `ILogger` | `exceptions` / `AppExceptions` |
@@ -250,6 +250,24 @@ messages do not use them.
 
 To see whether anything else fails, count the failed SQL calls by the hour (Application Insights → **Logs**):
 `dependencies | where type == "SQL" and success == false | summarize sum(itemCount) by bin(timestamp, 1h), resultCode`.
+
+### A quiet server
+
+Azure Container Apps bills a replica at its lower **idle rate** only while it handles no request, uses under 0.01 vCPU and
+**receives under 1,000 bytes a second**, and only when the app keeps at least one replica (`MIN_REPLICAS=1`,
+[deploy.md](deploy.md)). On 31 December 2026 production's quiet minutes received about 1,220 bytes a second (the lowest
+1,056), most of it answers to questions the server asks by itself. So it asks less often. On a test server, side by side for
+eight minutes, its database then sent it about 525 bytes a second instead of 800, and the 12 Live Metrics calls a minute were gone:
+
+| What | By default | Hoss | Why it is safe |
+|---|---|---|---|
+| Wolverine's look for stored messages (`ScheduledJobPollingTime`) | 5 s | 10 s | A message in normal play is queued in memory as its change commits. Only a lost one waits for two looks, after `InboxStaleTime` (30 s). At 15 s a table could wait over a minute, and `DatabaseFaultsShould` failed. |
+| Its two looks for what a stopped server left (`NodeReassignmentPollingTime`, `OrphanedMessageSweepPollingTime`) | 5 s | 30 s | The next server sends every due bot turn as it starts (`BotRecovery`), and open pages read the table again as they reconnect. |
+| Live Metrics (`EnableLiveMetrics`) | asks Azure every 5 s whether someone is watching | off | The Live Metrics page in the portal stays empty. Everything else is sent as before, a minute or so behind. |
+
+Wolverine's heartbeat (`HealthCheckPollingTime`, 10 s) is left alone: it is how one server sees that another has crashed.
+`QuietWhenIdleShould` holds these settings. Whether production is under the limit, Azure's own metrics say: `RxBytes`
+(total a minute, divided by 60) and `UsageNanoCores` on the container app, in minutes with no `Requests`.
 
 ### Cost
 

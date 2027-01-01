@@ -298,7 +298,7 @@ than the view, and otherwise re-reads (`PushPayloadShould`; `PushedView` holds t
 command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
-(about 20 s after a restart, about 65 s after a crash). The messages of a save that landed but looked failed are queued by nobody;
+(up to about 45 s after a restart, about 75 s after a crash). The messages of a save that landed but looked failed are queued by nobody;
 Wolverine hands them out again after `InboxStaleTime` (30 s here, `CritterStack`; ADR 0003). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
 0.5 s / 2 s), requeues a cancelled run (a shutdown, or 60 s on a database that hangs) twice; whichever way the tries run out,
 `GivenUpGameMessages` (Wolverine's dead-letter interceptor) logs one Error (`MessageType`, `GameId`) and tells `LostGameMessages`. A
@@ -397,6 +397,10 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
     sets it back to 400, the status the released app shows a `detail` for. `UsageShould` pins it.
 13. **Wolverine's count of its stored messages is off** (`DurabilityMetricsEnabled = false`): it needs `VIEW DATABASE STATE`,
     which the app's database user hasn't got, so it failed every 5 s ([`docs/telemetry.md`](docs/telemetry.md#waiting-messages)).
+14. **Wolverine looks for stored messages less often than by default, and Live Metrics is off** (`CritterStack.StoredMessagesPoll`
+    10 s, `StoppedServersPoll` 30 s): Azure's idle rate needs under 1,000 bytes a second received
+    ([`docs/telemetry.md`](docs/telemetry.md#a-quiet-server)). `ScheduledJobPollingTime` also paces the recovery of lost messages,
+    so it can't be long.
 
 ## Testing layers
 
