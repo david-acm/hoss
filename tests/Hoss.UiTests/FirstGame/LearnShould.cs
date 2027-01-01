@@ -735,11 +735,11 @@ public sealed class LearnShould : UiTest
     SceneOf(cut).Should().Be("Table");
     Api.Usage.Should().NotContain(u => u.Event == "LearnStarted", "the lesson was started before");
 
+    // The steps called off by leaving end on their own time, so each tap may wait for them.
     cut.Find("[data-testid=leave-mission]").Click();
-    SceneOf(cut).Should().Be("Path");
-    cut.Find("[data-testid=mission-1]").Click();
-    cut.Find("[data-testid=i-know-how]").Click();
-    SceneOf(cut).Should().Be("Path");
+    cut.WaitForElement("[data-testid=mission-1]").Click();
+    cut.WaitForElement("[data-testid=i-know-how]").Click();
+    cut.WaitForState(() => SceneOf(cut) == "Path");
   }
 
   [Fact]
