@@ -147,7 +147,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
           const r = link.getBoundingClientRect(), found = [];
           for (const x of [.02, .25, .5, .75, .98]) {
             const top = document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2);
-            if (!link.contains(top)) found.push(`at ${x}: ${top?.className ?? 'off the screen'} (${Math.round(r.top)} of ${innerHeight})`);
+            if (!link.contains(top)) found.push(`at ${Math.round(r.left + r.width * x)},${Math.round(r.top)}: ${top ? `<${top.localName}> "${top.textContent.trim().slice(0, 40)}"` : 'off the screen'}`);
           }
           const foot = document.querySelector('.foot').getBoundingClientRect();
           if (foot.left < -1 || foot.right > innerWidth + 1) found.push(`the links leave the screen: ${foot.left} to ${foot.right}`);

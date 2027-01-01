@@ -846,6 +846,14 @@
 /* On its side a small tablet has less room beside the column: the corner's links stay clear of that last line with the guide left to
    Help, as on a phone, and Support Hoss over the others. */
 @media (min-width: 720px) and (max-width: 1100px) and (orientation: landscape) {
+  .landing.resuming:has(.learn-link) .foot {
+    gap: 0;
+    left: calc(10px + var(--hoss-safe-left));
+  }
+
+  .landing.resuming:has(.learn-link) .whats-new-link,
+  .landing.resuming:has(.learn-link) .foot ::deep .legal-links a { padding: 0 5px; }
+
   .landing.resuming:has(.learn-link) .guide-link,
   .landing.resuming:has(.learn-link) .support-dot { display: none; }
 
