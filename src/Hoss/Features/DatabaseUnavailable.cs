@@ -12,8 +12,8 @@ namespace Hoss.Features;
 /// ProblemDetails and <c>Retry-After</c>, so the page says "try again" rather than "something went wrong". A command
 /// commits in one transaction (the events, the snapshot and the outbox together), so a fault before or in the commit
 /// leaves nothing written or announced; the player's retry is judged afresh by the decider against the stream as it is,
-/// including a commit that landed but whose answer was lost. A class
-/// rather than a static class only so it can be the <c>ILogger&lt;DatabaseUnavailable&gt;</c> category.
+/// including a commit that landed but whose answer was lost (what that one announces follows within a minute:
+/// <c>InboxStaleTime</c> in <c>CritterStack</c>). A class rather than a static class only so it can be the <c>ILogger&lt;DatabaseUnavailable&gt;</c> category.
 /// </summary>
 public sealed partial class DatabaseUnavailable
 {

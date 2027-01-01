@@ -24,7 +24,7 @@ The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
 | Per-turn think-time histogram (`hoss.turn.duration`, ms; human vs. bot by stage) | `Hoss.Gameplay` meter (`TurnMetrics`) | `customMetrics` / `AppMetrics` |
 | Bot lateness and queue wait (`hoss.bot.lateness`, `hoss.bot.queue_wait`, ms) and the game hub's open connections (`hoss.hub.connections`) | `Hoss.Gameplay` meter (`BotMetrics`, `HubMetrics`) | `customMetrics` / `AppMetrics` |
 | ASP.NET Core server metrics: requests in flight and their duration, open and queued TCP connections, SignalR connections (Blazor circuits and the game hub together) | `Microsoft.AspNetCore.Hosting`, `...Server.Kestrel`, `...Http.Connections` meters | `customMetrics` / `AppMetrics` |
-| Standard metrics, performance counters, Live Metrics | distro defaults | `performanceCounters`, Live Metrics blade |
+| Standard metrics, performance counters (not Live Metrics: [A quiet server](#a-quiet-server)) | distro defaults | `performanceCounters` |
 | Logs: **Warning and above** from everything, **Information and above** from `Hoss.*` | `ILogger` (the `Logging:OpenTelemetry` section of `appsettings.json`) | `traces` / `AppTraces` |
 | Game milestones and usage events (below), as named events `Hoss.<Name>` | `ILogger` + `HossLogProcessor` | `customEvents` / `AppEvents` |
 | Unhandled exceptions | `ILogger` | `exceptions` / `AppExceptions` |
@@ -164,7 +164,7 @@ when the page closes (it is in no storage). `VisitClient` sends it as the `X-Hos
 (`hoss.visit_id`, `microsoft.session.id`, which Application Insights reads as `session_Id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
 commits carry it, and `HossLogProcessor` stamps it on their customEvent as `VisitId` and `session_Id`. Feedback sent from
 the visit stores it too (`FeedbackSubmittedV2.VisitId`, shown in the owner's inbox), which is how a note is joined to what
-its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention) and the milestone
+its sender did before sending it (query below). Telemetry keeps it 30 days (each table's retention) and the milestone
 and usage customEvents 90 ([launch scorecard](#launch-scorecard)); a note keeps it as long as the note.
 
 ### Devices
@@ -251,6 +251,51 @@ messages do not use them.
 To see whether anything else fails, count the failed SQL calls by the hour (Application Insights → **Logs**):
 `dependencies | where type == "SQL" and success == false | summarize sum(itemCount) by bin(timestamp, 1h), resultCode`.
 
+### A quiet server
+
+Azure Container Apps bills a replica at its lower **idle rate** only while it handles no request, uses under 0.01 vCPU and
+**receives under 1,000 bytes a second**, and only when the app keeps at least one replica (`MIN_REPLICAS=1`,
+[deploy.md](deploy.md)). On 31 December 2026 production's quiet minutes received about 1,220 bytes a second (the lowest
+1,056), most of it answers to questions the server asks by itself. So it asks less often. On a test server, side by side for
+eight minutes, its database then sent it about 525 bytes a second instead of 800, and the 12 Live Metrics calls a minute were gone:
+
+| What | By default | Hoss | Why it is safe |
+|---|---|---|---|
+| Wolverine's look for stored messages (`ScheduledJobPollingTime`) | 5 s | 10 s | A message in normal play is queued in memory as its change commits. Only a lost one waits for two looks, after `InboxStaleTime` (30 s). At 15 s a table could wait over a minute, and `DatabaseFaultsShould` failed. |
+| Its look for messages a stopped server still held (`OrphanedMessageSweepPollingTime`) | 5 s | 30 s | A server that stops hands its messages back itself, and the 10 s look finds them; after a crash the next start sends every due bot turn (`BotRecovery`). Only a message still being handled 30 s into the stop waits for this look, such as a bot held back for a learner: up to about 40 s after a deploy, 10 s before. |
+| Live Metrics (`EnableLiveMetrics`) | asks Azure every 5 s whether someone is watching | off | The Live Metrics page in the portal stays empty. Everything else is sent as before, a minute or so behind. |
+
+Wolverine's heartbeat (`HealthCheckPollingTime`, 10 s) is left alone: it is how one server sees that another has crashed.
+`QuietWhenIdleShould` holds these settings.
+
+**The way back:** all three go back to their defaults with one setting in the App Configuration store
+([feature flags](feature-flags.md#the-store)), and no code change or deploy. The server reads it only as it starts, so restart it
+after: open tables lose their connection while it starts, about 20 seconds, and then go on.
+
+```bash
+STORE=$(az appconfig list -g rg-hoss-shared --query "[0].name" -o tsv)
+
+# production. For the dev site add --label dev to both kv commands, and use rg-hoss-dev and ca-hoss-web-dev below.
+# the old timings and Live Metrics
+az appconfig kv set --name "$STORE" --key Hoss:QuietServer --value false --auth-mode login --yes
+
+# quiet again
+az appconfig kv delete --name "$STORE" --key Hoss:QuietServer --auth-mode login --yes
+
+# restart, after either
+RG=rg-hoss-prod; APP=ca-hoss-web-prod
+REV=$(az containerapp show -g $RG -n $APP --query properties.latestReadyRevisionName -o tsv)
+az containerapp revision restart -g $RG -n $APP --revision "$REV"
+```
+
+The server writes `Quiet server: True` or `False` to its console log as it starts
+(`az containerapp logs show -g $RG -n $APP --type console --tail 200`), too early for Application Insights. A deploy keeps the setting: the
+Bicep creates the store and writes no settings in it, and each new version reads it. If the store can't be reached at the
+start, the server is quiet.
+
+Whether production is under the limit, Azure's own metrics say: `RxBytes`
+(total a minute, divided by 60) and `UsageNanoCores` on the container app, in minutes with no `Requests`.
+
 ### Cost
 
 - Traces use the distro's default **rate-limited sampling: at most 5 traces a second**. Hoss is far below that,
@@ -265,9 +310,10 @@ To see whether anything else fails, count the failed SQL calls by the hour (Appl
   background call that failed or took 250 ms or longer. So a count or an average over the background calls that are
   left says nothing about how many ran or how fast they usually are; the database's own metrics (`sqldb-hoss` →
   Metrics) do.
-- Everything lands in the Log Analytics workspace, whose **0.5 GB/day cap** and 30-day retention cover
-  Application Insights too; `AppEvents` alone keeps 90 days for the [launch scorecard](#launch-scorecard), which
-  Application Insights tables get at no charge.
+- Everything lands in the Log Analytics workspace, whose **0.5 GB/day cap** covers Application Insights too. Its 30-day
+  retention does not: Azure keeps Application Insights tables 90 days unless each one is set, so `workload.bicep` sets
+  them to 30 by name (`diagnosticsTables`). `AppEvents` alone keeps the 90 days, at no charge, for the
+  [launch scorecard](#launch-scorecard).
 
 ## Saved queries
 
@@ -654,9 +700,9 @@ How the counts behave:
   table make a friend table, you and a tester included, unless their devices are in `leftOut`. With a handful of players
   a week, read the counts, not the percentages.
 
-**The history.** The workspace keeps 30 days, but the scorecard needs 90, so `workload.bicep` keeps the one table it reads,
+**The history.** Diagnostics are kept 30 days, but the scorecard needs 90, so `workload.bicep` keeps the one table it reads,
 `AppEvents` (the milestone and usage customEvents), for 90 days. Application Insights tables keep 90 days at no charge,
-so the budget is untouched; requests, traces and the rest stay at the workspace's 30. A longer retention also keeps the
+so the budget is untouched; requests, traces and the rest are set to 30 in the same file. A longer retention also keeps the
 launch-week rows already ingested, so nothing needs a snapshot. Ninety days is just short of the whole window: week 1
 starts to empty on Mar 23, 2027, the last day of week 13, and week 12's `BackNextWeekPct` needs week 13 to end. Read the
 day-90 numbers by Mar 22 (copy the panel's rows), or keep `AppEvents` longer: about 120 days covers it, at Log Analytics'

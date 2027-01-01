@@ -68,6 +68,9 @@ public static class Telemetry
       {
         o.ConnectionString = connectionString;
         o.EnableTraceBasedLogsSampler = false;
+        // Live Metrics asks Azure every 5 s whether someone is watching, day and night (docs/telemetry.md#a-quiet-server).
+        // Read when the host is built, with the App Configuration store in the configuration by then.
+        o.EnableLiveMetrics = !QuietServer.IsOn(configuration);
       })
       // The Critter Stack's own spans (Wolverine message handling through the outbox, Polecat sessions) and
       // meters, so an outbox-delivered handler correlates back to the request that appended the events. Blazor's

@@ -119,10 +119,13 @@ Insights browser script.
   address.** The counts behind the limits are in memory only, keyed by address (or, for a web page's reads, its visit
   id), as are the live connections each address holds, and gone on restart.
 - Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
-- Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`), and its
-  `AppEvents` table (the milestone and usage customEvents, with their visit and device ids) to 90 days, for the launch
-  scorecard (#310, [telemetry.md](telemetry.md#launch-scorecard)); the owner confirms both in
-  `OwnerDetails.TelemetryRetention`.
+- Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`), which covers the
+  container logs but not Application Insights: Azure keeps each of its tables 90 days unless that table is set. So
+  `workload.bicep` sets them one by one: `AppEvents` (the milestone and usage customEvents, with their visit and device
+  ids) to 90 days, for the launch scorecard (#310, [telemetry.md](telemetry.md#launch-scorecard)), and every other one
+  (`diagnosticsTables`: requests, dependencies, traces, exceptions, metrics...) to 30. The owner confirms both numbers in
+  `OwnerDetails.TelemetryRetention`. Azure may take a day more to delete, and waits 30 days before it first deletes
+  anything after a table's retention is shortened.
 - Container console logs also go to the Container Apps environment.
 
 ## In the iOS app (`src/Hoss.Shell`)

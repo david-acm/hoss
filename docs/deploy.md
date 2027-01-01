@@ -18,7 +18,7 @@ the commit's CI being green.
 |---|---|---|
 | Resource group | `rg-hoss-prod` | Holds everything. Deleting it removes Hoss completely. |
 | User-assigned identity | `id-hoss-prod` | The app's only credential: it pulls the image (AcrPull) and logs in to SQL. |
-| Log Analytics | `log-hoss-prod` | Container logs and Application Insights data. Retention is 30 days, with a 0.5 GB/day cap. |
+| Log Analytics | `log-hoss-prod` | Container logs and Application Insights data. Retention is 30 days (`AppEvents` 90, [telemetry.md](telemetry.md#launch-scorecard)), with a 0.5 GB/day cap. |
 | Application Insights | `appi-hoss-prod` | Workspace-based, on `log-hoss-prod`. The app gets its connection string as the secret env var `APPLICATIONINSIGHTS_CONNECTION_STRING`; see [`telemetry.md`](telemetry.md). |
 | Container registry | `crhossprod<suffix>` | Basic SKU, admin user off. Images are built in it by `az acr build`. |
 | SQL logical server | `sql-hoss-prod-<suffix>` | **Entra-only auth.** The deploying identity is the Entra admin. Firewall: "allow Azure services". |
@@ -67,7 +67,7 @@ decides. Dev's sizing is fixed in `infra/env/dev.bicepparam` (free serverless da
 | `FreeServerless` + `MIN_REPLICAS=0`, 5 min cooldown (dev; prod until this change) | ~$5 (the registry) | The database pauses 15 minutes after the app has gone (fixed by Azure for the free offer), so the first request after idle pays the container start **plus** up to ~1 min of database resume. 100,000 vCore-seconds a month (about 55 hours online at 0.5 vCore); when they run out the database **pauses until next month**: no bill, but no game. |
 | `Serverless` + `MIN_REPLICAS=0` | ~$5 + usage | Like the free offer, billed per vCore-second with no monthly cap. |
 | `Basic` + `MIN_REPLICAS=0`, 1 h cooldown (prod until the move to S0) | ~$10-12 typical | The same, with a 5 DTU database: about 10 tables at once, against about 25 on S0. |
-| `S0` + `MIN_REPLICAS=1` | ~$15 + ~$5 + app | Always warm; the replica bills at the idle rate when nothing happens. |
+| `S0` + `MIN_REPLICAS=1` | ~$15 + ~$5 + app | Always warm; the replica bills at the idle rate in the seconds it is quiet enough ([A quiet server](telemetry.md#a-quiet-server)). |
 
 **Why prod moved to Basic.** On the free offer, a longer cooldown keeps the app running, and a running app
 keeps the database online (Wolverine's durability agent polls it). An hour's cooldown after every visit

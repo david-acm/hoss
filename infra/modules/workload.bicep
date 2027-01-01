@@ -165,8 +165,8 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
 // ---------------------------------------------------------------------------
 // The 90-day launch scorecard (#310, docs/telemetry.md#launch-scorecard) reads AppEvents (the game milestone and usage
 // customEvents) back to launch day, so that table alone keeps 90 days. Application Insights tables keep up to 90 days at
-// no charge, so this adds nothing to the bill; requests, traces and every other table stay at the workspace's 30. The
-// table's schema is the platform's: only its plan and retention are set here.
+// no charge, so this adds nothing to the bill; the others are set to 30 below. The table's schema is the platform's: only
+// its plan and retention are set here.
 // ---------------------------------------------------------------------------
 resource appEventsRetention 'Microsoft.OperationalInsights/workspaces/tables@2025-02-01' = {
   parent: logAnalytics
@@ -178,6 +178,39 @@ resource appEventsRetention 'Microsoft.OperationalInsights/workspaces/tables@202
   }
   dependsOn: [ appInsights ]
 }
+
+// ---------------------------------------------------------------------------
+// The other Application Insights tables: 30 days, as the privacy policy says (Privacy.razor, docs/privacy-inventory.md).
+// Azure keeps each of these 90 days whatever the workspace's own retention is, so each is set by name. The list is
+// Microsoft's (tests/scripts/telemetry-queries.test.sh links it and checks this one): a table it gains later goes here too.
+// totalRetentionInDays as well, or the rows older than 30 days would stay in long-term retention.
+// ---------------------------------------------------------------------------
+var diagnosticsTables = [
+  'AppAvailabilityResults'
+  'AppBrowserTimings'
+  'AppDependencies'
+  'AppExceptions'
+  'AppGenAIContent'
+  'AppMetrics'
+  'AppPageViews'
+  'AppPerformanceCounters'
+  'AppRequests'
+  'AppSystemEvents'
+  'AppTraces'
+]
+
+// One at a time: they all change the same workspace.
+@batchSize(1)
+resource diagnosticsRetention 'Microsoft.OperationalInsights/workspaces/tables@2025-02-01' = [for table in diagnosticsTables: {
+  parent: logAnalytics
+  name: table
+  properties: {
+    plan: 'Analytics'
+    retentionInDays: 30
+    totalRetentionInDays: 30
+  }
+  dependsOn: [ appEventsRetention ]
+}]
 
 // ---------------------------------------------------------------------------
 // The telemetry dashboard (Azure Monitor dashboards with Grafana: free, preview), its panels the saved queries of
