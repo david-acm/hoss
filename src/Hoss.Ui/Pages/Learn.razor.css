@@ -173,9 +173,10 @@
   --spot-h: calc(100cqh - var(--inset-top) - var(--inset-bottom));
   --spot-w: calc(100cqw - 2 * var(--felt-side-clear));
   --spot-label: clamp(0px, (100cqh - 399px) * 1000, 19px);
-  --trick-card-w: clamp(34px, max(
+  /* The last is for the shortest felt: the bottom card of the cross ends above the race. */
+  --trick-card-w: clamp(34px, min(max(
     min(60px, var(--spot-w) / 2.9, (var(--spot-h) - 3 * var(--spot-label) - 52px) / 4.2),
-    min(60px, var(--spot-w) / 4.5, (var(--spot-h) - 2 * var(--spot-label) - 20px) / 2.8)), 60px);
+    min(60px, var(--spot-w) / 4.5, (var(--spot-h) - 2 * var(--spot-label) - 20px) / 2.8)), (100cqh - 86px) / 3.74), 60px);
   --bid-card-w: var(--trick-card-w);
   position: relative;
   grid-area: felt;
@@ -846,6 +847,7 @@
 
   .strip { --card-w: min(120px, calc((100vw - 160px) / 5)); padding: 48px 8px 20px; }
   .who { font-size: 21px; }
+  .question { flex: none; }   /* in a shorter window the logo gives way, not the words */
   .question ::deep .big { font-size: 40px; }
   .logo { flex-basis: 250px; }
   .coach { min-height: 156px; padding-bottom: 55px; }

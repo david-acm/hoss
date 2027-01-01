@@ -789,7 +789,7 @@
   color: var(--hoss-text);
 }
 
-@media (max-width: 719px), (orientation: portrait) {
+@media (max-width: 719px) {
   .foot .support-hoss-link {
     flex-basis: 100%;
     justify-content: center;
@@ -807,9 +807,9 @@
   }
 }
 
-/* With room beside the centred column (a tablet on its side, a desktop), the links sit in the bottom-left corner instead,
-   out of the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
-@media (min-width: 720px) and (orientation: landscape) {
+/* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of
+   the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
+@media (min-width: 720px) {
   .foot {
     position: fixed;
     left: calc(16px + var(--hoss-safe-left));
@@ -818,13 +818,42 @@
   }
 }
 
-/* A tablet held upright has no such room: the page is the phone's, scaled up, so the links end it there too. In the corner
-   they would lie over the column's last line, the way into the lesson. They may be wider than the column. */
+/* A tablet held upright: the page is the phone's, scaled up, and with a game to go back to (or a short window) its last line, the way
+   into the lesson, comes down to the corner's links. There they end the page, as on a phone, and lie over nothing. */
 @media (min-width: 720px) and (orientation: portrait) {
-  .foot {
-    width: max-content;
+  .landing.resuming:has(.learn-link) .foot {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: max-content;   /* wider than the column, where there are many */
     max-width: calc(100vw / var(--hoss-screen-zoom) - 24px);
+    margin-top: 2px;
   }
+
+  .landing.resuming:has(.learn-link) .support-hoss-link {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .landing.resuming:has(.learn-link) .support-dot { display: none; }
+}
+
+@media (min-width: 720px) and (max-height: 1000px) and (orientation: portrait) {
+  .landing:has(.learn-link) .foot {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: max-content;   /* wider than the column, where there are many */
+    max-width: calc(100vw / var(--hoss-screen-zoom) - 24px);
+    margin-top: 2px;
+  }
+
+  .landing:has(.learn-link) .support-hoss-link {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .landing:has(.learn-link) .support-dot { display: none; }
 }
 
 /* In season the snow (and the wise men) pass behind the page. Text with no ground of its own gets a soft patch of the
@@ -836,12 +865,12 @@
   z-index: 0;
 }
 
-/* Where the foot is fixed in the corner it has a position already: only the one in the page's flow needs one for its patch. */
+/* The foot is already fixed in the corner from 720px wide: only the phone's in-flow foot needs a position for its patch. */
 .foot {
   z-index: 0;
 }
 
-@media (max-width: 719px), (orientation: portrait) {
+@media (max-width: 719px) {
   .foot {
     position: relative;
   }

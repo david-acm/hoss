@@ -135,9 +135,8 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     await Task.WhenAll(Sizes.Append((Name: "ipad-9-sideways", Width: 1024, Height: 768)).Select(async size =>
     {
       await using var context = await ContextAsync(size.Width, size.Height, "es");
-      var page = await OpenAsync(context, $"/games/{code}/play?playerId={viewer}", theme: theme, lesson: """{"done":["trick","trump"]}""");
-      await page.Locator("[data-testid=hand]").First.WaitForAsync(new() { Timeout = 30_000 });
-      await page.GotoAsync("/");
+      await SeatBook.RememberIn(context, $"/games/{code}/play?playerId={viewer}");
+      var page = await OpenAsync(context, "/", theme: theme, lesson: """{"done":["trick","trump"]}""");
       await page.Locator("[data-testid=resume-strip]").WaitForAsync(new() { Timeout = 30_000 });
       var link = page.Locator("[data-testid=learn-to-play]");
       await link.ScrollIntoViewIfNeededAsync();
