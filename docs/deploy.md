@@ -26,7 +26,7 @@ the commit's CI being green.
 | Container Apps environment | `cae-hoss-prod` | Consumption plan. |
 | Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. One replica, [always on](#always-on). Its setting `Api__Address`, the app's own `https://<fqdn>/`, is where the pages, which run in the app, call its API and game hub; Bicep fills it in. |
 | App Configuration | `appcs-hoss-<suffix>` in `rg-hoss-shared` | The [feature flags](feature-flags.md). **Free** tier, one store shared by prod (no label) and dev (label `dev`), local auth off: the app's identity reads it with App Configuration Data Reader, its endpoint is the setting `AppConfiguration__Endpoint`. |
-| Budget | `hoss-budget-prod` | Emails at 80% and 100% of $30/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
+| Budget | `hoss-budget-prod` | Emails at 80% and 100% of $30/month. Only created if the repository secret `BUDGET_ALERT_EMAIL` is set. |
 | Uptime and error alerts | `webtest-hoss-ready-prod`, `alert-hoss-*-prod`, `ag-hoss-owner-prod` | Prod only, only if `BUDGET_ALERT_EMAIL` is set: an availability test on `/health/ready` (off until `AVAILABILITY_TEST=true`) and three alert rules emailing that address. See [Uptime and error alerts](#uptime-and-error-alerts). |
 
 The files involved:
@@ -204,7 +204,7 @@ it (`az sql db restore --dest-name ... --time ...` restores to a **new** databas
 
 What to do when one fires: [`runbook.md`](runbook.md). The alerts live in `infra/modules/alerts.bicep`, deployed for
 **prod only** (`alertsEnabled` in `infra/env/prod.bicepparam`; dev's file sets it off) and only when
-`BUDGET_ALERT_EMAIL` is set: they email the same owner address as the budget, through one action group
+the repository secret `BUDGET_ALERT_EMAIL` is set: they email the same owner address as the budget, through one action group
 (`ag-hoss-owner-prod`, Azure's common alert schema). No address is written anywhere in the repo.
 
 | Resource | What it watches | Fires when | Severity |
@@ -280,9 +280,9 @@ push to main
        The comparison is with that **last recorded deploy**, not with the previous commit, so a change
        whose own deploy failed early is still applied by the next one;
      - the inputs Bicep reads from outside git are the same: `AZURE_LOCATION`, `AZURE_RESOURCE_GROUP`,
-       `AZURE_SUBSCRIPTION_ID`, `AZURE_CLIENT_ID`, `MIN_REPLICAS`, `DATABASE_SKU`, `BUDGET_ALERT_EMAIL` and the
-       `FEEDBACK_INBOX_KEY` secret. The artifact's name carries a 16-character hash of them (never the key
-       itself), so changing a variable makes the next deploy a full one.
+       `AZURE_SUBSCRIPTION_ID`, `AZURE_CLIENT_ID`, `MIN_REPLICAS`, `DATABASE_SKU` and the secrets
+       `BUDGET_ALERT_EMAIL` and `FEEDBACK_INBOX_KEY`. The artifact's name carries a 16-character hash of them (never
+       a secret itself), so changing one makes the next deploy a full one.
    - **infra** (OIDC login with `AZURE_CLIENT_ID`) reads the image the app currently runs (so Bicep does not
      roll it back), the budget's start date (Azure will not let you change it), and the app and registry
      names. When the plan skips the infrastructure and all of those exist, that is all it does. Otherwise:

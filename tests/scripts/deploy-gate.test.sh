@@ -291,6 +291,38 @@ t_plan_full_when_the_inbox_key_changed() {
   plan FEEDBACK_INBOX_KEY=a-new-key-of-at-least-thirty-two-characters
   [ "$(output full)" = true ]
 }
+# The alert email is a repository secret (docs/azure-setup-walkthrough.md, step 5). Set only as a variable, as it once was,
+# the deploy would go on without it, so the plan stops first.
+t_plan_stops_while_the_alert_email_is_only_a_variable() {
+  local target
+  for target in prod dev; do
+    setup; make_repo; self_run
+    run deploy-plan.sh TARGET="$target" EVENT=push FULL=false RUN_ID=77 SHA="$(head_sha)" BUDGET_ALERT_EMAIL= ALERT_EMAIL_IS_A_VARIABLE=true
+    [ "$(exit_code)" != 0 ] && [ -z "$(output full)" ] && out | grep -q '::error::.*gh secret set BUDGET_ALERT_EMAIL' || return 1
+  done
+}
+t_plan_goes_on_with_the_alert_email_as_a_secret_or_nowhere() {
+  prod_setup; earlier_runs "[{\"id\":60,\"head_sha\":\"$BASE\",\"event\":\"push\"}]"; applied 60 "$BASE"
+  plan BUDGET_ALERT_EMAIL=ops@example.com ALERT_EMAIL_IS_A_VARIABLE=true
+  [ "$(exit_code)" = 0 ] && ! out | grep -q ops@example.com || return 1
+  plan BUDGET_ALERT_EMAIL= ALERT_EMAIL_IS_A_VARIABLE=false
+  [ "$(exit_code)" = 0 ]
+}
+# Staging sends no alerts and is handed no secret.
+t_plan_staging_needs_no_alert_email() {
+  setup; make_repo
+  run deploy-plan.sh TARGET=staging EVENT=workflow_dispatch FULL=false RUN_ID=77 SHA="$(head_sha)" BUDGET_ALERT_EMAIL= ALERT_EMAIL_IS_A_VARIABLE=true
+  [ "$(exit_code)" = 0 ] && [ "$(output full)" = true ]
+}
+# No workflow reads the address from a variable, only whether one is still set; both deploys hand over the secret.
+# shellcheck disable=SC2016 # the literal workflow text is the point
+t_workflows_take_the_alert_email_from_the_secret() {
+  local w="$HERE/../../.github/workflows"
+  ! grep -rhE 'vars\.BUDGET_ALERT_EMAIL' "$w" | grep -vqF "ALERT_EMAIL_IS_A_VARIABLE: \${{ vars.BUDGET_ALERT_EMAIL != '' }}" &&
+    grep -qF 'BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}' "$w/deploy-azure.yml" &&
+    grep -qF 'BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}' "$w/deploy.yml" &&
+    grep -qF 'BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}' "$w/deploy-dev.yml"
+}
 t_plan_fingerprint_never_shows_the_inbox_key() {
   setup; make_repo; local key=s3cret-inbox-key-of-at-least-32-chars
   run deploy-plan.sh TARGET=prod EVENT=schedule FULL=false RUN_ID=77 SHA="$(head_sha)" FEEDBACK_INBOX_KEY="$key"

@@ -88,7 +88,7 @@ param customDomainCertificateId string = ''
 @description('Uptime and error alerts (modules/alerts.bicep, docs/runbook.md): an availability test on /health/ready and alert rules for the site being down, /api 5xx answers and a spike of server exceptions, emailed to alertEmail. Off by default; prod turns it on. Nothing is created without an email.')
 param alertsEnabled bool = false
 
-@description('Email the alerts go to (prod: the BUDGET_ALERT_EMAIL repository variable). Empty skips the alerts.')
+@description('Email the alerts go to (prod: the BUDGET_ALERT_EMAIL repository secret). Empty skips the alerts.')
 param alertEmail string = ''
 
 @description('''Run the availability test. A request every few minutes is traffic, so while it runs an app with minReplicas 0 never
