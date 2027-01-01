@@ -76,13 +76,13 @@ Every number below matches the code (`HardBot.cs`, `Auction.cs`, `Playout.cs`, `
 
 **Script beats**
 1. (4–10 s) *"How would you build a card-playing bot? Simplest: follow rules of thumb. Problem: they pick a card from fixed rules and never compare the legal cards by playing each one out. How can we judge each card for this situation?"*
-2. (10–20 s) *"If only one card is legal, just play it. Otherwise, where are the unseen cards? Deal 40 hidden hands that match how many cards each player has left, and try not to give a player a suit they've shown they're out of. Problem: deals alone don't pick a card. How do we compare the cards?"* Show a player who didn't follow hearts getting no hearts.
+2. (10–20 s) *"If only one card is legal, just play it. Otherwise, where are the unseen cards? Deal 180 hidden hands that match how many cards each player has left, and try not to give a player a suit they've shown they're out of. Problem: deals alone don't pick a card. How do we compare the cards?"* Show a player who didn't follow hearts getting no hearts.
 3. (20–32 s) *"For each deal and each legal card, play that card and finish the hand with MediumBot's rules. Problem: tricks won aren't points. How should a hand be scored? Use net team points: your team's points from the hand minus the other team's. A made bid or a set opponent is plus; your team being set is minus. A Hoss is ±12, a Double Hoss ±24."* On screen: scoring card — number bid made: +tricks taken, set: −bid; Hoss ±12; Double Hoss ±24.
-4. (32–40 s) *"Totals: 9♣ +48, K♣ +36, A♠ +52. Play the highest, A♠. Ties go to the cheaper card."* On screen: three bars labelled 9♣ +48, K♣ +36, A♠ +52.
+4. (32–40 s) *"Totals: 9♣ +216, K♣ +162, A♠ +234. Play the highest, A♠. Ties go to the cheaper card."* On screen: three bars labelled 9♣ +216, K♣ +162, A♠ +234.
 5. (40–50 s) **Recap:** *"Deal what fits what's known, try each card, add up points, play the best."*
-6. (50–60 s) *"Some numbers are judgment calls, not math: the +2 Hoss bar, the 75% and 0 floors, the 60/40/40 sample counts, assuming partner gives their best card, and ignoring bids during the swap and play. Change them, and the bot plays differently."* On screen: the five settings dials light up one by one as each is named.
+6. (50–60 s) *"Some numbers are judgment calls, not math: the +2 Hoss bar, the 75% and 0 floors, the 60/40/180 sample counts, assuming partner gives their best card, and ignoring bids during the swap and play. Change them, and the bot plays differently."* On screen: the five settings dials light up one by one as each is named.
 
 **Flow graphic:**
-`Inputs: cards left, trump, bid, tricks, cards played, voids, legal cards` → `1 legal card? play it` → `40 deals (counts + voids)` → `Try each legal card, play out` → `Sum net team points` → `Output: best card (tie: cheapest)`.
+`Inputs: cards left, trump, bid, tricks, cards played, voids, legal cards` → `1 legal card? play it` → `180 deals (counts + voids)` → `Try each legal card, play out` → `Sum net team points` → `Output: best card (tie: cheapest)`.
 
-**Marble animation:** 40 marbles dealt under a "no hearts for West" rule. Each marble splits into 3 paths, one per legal card, ending in a points chip (+4, −3…). Chips stack into three columns; A♠'s column ends tallest. End card: five settings dials for the judgment calls, with the +2 dial turning and the bid changing from Hoss to 3.
+**Marble animation:** 180 marbles dealt under a "no hearts for West" rule. Each marble splits into 3 paths, one per legal card, ending in a points chip (+4, −3…). Chips stack into three columns; A♠'s column ends tallest. End card: five settings dials for the judgment calls, with the +2 dial turning and the bid changing from Hoss to 3.
