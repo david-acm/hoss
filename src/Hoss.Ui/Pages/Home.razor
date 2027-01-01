@@ -274,9 +274,9 @@
     _news = new LandingNews(Notes, Flags, SeenNotes);
     _typing = new LandingTyping(JS);
     Flags.Changed += OnFlagsChanged;
-    await RecallTheLessonAsync();
     if (await WentToTheFirstGameAsync())
       return;
+    await RecallTheLessonAsync();
     await RecallTheGameAsync();
     if (await Player.RecallNameAsync() is { } name)
     {
@@ -307,7 +307,8 @@
   {
     if (!Flags.IsOn(HossFeatures.TapAndSee) || Visit.KnowsHow || !string.IsNullOrWhiteSpace(Session.Name) || _code.Length > 0)
       return false;
-    _settling = true;
+    _settling = true;   // before anything is asked of the device: what is drawn meanwhile is the landing page
+    await RecallTheLessonAsync();
     if ((_lesson is { Back: true, AllDone: false } || await Player.RecallNameAsync() is null) && await Memory.RecallAsync() is null)
     {
       Navigation.NavigateTo("/learn", replace: true);
@@ -323,9 +324,9 @@
   /// </summary>
   private void OnFlagsChanged() => _ = InvokeAsync(async () =>
   {
-    await RecallTheLessonAsync();
     if (_settling || await WentToTheFirstGameAsync())
       return;
+    await RecallTheLessonAsync();
     _news.Find();
     StateHasChanged();
   });

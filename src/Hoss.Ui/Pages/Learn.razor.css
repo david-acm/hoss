@@ -323,8 +323,8 @@
   justify-content: center;
   position: relative;
   z-index: 5;
-  min-height: 132px;   /* three rows, and NEXT and BACK */
-  padding: 6px 10px 44px;
+  min-height: 136px;   /* three rows, and NEXT and BACK */
+  padding: 6px 10px 48px;
   box-sizing: border-box;
   border: 1.5px solid var(--hoss-lines);
   border-radius: var(--hoss-radius-large);
@@ -774,11 +774,14 @@
 
 /* Short phones (an iPhone SE, a phone in Safari): the words and the hand take less, so the felt keeps its cards. */
 @media (max-height: 700px) {
+  /* Under Ada's name there it would lie on the trick's own labels; the words have the team's colour all the same. */
+  .team-tag { display: none; }
+
   .opening { padding-top: calc(8px + 44px + 4px); gap: 6px; }
   .question { min-height: 104px; }
   .strip { padding: 26px 8px 8px; }
   .top { min-height: 54px; }
-  .coach { min-height: 112px; padding: 4px 8px 42px; }
+  .coach { min-height: 116px; padding: 4px 8px 45px; }
   .back-place { bottom: 0; }
   .with-next > .main.next { bottom: -11px; }
 
@@ -844,7 +847,7 @@
   .who { font-size: 21px; }
   .question ::deep .big { font-size: 40px; }
   .logo { flex-basis: 250px; }
-  .coach { min-height: 152px; padding-bottom: 52px; }
+  .coach { min-height: 156px; padding-bottom: 55px; }
   .back { height: 50px; padding: 0 15px 0 11px; font-size: calc(19px * var(--hoss-label-scale)); }
   .coach:has(.back) > .main.next { margin-left: -74px; }
   .quiet-link { font-size: 23px; }

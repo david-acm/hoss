@@ -102,6 +102,9 @@ test('with no room under NEXT the arrow comes round to the side of the thing', (
 
   assert.deepEqual(ends(route(few, { panel: PANEL, from: 240, next })), [[320, 730], [283, 791]]);
   assert.deepEqual(ends(route(few, { panel: PANEL, from: 130, next })), [[68, 730], [105, 791]], 'the side its words are on');
+  const card = { x: 170, y: 756, w: 60, h: 84 };
+  assert.deepEqual(ends(route(card, { panel: PANEL, from: 240, next })), [[282, 730], [239, 798]], 'out past NEXT, which is wider than one card');
+  assert.deepEqual(ends(route(card, { panel: PANEL, from: 130, next })), [[106, 730], [161, 798]]);
 });
 
 test('an arrow grows along its way, its head at the front', () => {

@@ -63,7 +63,8 @@ export function route(box, { panel, from, next, blocked, scale = 1 }) {
     // From under NEXT where that hangs over the thing; with no room there, round to its side.
     const under = next && x > next.x - 14 && x < next.x + next.w + 14 ? next.y + next.h + 4 : 0;
     if (under > box.y - 22) {
-      const side = from < middle ? -1 : 1, edge = middle + side * box.w / 2, y = box.y + box.h / 2, out = edge + side * 46;
+      const side = from < middle ? -1 : 1, edge = middle + side * box.w / 2, y = box.y + box.h / 2;
+      const out = side < 0 ? Math.min(edge - 46, next.x - 14) : Math.max(edge + 46, next.x + next.w + 14);   // NEXT may be the wider one
       return [[out, panel.y + panel.h + 2], [out, y - 10], [edge + side * 34, y], [edge + side * 9, y]];
     }
     const start = Math.max(box.y - 44, under), drop = box.y - 9 - start;
