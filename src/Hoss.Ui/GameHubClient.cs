@@ -196,30 +196,6 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
   /// <summary>Tries a connection that is down again now, not after the wait.</summary>
   private Task HurryAsync() => Interlocked.Exchange(ref _hurry, new CancellationTokenSource()).CancelAsync();
 
-  /// <summary>
-  /// Starts the live connection afresh, for a page that found its table had moved on with no word from the server: the server at
-  /// the other end may be one that a deploy has replaced, which hears of no more moves, or the connection died unnoticed. It comes
-  /// back as after any drop (<see cref="RejoinAsync"/>); one that is down already is tried again at once.
-  /// </summary>
-  public virtual async Task RenewAsync()
-  {
-    if (_connection is not { State: HubConnectionState.Connected } connection)
-    {
-      await HurryAsync();
-      return;
-    }
-
-    logger.LogInformation("The live updates missed a move: connecting again");
-    try
-    {
-      await connection.StopAsync();   // its Closed starts the rejoin
-    }
-    catch (Exception ex)
-    {
-      logger.LogInformation("The live connection did not close cleanly: {Reason}", ex.Message);
-    }
-  }
-
   /// <summary>Raises <see cref="GameChanged"/> with no pushed view: the page re-reads.</summary>
   protected Task RaiseGameChangedAsync() => GameChanged?.Invoke(null) ?? Task.CompletedTask;
 

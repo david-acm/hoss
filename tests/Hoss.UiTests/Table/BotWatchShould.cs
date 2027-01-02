@@ -92,4 +92,15 @@ public sealed class BotWatchShould
 
     waits.Should().Equal(7, 14, 28, 30, 30);
   }
+
+  [Fact]
+  public void Look_again_after_the_same_wait_when_the_server_could_not_be_reached()
+  {
+    var check = _watch.Follow(View(WithBots(Playing(current: 2))))!;
+
+    _watch.Again(check, reached: false).Should().Be(check);
+
+    _watch.StillDue(check).Should().BeTrue();
+    _watch.Again(check)!.For.Should().Be(2 * BotWatch.Slow, "this look did get through");
+  }
 }

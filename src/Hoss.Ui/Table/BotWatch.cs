@@ -9,7 +9,8 @@ public sealed record BotCheck(int GameId, long Version, TimeSpan For);
 /// When to look again at a table that waits for a bot. A bot takes a second or two, so a longer wait mostly means that it has
 /// moved and this page never heard: in a deploy the new server plays it while the page is still connected to the old one
 /// (docs/decisions/0006-one-app-copy.md), or the network dropped the connection without a word. It looks later and later while
-/// the bot really is slow, and never while a person is to move: that wait has no end of its own, and an open tab would read for good.
+/// the bot really is slow. It never looks while a person is to bid, name trump, swap or play: that wait has no end of its own, and an open tab
+/// would read for good. People who answer a Hoss have a time limit on the server, so that wait it does watch.
 /// It keeps no clock: the page starts the wait an answer asks for.
 /// </summary>
 public sealed class BotWatch
@@ -44,11 +45,16 @@ public sealed class BotWatch
   /// <summary>The table hasn't changed since <paramref name="check"/>'s wait began.</summary>
   public bool StillDue(BotCheck check) => check == _due;
 
-  /// <summary>The look found nothing new: the next one, after twice the wait; null when the table has moved on meanwhile.</summary>
-  public BotCheck? Again(BotCheck check)
+  /// <summary>
+  /// The next look when this one found nothing new, after twice the wait, or after the same wait when it never
+  /// <paramref name="reached"/> the server and so learned nothing. Null when the table has moved on meanwhile.
+  /// </summary>
+  public BotCheck? Again(BotCheck check, bool reached = true)
   {
     if (!StillDue(check))
       return null;
+    if (!reached)
+      return check;
     var twice = check.For * 2;
     return _due = check with { For = twice < Longest ? twice : Longest };
   }

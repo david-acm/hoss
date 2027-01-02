@@ -1,5 +1,6 @@
 using Hoss.Domain;
 using Hoss.Features.GetGame;
+using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Table;
 using Hoss.UiTests.Harness;
@@ -21,6 +22,10 @@ public sealed class SlowBotShould : UiTest
   /// <summary>Dee, a bot, is to play the trick's last card but one; then it is Ana's turn.</summary>
   private static GameResponse DeesTurn() =>
     WithBots(Playing(hand: ["JH", "JD", "AH", "KS", "10S"], current: 3, leader: 1, plays: [(1, "QS"), (2, "9S")]), version: 10);
+
+  /// <summary>One card earlier: Cy, a bot too, is to play.</summary>
+  private static GameResponse CysTurn() =>
+    WithBots(Playing(hand: ["JH", "JD", "AH", "KS", "10S"], current: 2, leader: 1, plays: [(1, "QS")]), version: 9);
 
   private static GameResponse DeePlayed() => WithBots(AnasTurnToFollowSpades(), version: 11);
 
@@ -51,18 +56,7 @@ public sealed class SlowBotShould : UiTest
   }
 
   [Fact]
-  public async Task Start_the_live_connection_afresh_once_it_has_missed_a_move()
-  {
-    var cut = Open(DeesTurn());
-    Api.Game = DeePlayed();
-
-    await AdvanceAsync(cut, BotWatch.Slow);
-
-    cut.WaitForAssertion(() => Hub.Renewals.Should().Be(1, "it would miss the next move too"));
-  }
-
-  [Fact]
-  public async Task Keep_looking_and_keep_the_connection_while_the_bot_really_is_slow()
+  public async Task Keep_looking_while_the_bot_really_is_slow()
   {
     var cut = Open(DeesTurn());
     var reads = Reads;
@@ -76,7 +70,38 @@ public sealed class SlowBotShould : UiTest
 
     cut.WaitForAssertion(() => Session.Game!.Version.Should().Be(11));
     Reads.Should().Be(reads + 2);
-    cut.WaitForAssertion(() => Hub.Renewals.Should().Be(1, "only the look that found a missed move renews it"));
+  }
+
+  [Fact]
+  public async Task Catch_up_again_with_the_next_bot_and_leave_the_live_connection_alone()
+  {
+    var cut = Open(CysTurn());
+    Api.Game = DeesTurn();
+    await AdvanceAsync(cut, BotWatch.Slow);
+    cut.WaitForAssertion(() => Session.Game!.Version.Should().Be(10));
+
+    Api.Game = DeePlayed();   // the page is still connected to the old server, so it misses this one too
+    await Clock.TimerDueAt(Clock.GetUtcNow() + BotWatch.Slow);
+    await AdvanceAsync(cut, BotWatch.Slow);
+
+    cut.WaitForAssertion(() => Session.Game!.Version.Should().Be(11));
+    Hub.Connections.Should().Equal(Code);
+    Hub.Disconnected.Should().BeFalse("the old server would take it for the player leaving, and give up their seat");
+  }
+
+  [Fact]
+  public async Task Look_again_just_as_soon_after_a_read_that_could_not_get_through()
+  {
+    var cut = Open(DeesTurn());
+    Api.Unreachable(HttpMethod.Get, $"/api/games/{Code}");
+    var reads = Reads;
+
+    await AdvanceAsync(cut, BotWatch.Slow);
+    cut.WaitForAssertion(() => Session.Error.Should().Be(GameSession.Unreachable));
+    await Clock.TimerDueAt(Clock.GetUtcNow() + BotWatch.Slow);
+    await AdvanceAsync(cut, BotWatch.Slow);
+
+    cut.WaitForAssertion(() => Reads.Should().Be(reads + 2, "the first look learned nothing"));
   }
 
   [Fact]
@@ -91,7 +116,6 @@ public sealed class SlowBotShould : UiTest
     await AdvanceAsync(cut, 10 * BotWatch.Longest);
 
     Reads.Should().Be(reads, "it is Ana's turn: nothing is read while a person thinks");
-    Hub.Renewals.Should().Be(0);
   }
 
   [Fact]

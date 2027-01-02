@@ -481,8 +481,9 @@
   }
 
   /// <summary>
-  /// Reads the table again if it still waits for the same bot once <paramref name="check"/>'s time is up. A table that had moved
-  /// on never reached this page, so its live connection is started afresh as well: it would miss the next move too.
+  /// Reads the table again if it still waits for the same bot once <paramref name="check"/>'s time is up. It leaves the live
+  /// connection alone, though that may miss the next move too: the server at its other end would take a closed connection for a
+  /// player who left, and give up their seat (docs/away.md).
   /// </summary>
   private async Task LookAfterAsync(BotCheck check)
   {
@@ -496,10 +497,8 @@
         if (!_botWatch.StillDue(check))
           return;
         await Session.RefreshAsync();
-        if (_botWatch.Again(check) is { } next)
+        if (_botWatch.Again(check, reached: !Session.ReadErrorShowing) is { } next)
           _ = LookAfterAsync(next);
-        else if (Session.Game is { } now && now.GameId == check.GameId && now.Version > check.Version)
-          await Hub.RenewAsync();
       });
     }
     catch (OperationCanceledException)

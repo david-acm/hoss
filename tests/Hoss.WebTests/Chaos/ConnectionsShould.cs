@@ -306,28 +306,33 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
   }
 
   [Fact]
-  public async Task Hear_the_new_server_again_once_the_page_renews_a_connection_that_a_deploy_left_behind()
+  public async Task Keep_the_seat_of_a_player_who_catches_up_while_a_deploy_runs_both_servers()
   {
-    var current = Fixture.Host;
-    var ann = Player("Ann", server: () => current);
-    var gameId = 0;
-    await TrackAsync(async () =>
-    {
-      gameId = await ann.CreateGameAsync();
-      await ann.SitDownAsync(Team.NorthSouth);
-    });
-    var second = await Fixture.StartSecondInstanceAsync();
-    current = second;                               // the deploy sends new requests to the new server; Ann's live connection stays on the old one
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var old = await Fixture.StartSecondInstanceAsync();   // the old server here: what this sets on it goes with it
+    old.Services.GetRequiredService<IConfiguration>()[AwayTime.Key] = "1";
+    var ann = Player("Ann", live: () => old);             // the ingress sends her requests to the new server; her live connection is still the old one's
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    await ann.Hub.ShowPageAsync(Seeded, 1, tokens[0], shown: true);
+    var bob = Player("Bob", live: () => old);
+    await bob.TakeSeatAsync(Seeded, 2, tokens[1]);
+    await bob.Hub.ShowPageAsync(Seeded, 2, tokens[1], shown: true);
+    var cid = Player("Cid");
+    await cid.TakeSeatAsync(Seeded, 3, tokens[2]);
     var heard = ann.PushesReceived;
-    await second.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => ann.AddBotAsync(Team.EastWest, BotLevel.Easy));
+    await TrackAsync(() => cid.BidAsync(Bid.Pass));
     ann.PushesReceived.Should().Be(heard, "the old server never hears of the move");
 
-    await ann.Hub.RenewAsync();                     // what the table does once a bot seems slow (BotWatch)
+    await ann.RefreshAsync();                             // what the table does once a bot seems slow (BotWatch)
 
-    await ann.WaitForPushesAsync(heard + 1);        // the catch-up after the rejoin
-    await second.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => ann.AddBotAsync(Team.EastWest, BotLevel.Easy));
-    await ann.WaitForPushesAsync(heard + 2);        // and the next move reaches her live
-    await AssertSteadyStateAsync(gameId, [ann]);
+    ann.Session.Game!.Version.Should().Be((await ReadServerAsync(Seeded)).Version);
+    await bob.Hub.DisconnectAsync();                      // Bob really leaves, after Ann's look: once his time is up, hers would be too
+    using var window = new CancellationTokenSource(ChaosHold.Patience);
+    while ((await LedgerAsync(Seeded)).Count<V1.PlayerLeft>() == 0)
+      await Task.Delay(100, window.Token);
+    await ann.RefreshAsync();
+    ann.Session.Game!.Players.Where(p => p.Left).Select(p => p.PlayerId).Should().Equal(2);
+    await AssertSteadyStateAsync(Seeded, [ann]);
   }
 
   // --- Seat tokens across tabs, a return and a rematch (ADR 0005) ---

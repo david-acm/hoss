@@ -1,4 +1,6 @@
+using Hoss.Domain;
 using Hoss.Features.Bots;
+using Hoss.Features.PlaceBid;
 using Hoss.Ui.Table;
 
 namespace Hoss.WebTests.Bots;
@@ -21,4 +23,8 @@ public class BotPatienceShould
   [Fact]
   public void Outlast_a_bot_that_waits_for_the_hand_summary_before_it_deals() =>
     BotWatch.SlowDeal.Should().BeGreaterThan(_pace.DealDelay + Spare);
+
+  [Fact]
+  public void Outlast_the_usual_time_people_have_to_answer_a_Hoss() =>
+    BotWatch.Slow.Should().BeGreaterThan(TimeSpan.FromSeconds(BidRules.HossAnswerSeconds) + HossAnswerTime.Network + Spare);
 }

@@ -33,15 +33,6 @@ public sealed class FakeHub() : GameHubClient(null!, NullLogger<GameHubClient>.I
     return Task.CompletedTask;
   }
 
-  /// <summary>How often the page had its live connection started afresh.</summary>
-  public int Renewals { get; private set; }
-
-  public override Task RenewAsync()
-  {
-    Renewals++;
-    return Task.CompletedTask;
-  }
-
   public Task PushGameChangedAsync() => RaiseGameChangedAsync();
 
   /// <summary>A push that carries the move's W3C <c>traceparent</c> (or none).</summary>
