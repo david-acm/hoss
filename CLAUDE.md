@@ -108,7 +108,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
-                              stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
+                              stock, and the lesson's grass, leaves, dirt, sand and asphalt: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
                               TexturesShould: our own files, 150 KB at most), GameSession (scoped
                               state + HTTP calls), VisitClient (the visit's one HttpClient, which every class that calls the API sends through: it carries the
                               visit, device and seat headers), VisitUsage (the usage events a visit reports), JustStarted (the note that a game was just started, which the table takes once for the pairing reveal), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by

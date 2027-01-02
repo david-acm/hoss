@@ -55,6 +55,7 @@
 .question ::deep .big { font-size: clamp(18px, 5.5vw, 30px); }
 
 .strip {
+  position: relative;
   --card-w: min(68px, calc((100vw - 84px) / 4), calc(100dvh * .1));
   align-self: stretch;
   display: flex;
@@ -192,6 +193,8 @@
   box-shadow: var(--hoss-table-shadow);
 }
 
+/* The rail of polished brass round both felts, as round the table's. */
+.strip::after,
 .felt::after {
   content: "";
   position: absolute;
@@ -513,6 +516,9 @@
   box-shadow: var(--hoss-ring-live);
   animation: tap-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out 3;
 }
+
+/* A button of brass keeps its bevel inside the glow, as the table's main button does. */
+.learn ::deep .main[data-coach="focus"]:where(:not(.stop > button)) { box-shadow: var(--hoss-brass-bevel), var(--hoss-ring-live); }
 
 /* A card also lifts, with an arrow over it, and the finger goes there: the cue is never the colour alone. */
 .hand-row ::deep .playing-card[data-coach="focus"] { transform: translateY(-9px); }

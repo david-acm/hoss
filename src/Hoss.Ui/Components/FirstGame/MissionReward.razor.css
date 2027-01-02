@@ -10,7 +10,7 @@
   padding: calc(20px + var(--hoss-safe-top)) 14px calc(26px + var(--hoss-safe-bottom));
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--hoss-surface);
+  background: var(--hoss-table);   /* on the table itself: its felt, or neon's grid */
   color: var(--hoss-text);
   text-align: center;
   animation: reward-in var(--hoss-motion-enter) var(--hoss-motion-ease-out);
@@ -22,7 +22,7 @@
   align-self: stretch;
 }
 
-/* The drawing's ground goes on past its edges, under the words. */
+/* What flies goes on past the drawing's edges, under the words. */
 .picture ::deep svg {
   display: block;
   width: 100%;

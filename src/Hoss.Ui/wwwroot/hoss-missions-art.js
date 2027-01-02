@@ -1,6 +1,7 @@
 // What both looks of the mission path draw with (hoss-missions-country.js, hoss-missions-vegas.js): numbers in, SVG text out, and
 // nothing else, so a picture at any moment can be tested and looked at without a browser. Cards, teams and letters take the table's
-// own colours and fonts (var(--hoss-*)); a landscape's colours are its own, as a texture's are.
+// own colours and fonts (var(--hoss-*)), and what the table is made of is drawn with the table's own tiles (TILES); a landscape's
+// colours are its own, as a texture's are.
 
 export const clamp = (v, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 /** How far `t` is between two moments, 0 to 1. */
@@ -36,25 +37,41 @@ export const suit = (kind, x, y, size, fill = 'HD'.includes(kind) ? RED : BLACK)
 export const letters = (text, x, y, size, fill) =>
   `<text x="${n(x)}" y="${n(y)}" font-family="var(--hoss-font-display)" font-size="${n(size)}" fill="${fill}" text-anchor="middle">${text}</text>`;
 
-/** A card about its middle. */
-export function card(code, w = 52) {
-  const h = w * 1.4, kind = code.at(-1), rank = code.slice(0, -1), ink = 'HD'.includes(kind) ? RED : BLACK, r = w * .1;
-  const wide = rank === '10' ? ` textLength="${n(w * .38)}" lengthAdjust="spacingAndGlyphs"` : '';
-  return `<rect x="${n(-w / 2 + 1)}" y="${n(-h / 2 + 3)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}" fill="#000" opacity=".35"/>`
-    + `<rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}" fill="${FACE}" stroke="var(--hoss-card-edge)"/>`
-    + `<text x="${n(-w * .25)}" y="${n(-h * .17)}" font-family="var(--hoss-font)" font-weight="700" font-size="${n(w * .42)}" fill="${ink}" text-anchor="middle"${wide}>${rank}</text>`
-    + suit(kind, -w * .25, -h * .02, w * .24) + suit(kind, w * .14, h * .22, w * .5);
+/** The textures (tools/textures/render.py) at their size in the drawing: the wooden table's own, then the land's, which the table has none of. */
+export const TILES = { 'walnut-planks': [720, 672], felt: [256, 256], 'card-stock': [128, 128], grass: [256, 256], leaves: [96, 96], dirt: [160, 160], sand: [192, 192], asphalt: [128, 128] };
+
+/** A texture as a fill, `url(#id)`: `scale` is how near it is, `turn` which way it lies. */
+export function tile(id, name, { scale = 1, turn = 0 } = {}) {
+  const [w, h] = TILES[name];
+  // A hair larger than its place, so no line shows where two meet.
+  return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${h}" patternTransform="rotate(${turn}) scale(${scale})"><image href="/_content/Hoss.Ui/textures/${name}.webp" x="-.3" y="-.3" width="${w + .6}" height="${h + .6}" preserveAspectRatio="none"/></pattern>`;
 }
+
+/** A shape in a colour, with a texture over it: the more of it, the nearer or the rougher. `more` goes on both. */
+export const made = (shape, fill, texture, o = .5, more = '') => `<${shape} fill="${fill}" ${more}/><${shape} fill="url(#${texture})" opacity="${o}" ${more}/>`;
+
+/** What a look's cards are drawn with: the table's card (Components/PlayingCard) about its middle, on `stock` where it has one. */
+export const cardOf = ({ stock = '', light = '', shadow }) => function card(code, w = 52) {
+  const h = w * 1.4, kind = code.at(-1), rank = code.slice(0, -1), ink = 'HD'.includes(kind) ? RED : BLACK, ten = rank === '10', edge = w / 30, near = w > 40;
+  const box = (grow, x = 0, y = 0) => `x="${n(-w / 2 - grow + x)}" y="${n(-h / 2 - grow + y)}" width="${n(w + 2 * grow)}" height="${n(h + 2 * grow)}" rx="${n(w / 7 + grow)}"`;
+  const left = ten ? -w * .22 : -w * .29;
+  return shadow.map(([y, grow, o]) => `<rect ${box(grow * w / 56, 0, y * w / 56)} fill="#000" opacity="${o}"/>`).join('')
+    + `<rect ${box(-edge / 2)} fill="${FACE}"/>${near && stock ? `<rect ${box(-edge / 2)} fill="url(#${stock})"/><rect ${box(-edge / 2)} fill="url(#${light})"/>` : ''}<rect ${box(-edge / 2)} fill="none" stroke="var(--hoss-card-edge)" stroke-width="${n(edge)}"/>`
+    + `<text x="${n(left)}" y="${n(-h * .24)}" font-family="var(--hoss-font-rank)" font-weight="var(--hoss-rank-weight)" font-size="${n(w * .34)}" fill="${ink}" text-anchor="middle"${ten ? ` textLength="${n(w * .36)}" lengthAdjust="spacingAndGlyphs"` : ''}>${rank}</text>`
+    + suit(kind, left, -w * .145, w * .21) + suit(kind, 0, w * .25, w * .53);
+};
 
 const CROWN = 'M1 4l5 5 5-8 5 8 5-5-2 13H3z';
 export const crown = (x, y, w, fill, edge, how) =>
   at(x, y, `<path transform="scale(${n(w / 22)}) translate(-11 -18)" d="${CROWN}" fill="${fill}" stroke="${edge}" stroke-width="1" stroke-linejoin="round"/>`, how);
 
 /** A promise's flag on a pole `tall` high, `up` of the way to its top. */
-export function flag(x, y, tall, label, { fill, pole, ink, t = 0, up = 1, width = Math.max(2.6, tall * .035), size = 1 }) {
+export function flag(x, y, tall, label, { fill, pole, ink, t = 0, up = 1, width = Math.max(2.6, tall * .035), size = 1, cloth = '', wood = '' }) {
   const w = tall * .56, h = tall * .4, top = -tall + (1 - up) * (tall - h - 2), wave = Math.sin(t / 180) * h * .09, font = h * .74 * size;
-  return at(x, y, `<path d="M0 0V${n(-tall)}" stroke="${pole}" stroke-width="${n(width)}" stroke-linecap="round"/>`
-    + `<path d="M0 ${n(top)}Q${n(w * .35)} ${n(top - h * .14 + wave)} ${n(w * .6)} ${n(top + wave)}T${n(w)} ${n(top - wave)}L${n(w * .84)} ${n(top + h / 2)}L${n(w)} ${n(top + h - wave)}Q${n(w * .8)} ${n(top + h * 1.1)} ${n(w * .6)} ${n(top + h + wave)}T0 ${n(top + h)}Z" fill="${fill}"/>`
+  const d = `M0 ${n(top)}Q${n(w * .35)} ${n(top - h * .14 + wave)} ${n(w * .6)} ${n(top + wave)}T${n(w)} ${n(top - wave)}L${n(w * .84)} ${n(top + h / 2)}L${n(w)} ${n(top + h - wave)}Q${n(w * .8)} ${n(top + h * 1.1)} ${n(w * .6)} ${n(top + h + wave)}T0 ${n(top + h)}Z`;
+  const stick = `<rect x="${n(-width / 2)}" y="${n(-tall - width / 2)}" width="${n(width)}" height="${n(tall + width / 2)}" rx="${n(width / 2)}" fill=`;
+  return at(x, y, `${stick}"${pole}"/>${wood && `${stick}"url(#${wood})"/>`}`
+    + `<path d="${d}" fill="${fill}"/>${cloth && `<path d="${d}" fill="url(#${cloth})"/>`}`
     + letters(label, w * .42, top + h * .5 + font * .36, font, ink));
 }
 
@@ -85,12 +102,12 @@ export function along(u) {
   });
 }
 
-/** The road's two edges, `grow` outside it, as lists of points from the near end to the far one. */
-export function roadEdges(grow = 0) {
+/** The road's two edges, `grow` outside it (or at a `share` of its width, for what runs along it), as lists of points from the near end to the far one. */
+export function roadEdges(grow = 0, share = 1) {
   const left = [], right = [], last = ROAD.length - 1;
   for (let u = 0; u <= last + .001; u += .05) {
     const [x, y] = along(u), [x2, y2] = along(Math.min(last, u + .02)), [x1, y1] = along(Math.max(0, u - .02));
-    const length = Math.hypot(x2 - x1, y2 - y1) || 1, w = mix(8, 30, clamp((y - 190) / 570, 0, 1.4)) + grow;
+    const length = Math.hypot(x2 - x1, y2 - y1) || 1, w = mix(8, 30, clamp((y - 190) / 570, 0, 1.4)) * share + grow;
     const nx = -(y2 - y1) / length * w, ny = (x2 - x1) / length * w * .62;
     left.push(`${n(x + nx)} ${n(y + ny)}`);
     right.push(`${n(x - nx)} ${n(y - ny)}`);

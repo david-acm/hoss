@@ -35,7 +35,10 @@ night that ends at a casino. Both follow the same line, so the page's buttons li
 | 5 Go Hoss | six winners fan out, the red jacks rise, the sign slams down | the sign comes down and lights letter by letter, under fireworks |
 
 The pictures are drawn by `wwwroot/hoss-missions.js` from pure functions of the time, so `missions.test.mjs` reads every one of them. Cards,
-teams and letters take the theme's tokens; a landscape's colours are its own, as a texture's are. A neon sign dims at most twice in a second
+teams and letters take the theme's tokens; a landscape's colours are its own, as a texture's are. What the table is made of is drawn as the table
+is: the cards on its card stock, the barn and the sign of SET in its walnut, the signs as its logo, and a reward lies on its felt (neon's on its
+grid, `var(--hoss-table)`). Grass, leaves, the dirt road, sand and asphalt have tiles of their own (`tools/textures/render.py`; all tiles together
+stay under 150 KB). A reward's textures are put on the page once, and only what moves is drawn again. A neon sign dims at most twice in a second
 (WCAG 2.3.1). Every sign is made up: no real place is drawn.
 
 ## The saved place

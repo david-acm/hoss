@@ -1,4 +1,4 @@
-"""Renders the wooden table's texture tiles into src/Hoss.Ui/wwwroot/textures.
+"""Renders the wooden table's texture tiles, and the mission path's land, into src/Hoss.Ui/wwwroot/textures.
 
     python3 tools/textures/render.py [out_dir]          (default: src/Hoss.Ui/wwwroot/textures)
 
@@ -11,14 +11,14 @@ over the tile, and every shape (rings, plank seams, the felt's fibres) is built 
 periods across the tile or wrapped around its edges. render.py checks the seams itself (seam_error) and fails if a
 tile's opposite edges differ more than its own neighbouring rows and columns do.
 
-The files and the CSS that lays them out (HossThemes.Wood) go together: each tile is drawn at SCALE device pixels per
+The files and what lays them out (the CSS in HossThemes.Wood; for the mission path, TILES in hoss-missions-art.js) go together: each tile is drawn at SCALE device pixels per
 CSS pixel, so a 2x phone sees it close to 1:1, and the CSS size is the tile's pixel size / SCALE.
 """
 import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "..", "src", "Hoss.Ui", "wwwroot", "textures")
 
@@ -226,6 +226,120 @@ def paper(seed=3):
     return rgb - (rgb.reshape(-1, 3).mean(axis=0) - base)
 
 
+# --- the land of the mission path (hoss-missions-country.js, hoss-missions-vegas.js) -------------------------------------
+#
+# The table has none of these, so they are made the way its own are. Each is drawn over a colour of the drawing's at some
+# opacity (a far hill and a near one share the grass), so only its light and dark matter much, and its mean is near the middle.
+
+LAND_SCALE = 1.5      # device pixels per unit of the drawing (hoss-missions-art.js, TILES)
+
+
+def strokes(size, rng, count, length, width, lean, tones, shade):
+    """Tapered strokes that grow from a foot to a tip, one over the other from the back to the front, wrapped round the tile."""
+    img = Image.new("RGB", (size * 2, size * 2), tuple(int(c) for c in shade))
+    draw = ImageDraw.Draw(img)
+    blades = []
+    for _ in range(count):
+        foot, x, tall, bend = rng.uniform(0, size), rng.uniform(0, size), rng.uniform(0.55, 1.0) * length, rng.normal(0, lean) * length
+        rest = (x, tall, bend, tones[rng.integers(len(tones))] * rng.uniform(0.86, 1.12), rng.uniform(0.7, 1.2) * width)
+        blades += [(foot, *rest), (foot + size, *rest)]
+    for foot, x, tall, bend, tone, wide in sorted(blades, key=lambda b: b[0]):   # both copies in one order, or the tile's edge shows as a hedge
+        ks = np.linspace(0, 1, 7)
+        side = [(x + bend * k ** 1.8, foot - tall * k, wide * (1 - k) ** 0.7) for k in ks]
+        for part in range(6):
+            (x0, y0, w0), (x1, y1, w1) = side[part], side[part + 1]
+            light = 0.62 + 0.5 * (part + 1) / 6          # dark at the foot, in the light at the tip
+            colour = tuple(int(c) for c in np.clip(tone * light, 0, 255))
+            for dx in (0, size):
+                draw.polygon([(dx + x0 - w0, y0), (dx + x0 + w0, y0), (dx + x1 + w1, y1), (dx + x1 - w1, y1)], fill=colour)
+    return np.asarray(img, dtype=np.float64)[size // 2:size // 2 + size, size // 2:size // 2 + size]
+
+
+def grass(seed=21):
+    rng = np.random.default_rng(seed)
+    over = 2                                             # drawn twice as large, then halved: soft edges
+    size = int(256 * LAND_SCALE)
+    tones = [hex_rgb(c) for c in ("#3F7446", "#4C8350", "#35663F", "#5C9153", "#6E9F58")]
+    big = strokes(size * over, rng, count=15000, length=20 * LAND_SCALE * over, width=0.95 * LAND_SCALE * over, lean=0.33, tones=tones, shade=hex_rgb("#22482F"))
+    rgb = big.reshape(size, over, size, over, 3).mean(axis=(1, 3))
+    # Here and there a thicker patch, and a drier one.
+    patch = spectral((size, size), rng, beta=2.6, hi=7)
+    return rgb * (1 + 0.05 * patch[..., None]) + np.array([4.0, 1.5, -2.0]) * np.clip(patch, 0, None)[..., None]
+
+
+def leaves(seed=8):
+    """A tree's leaves close together: small round clumps, lit from the top left, the gaps between them dark."""
+    rng = np.random.default_rng(seed)
+    size, over = int(96 * LAND_SCALE), 2
+    big = size * over
+    img = Image.new("RGB", (big * 2, big * 2), (20, 47, 33))
+    draw = ImageDraw.Draw(img)
+    tones = [hex_rgb(c) for c in ("#33683F", "#427A47", "#2B5A3E", "#5A8F4E", "#78A958")]
+    for _ in range(2600):
+        x, y = rng.uniform(0, big, 2)
+        r, turn = rng.uniform(2.2, 4.2) * LAND_SCALE * over, rng.uniform(0, np.pi)
+        tone = tones[rng.integers(len(tones))] * rng.uniform(0.85, 1.15)
+        for grow, light, off in ((1.0, 0.6, 0.0), (0.86, 1.0, -0.16), (0.42, 1.2, -0.34)):
+            pts = [(x + off * r + grow * r * (np.cos(a) * np.cos(turn) - 0.55 * np.sin(a) * np.sin(turn)),
+                    y + off * r + grow * r * (np.cos(a) * np.sin(turn) + 0.55 * np.sin(a) * np.cos(turn))) for a in np.linspace(0, 2 * np.pi, 12)]
+            for dx in (0, big):
+                for dy in (0, big):
+                    draw.polygon([(px + dx, py + dy) for px, py in pts], fill=tuple(int(c) for c in np.clip(tone * light, 0, 255)))
+    cut = np.asarray(img, dtype=np.float64)[big // 2:big // 2 + big, big // 2:big // 2 + big]
+    return cut.reshape(size, over, size, over, 3).mean(axis=(1, 3))
+
+
+def stones(size, rng, count, low, high):
+    """Pebbles half in the ground: how much each pixel is in the light (+) or in a stone's shade (-), wrapped round the tile."""
+    acc = np.zeros((size, size))
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float64)
+    for _ in range(count):
+        x, y = rng.uniform(0, size, 2)
+        r = low + (high - low) * rng.random() ** 3
+        flat, tone = rng.uniform(0.6, 0.95), rng.uniform(-0.35, 0.55)
+        dx, dy = (xx - x + size / 2) % size - size / 2, ((yy - y + size / 2) % size - size / 2) / flat
+        d = np.sqrt(dx ** 2 + dy ** 2) / r
+        inside = smoothstep(1.05, 0.8, d)
+        under = smoothstep(1.55, 0.9, np.sqrt((dx - 0.35 * r) ** 2 + (dy - 0.45 * r) ** 2) / r)
+        acc = acc * (1 - inside) + inside * (tone - 0.6 * (dx + dy) / r * (d < 1.2)) - 0.6 * under * (1 - inside)
+    return acc
+
+
+def dirt(seed=14):
+    """A country road: packed earth with grit and a few pebbles."""
+    rng = np.random.default_rng(seed)
+    size = int(160 * LAND_SCALE)
+    grit = spectral((size, size), rng, beta=0.5, lo=8, hi=size / 3)
+    worn = spectral((size, size), rng, beta=2.4, lo=1, hi=16)
+    v = 0.055 * grit + 0.05 * worn + 0.19 * stones(size, rng, 210, 1.0 * LAND_SCALE, 4.2 * LAND_SCALE)
+    return hex_rgb("#C39A64") * (1 + v[..., None]) + np.array([0.0, 1.0, 3.0]) * worn[..., None]
+
+
+def sand(seed=31):
+    """The desert at night: ripples the wind left, and the grain of the sand."""
+    rng = np.random.default_rng(seed)
+    size = int(192 * LAND_SCALE)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float64) / size
+    bend = spectral((size, size), rng, beta=3.2, ax=1.0, ay=0.6, hi=6)
+    f = (yy * 15 + 0.3 * bend + 0.2 * np.sin(2 * np.pi * (2 * xx + yy))) % 1.0
+    ripple = smoothstep(0.0, 0.62, f) * (1 - smoothstep(0.66, 0.98, f))      # a long slope to the wind, a short one in its lee
+    grain = spectral((size, size), rng, beta=0.3, lo=12, hi=size / 2.6)
+    v = 0.17 * (ripple - ripple.mean()) + 0.075 * grain
+    return hex_rgb("#5A3D86") * (1 + v[..., None]) + np.array([10.0, 2.0, 6.0]) * (ripple - ripple.mean())[..., None] * 3
+
+
+def asphalt(seed=44):
+    """A boulevard: small stones in tar, here and there worn paler. Grey, so the drawing gives it its colour; cast iron is as rough."""
+    rng = np.random.default_rng(seed)
+    size = int(128 * LAND_SCALE)
+    chips = blur(rng.standard_normal((size, size)), 0.9)
+    chips /= chips.std()
+    fine = spectral((size, size), rng, beta=0.2, lo=20, hi=size / 2.4)
+    worn = spectral((size, size), rng, beta=2.4, lo=1, hi=12)
+    v = 0.2 * np.clip(chips - 0.5, 0, None) - 0.16 * np.clip(-chips - 0.7, 0, None) + 0.05 * fine + 0.04 * worn
+    return hex_rgb("#56565C") * (1 + v[..., None])
+
+
 def write(name, rgb, quality, alpha=None):
     os.makedirs(OUT, exist_ok=True)
     arr = np.clip(np.round(rgb), 0, 255).astype(np.uint8)
@@ -241,6 +355,11 @@ def write(name, rgb, quality, alpha=None):
 
 
 def main():
+    write("grass.webp", grass(), quality=58)
+    write("leaves.webp", leaves(), quality=60)
+    write("dirt.webp", dirt(), quality=60)
+    write("sand.webp", sand(), quality=58)
+    write("asphalt.webp", asphalt(), quality=58)
     write("card-stock.webp", paper(), quality=82)
     write("felt.webp", felt(), quality=78)
     planks = write("walnut-planks.webp", wood(), quality=72)

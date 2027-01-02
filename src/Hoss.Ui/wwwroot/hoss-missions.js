@@ -17,11 +17,10 @@ export function roadPicture(name, { done = 0, at: stop = done, letter = '' } = {
   return `<svg viewBox="0 0 390 760">${look.defs}${look.scenery(all)}${stops}<g data-marker="" transform="${placeMarker(stop)}">${look.marker(letter)}</g></svg>`;
 }
 
-/** A reward's picture `t` milliseconds in: mission 1 to 5. `stamp` is the one word drawn in the person's language. */
-export const rewardPicture = (name, mission, t, stamp = 'SET') => {
-  const look = lookOf(name);
-  return `<svg viewBox="0 0 390 520">${look.defs}${look.stage}${look.rewards[mission - 1](t, stamp)}</svg>`;
-};
+/** What moves in a reward, `t` milliseconds in: mission 1 to 5. `stamp` is the one word drawn in the person's language. */
+const moves = (name, mission, t, stamp) => lookOf(name).rewards[mission - 1](t, stamp);
+/** A reward's whole picture at that moment, over the table's own felt or grid (MissionReward.razor.css). */
+export const rewardPicture = (name, mission, t, stamp = 'SET') => `<svg viewBox="0 0 390 520">${lookOf(name).stage}<g data-moves="">${moves(name, mission, t, stamp)}</g></svg>`;
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const runs = new WeakMap();
@@ -70,10 +69,12 @@ export async function walk(host, from, to) {
   marker.setAttribute('transform', placeMarker(to));
 }
 
-/** Plays a mission's reward once; its last picture stays. */
+/** Plays a mission's reward once; its last picture stays. The textures stay put between frames, so the browser loads each once. */
 export function playReward(host, name, mission, stamp) {
   if (!host) return;
-  const show = t => { host.innerHTML = rewardPicture(name, mission, t, stamp); };
-  if (still()) { stop(host); show(STILL); }
-  else over(host, LASTS, k => show(k * LASTS));
+  stop(host);
+  const began = still() ? STILL : 0;
+  host.innerHTML = rewardPicture(name, mission, began, stamp);
+  const moving = host.querySelector('[data-moves]');
+  if (!began) over(host, LASTS, k => { moving.innerHTML = moves(name, mission, k * LASTS, stamp); });
 }

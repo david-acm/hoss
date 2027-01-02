@@ -1,6 +1,7 @@
 // The mission path and its rewards (hoss-missions.js): the drawings are text, so they are read here as text, at every moment.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fresh } from './fresh.mjs';
 
@@ -17,7 +18,11 @@ function sound(svg, what) {
   }
   assert.deepEqual(open, [], what);
   for (const [, id] of svg.matchAll(/url\(#([\w-]+)\)/g)) assert.ok(svg.includes(`id="${id}"`), `${what}: #${id}`);
+  for (const [, href] of svg.matchAll(/<image href="([^"]+)"/g)) assert.ok(served(href), `${what}: ${href}`);
 }
+
+/** The textures are this app's own files, asked for from the site's root. */
+const served = href => href.startsWith('/_content/Hoss.Ui/textures/') && existsSync(new URL(`../../src/Hoss.Ui/wwwroot/${href.slice('/_content/Hoss.Ui/'.length)}`, import.meta.url));
 
 test('the road is drawn in both looks, however far the learner is', async () => {
   const { roadPicture } = await fresh('hoss-missions.js');
@@ -25,6 +30,23 @@ test('the road is drawn in both looks, however far the learner is', async () => 
     for (let done = 0; done <= 5; done++) sound(roadPicture(look, { done, letter: 'Á' }), `${look}, ${done} done`);
   assert.notEqual(roadPicture('country', { done: 1 }), roadPicture('vegas', { done: 1 }));
   assert.equal(roadPicture('another', { done: 1 }), roadPicture('country', { done: 1 }), 'a look with no road of its own takes the country one');
+});
+
+const texturesOf = svg => [...svg.matchAll(/textures\/([\w-]+)\.webp/g)].map(m => m[1]).sort();
+
+test('what the table is made of is drawn with the table\'s own textures, and the land with its own', async () => {
+  const { roadPicture, rewardPicture } = await fresh('hoss-missions.js');
+  const road = texturesOf(roadPicture('country', { done: 1 }));
+  for (const name of ['walnut-planks', 'card-stock', 'grass', 'leaves', 'dirt']) assert.ok(road.includes(name), name);
+  const boulevard = texturesOf(roadPicture('vegas', { done: 1 }));
+  for (const name of ['sand', 'asphalt']) assert.ok(boulevard.includes(name), name);
+  for (let mission = 1; mission <= 5; mission++) {
+    const reward = rewardPicture('country', mission, 2700);
+    if (mission !== 3) assert.match(reward, /fill="url\(#m-stock\)"/, `mission ${mission}'s cards are on the card stock`);   // that one is a flag
+    assert.ok(!texturesOf(reward).includes('grass'), 'a reward loads no more than it draws with');
+  }
+  assert.deepEqual(texturesOf(rewardPicture('vegas', 1, 2700)), [], 'neon\'s table has no textures, so its cards have none');
+  assert.match(await readFile(new URL('../../src/Hoss.Ui/Components/FirstGame/MissionReward.razor.css', import.meta.url), 'utf8'), /\.reward \{[^}]*background: var\(--hoss-table\);/, 'a reward lies on the table\'s felt, or its grid');
 });
 
 test('the land goes on past the path on both sides, drawn once and mirrored', async () => {
@@ -98,9 +120,10 @@ test('the marker walks along the road from one stop to the next', async () => {
 
 /** A host that keeps what was put in it, and the two things a walk moves. */
 function host() {
-  const moved = { marker: [], sign: [] };
+  const moved = { marker: [], sign: [], picture: [] };
   const piece = list => ({ setAttribute: (_, value) => list.push(value) });
-  return { moved, innerHTML: '', querySelector: s => s === '[data-marker]' ? piece(moved.marker) : piece(moved.sign) };
+  const picture = { set innerHTML(value) { moved.picture.push(value); } };
+  return { moved, innerHTML: '', querySelector: s => s === '[data-moves]' ? picture : s === '[data-marker]' ? piece(moved.marker) : piece(moved.sign) };
 }
 
 /** A page whose frames come when the test says so. */
@@ -126,10 +149,14 @@ function page(still) {
 test('a reward plays once, and its last picture stays', async () => {
   const clock = page(false), at = host();
   const { LASTS, playReward, rewardPicture } = await fresh('hoss-missions.js');
-  playReward(at, 'vegas', 5, 'SET');
-  assert.equal(at.innerHTML, rewardPicture('vegas', 5, 0));
+  const [first, last] = [0, LASTS].map(t => rewardPicture('country', 5, t));
+  playReward(at, 'country', 5, 'SET');
+  assert.equal(at.innerHTML, first);
   await clock.run(LASTS + 100);
-  assert.equal(at.innerHTML, rewardPicture('vegas', 5, LASTS));
+  assert.ok(at.moved.picture.length > 30);
+  assert.ok(last.includes(`<g data-moves="">${at.moved.picture.at(-1)}</g>`));
+  assert.equal(at.innerHTML, first, 'only what moves is drawn again: the textures are loaded once');
+  assert.ok(at.moved.picture.every(drawn => !drawn.includes('<image')));
 });
 
 test('with less motion a reward is its still picture, and the marker is simply there', async () => {
@@ -140,7 +167,7 @@ test('with less motion a reward is its still picture, and the marker is simply t
   playReward(at, 'country', 2, 'SET');
   assert.equal(at.innerHTML, rewardPicture('country', 2, STILL));
   await walk(at, 1, 2);
-  assert.deepEqual(at.moved, { marker: [placeMarker(2)], sign: [] });
+  assert.deepEqual(at.moved, { marker: [placeMarker(2)], sign: [], picture: [] });
 });
 
 test('the sign jumps, then the marker walks on; leaving the page ends it', async () => {

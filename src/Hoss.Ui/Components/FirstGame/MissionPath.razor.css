@@ -184,7 +184,7 @@
   outline-style: solid;
   outline-color: var(--hoss-primary);
   outline-offset: 2px;
-  box-shadow: var(--hoss-ring-live);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-ring-live);   /* as the table's main button once it can be pressed */
   animation: plate-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out 3;
 }
 
