@@ -122,7 +122,7 @@
   }
   else if (_scene == Scene.Reward)
   {
-    <MissionReward Mission="_mission" Look="@Look">
+    <MissionReward Mission="_mission" Look="@Look" First="_first">
       @if (_waiting)
       {
         <button type="button" class="main on" data-testid="learn-continue" data-coach="focus" @onclick="Continue">@W.FirstGame.Continue</button>
@@ -274,7 +274,7 @@
 
   private readonly IReadOnlySet<Card> _none = new HashSet<Card>();
   /// <summary>The two cards that beat the queen: either wins the first trick, and the other one is played later.</summary>
-  private readonly IReadOnlySet<Card> _openers = new HashSet<Card> { FirstGameScript.FirstTrick(FirstGameTake.Written).Cards[2], FirstGameScript.FirstTrick(FirstGameTake.KingFirst).Cards[2] };
+  private readonly IReadOnlySet<Card> _openers = new HashSet<Card> { FirstGameScript.WonWith(FirstGameTake.Written), FirstGameScript.WonWith(FirstGameTake.KingFirst) };
   /// <summary>The things tapped so far in this mission, for BACK: where each was asked.</summary>
   private readonly Stack<LessonStop> _past = new();
   private readonly NextCue _nextCue = new();
@@ -354,7 +354,7 @@
     _name = Session.Name;
     _place = await Lesson.RecallAsync();
     if (_place is { } place)
-      _first = place.KingFirst ? FirstGameTake.KingFirst : FirstGameTake.Written;
+      _first = place.First;
     if (FromMission is { } mission && mission >= 1 && mission <= FirstGameScript.Missions.Count)
       _ = SitDownAsync(mission);
     else if (_place is null)
@@ -380,7 +380,7 @@
   {
     if (_cards != 2 || card is null || !_openers.Contains(card))
       return;
-    _first = card == FirstGameScript.FirstTrick(FirstGameTake.KingFirst).Cards[2] ? FirstGameTake.KingFirst : FirstGameTake.Written;
+    _first = card == FirstGameScript.WonWith(FirstGameTake.KingFirst) ? FirstGameTake.KingFirst : FirstGameTake.Written;
     if (_place is null)
       _ = Usage.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
     _cards = 3;
@@ -466,7 +466,7 @@
     (_at, _answer, _aside) = (0, 0, null);
     if (MovesOn)
     {
-      _first = _place!.KingFirst ? FirstGameTake.KingFirst : FirstGameTake.Written;
+      _first = _place!.First;
       if (_place.Open is { } open)
       {
         (_at, _answer, _aside) = open.Now;

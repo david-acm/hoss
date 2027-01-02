@@ -113,7 +113,7 @@ const scenery = lit => `<rect x="-1110" y="-400" width="2610" height="660" fill=
 const KEYSTONE = 'M-26 -31H26V-25H31L25 31H-25L-31 -25H-26Z';
 const LOCK = '<rect x="-11" y="-3" width="22" height="18" rx="3" fill="#C9CFC8"/><path d="M-7 -3V-9a7 7 0 0 1 14 0V-3" fill="none" stroke="#C9CFC8" stroke-width="4"/><circle cy="5" r="3" fill="#48524C"/>';
 const ICONS = [
-  at(0, 1, [-14, -5, 4, 13].map((r, i) => at(i * 4 - 6, 0, card(['10D', 'QD', '9D', 'AD'][i], 21), { r })).join('')),
+  (won = 'AD') => at(0, 1, [-14, -5, 4, 13].map((r, i) => at(i * 4 - 6, 0, card(['10D', 'QD', '9D', won][i], 21), { r })).join('')),
   at(0, 5, suit('H', 0, 3, 34, PINK)) + crown(0, -5, 24, 'url(#m-letter)', '#3A2610'),
   flag(-8, 22, 42, '3', { fill: US, pole: INK, ink: WOOD, cloth: 'm-cloth' }),
   `<path d="M-6 22V4L-2 0" stroke="${INK}" stroke-width="3.4" fill="none"/>` + at(3, 3, `<path d="M0 0L22 12" stroke="${INK}" stroke-width="3.4"/>` + at(11, 6, `<path d="M0 0L-5 15L13 21L17 8Z" fill="${THEM}"/>` + letters('4', 6, 15, 11, WOOD))),
@@ -121,10 +121,10 @@ const ICONS = [
 ];
 
 // Made as the logo is (Components/Logo): a rim of brass, its field, a thin line in it, and rivets; one still locked is bare iron.
-const stop = (i, state) => ground(4, 33, 36, 9)
+const stop = (i, state, won) => ground(4, 33, 36, 9)
   + `<path d="${KEYSTONE}" fill="url(#m-${state === 'later' ? 'iron' : 'plate'})" stroke="${state === 'later' ? '#2A312D' : '#6E4A18'}" stroke-width=".8"/>`
   + (state === 'later' ? `<path d="${KEYSTONE}" fill="url(#m-cast)" opacity=".4"/><path d="${KEYSTONE}" transform="scale(.86)" fill="#3C4741"/><path d="${KEYSTONE}" transform="scale(.86)" fill="url(#m-cast)" opacity=".35"/>` : `<path d="${KEYSTONE}" transform="scale(.86)" fill="${NAVY}"/>`)
-  + `<path d="${KEYSTONE}" transform="scale(.77)" fill="none" stroke="${state === 'later' ? '#76827A' : '#F2D27E'}" stroke-width=".9" opacity=".8"/>${[[-20, -19], [20, -19], [-17, 21], [17, 21]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${state === 'later' ? '#9AA39B' : 'url(#m-rivet)'}"/>`).join('')}${state === 'later' ? LOCK : ICONS[i]}`;
+  + `<path d="${KEYSTONE}" transform="scale(.77)" fill="none" stroke="${state === 'later' ? '#76827A' : '#F2D27E'}" stroke-width=".9" opacity=".8"/>${[[-20, -19], [20, -19], [-17, 21], [17, 21]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${state === 'later' ? '#9AA39B' : 'url(#m-rivet)'}"/>`).join('')}${state === 'later' ? LOCK : i ? ICONS[i] : ICONS[0](won)}`;
 
 /** The light behind the next one. */
 const glow = '<circle r="58" fill="url(#m-glow)"/>';
@@ -146,8 +146,8 @@ const LOOPS = ['M-4 4L-26 56L-15 49L-8 52L2 8Z', 'M4 4L26 56L17 49L10 54L-2 8Z',
 const BOW = `${LOOPS.map(d => `<path d="${d}" fill="#000" opacity=".2" transform="translate(0 4)"/><path d="${d}" fill="${US}"/><path d="${d}" fill="url(#m-satin)"/>`).join('')}<path d="M-46 0Q-26 -4 -9 0M46 0Q26 -4 9 0M-44 7Q-26 6 -9 2M44 7Q26 6 9 2" stroke="#2E5A7C" stroke-width="1.6" fill="none" opacity=".45" stroke-linecap="round"/><rect x="-11" y="-12" width="22" height="25" rx="8" fill="${US}"/><rect x="-11" y="-12" width="22" height="25" rx="8" fill="url(#m-satin)"/><path d="M-5 -10V11M5 -10V11" stroke="#2E5A7C" stroke-width="1.3" opacity=".35"/>`;
 
 const rewards = [
-  t => {   // four cards fly in and are tied up: one trick, yours
-    const all = ['10D', 'QD', '9D', 'AD'], from = [[-60, 60], [450, 80], [-60, 560], [450, 600]], up = spring(part(t, 1250, 1900)), tie = out(part(t, 900, 1250));
+  (t, word, won = 'AD') => {   // four cards fly in and are tied up: one trick, yours
+    const all = ['10D', 'QD', '9D', won], from = [[-60, 60], [450, 80], [-60, 560], [450, 600]], up = spring(part(t, 1250, 1900)), tie = out(part(t, 900, 1250));
     return rays(t, 195, 260) + at(195, 260, all.map((c, i) => { const k = out(part(t, i * 130, 520 + i * 130)); return at(mix(from[i][0] - 195, (i - 1.5) * 25, k), mix(from[i][1] - 260, 0, k), card(c, 132), { r: mix(160 * (i % 2 ? 1 : -1), (i - 1.5) * 9, k) }); }).join('')
       + (tie > 0 ? `<rect x="${n(-112 * tie)}" y="29" width="${n(224 * tie)}" height="24" rx="2" fill="#000" opacity=".22"/><rect x="${n(-112 * tie)}" y="25" width="${n(224 * tie)}" height="24" rx="1.5" fill="${US}"/><rect x="${n(-112 * tie)}" y="25" width="${n(224 * tie)}" height="24" rx="1.5" fill="url(#m-satin)"/>` : '')
       + at(0, 37, BOW, { s: up }), { s: 1 + .06 * Math.sin(part(t, 1250, 1600) * Math.PI) })

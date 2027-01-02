@@ -106,6 +106,22 @@ test('nothing is left in the air on a reward\'s last picture, which stays', asyn
       assert.equal(pieces(rewardPicture(look, mission, LASTS)), pieces(rewardPicture(look, mission, LASTS * 2)), `${look} ${mission}`);
 });
 
+test('the first trick is shown with the card it was won with, in its reward and on its sign', async () => {
+  const { LASTS, rewardPicture, roadPicture } = await fresh('hoss-missions.js');
+  const ranks = svg => [...svg.matchAll(/>(10|[9JQKA])<\/text>/g)].map(m => m[1]);
+  for (const look of LOOKS) {
+    for (const [won, rank] of [['KD', 'K'], ['AD', 'A']]) {
+      assert.deepEqual(ranks(rewardPicture(look, 1, LASTS, 'SET', won)), ['10', 'Q', '9', rank], `${look}: the reward with ${won}`);
+      for (const done of [0, 1]) assert.deepEqual(ranks(roadPicture(look, { done, won })).slice(0, 4), ['10', 'Q', '9', rank], `${look}: the sign with ${won}, ${done} done`);
+    }
+    assert.equal(rewardPicture(look, 1, LASTS), rewardPicture(look, 1, LASTS, 'SET', 'AD'), 'the ace where nobody says');
+    // While a deploy is under way an older hoss-missions.js, which says no card, may come with these drawings.
+    const drawings = (await fresh(`hoss-missions-${look}.js`))[look];
+    assert.deepEqual(ranks(drawings.rewards[0](LASTS, 'SET')), ['10', 'Q', '9', 'A'], look);
+    assert.deepEqual(ranks(drawings.stop(0, 'done')), ['10', 'Q', '9', 'A'], look);
+  }
+});
+
 test('the broken promise wears the word of the page\'s language', async () => {
   const { STILL, rewardPicture } = await fresh('hoss-missions.js');
   for (const look of LOOKS) assert.match(rewardPicture(look, 4, STILL, 'HUNDIDOS'), />HUNDIDOS</);
@@ -181,6 +197,15 @@ test('a reward plays once, and its last picture stays', async () => {
   assert.ok(last.includes(`<g data-moves="">${at.moved.picture.at(-1)}</g>`));
   assert.equal(at.innerHTML, first, 'only what moves is drawn again: the textures are loaded once');
   assert.ok(at.moved.picture.every(drawn => !drawn.includes('<image')));
+});
+
+test('a reward keeps the winning card while it moves', async () => {
+  const clock = page(false), at = host();
+  const { LASTS, playReward } = await fresh('hoss-missions.js');
+  playReward(at, 'country', 1, 'SET', 'KD');
+  assert.match(at.innerHTML, />K<\/text>/);
+  await clock.run(LASTS + 100);
+  assert.ok(at.moved.picture.length > 30 && at.moved.picture.every(drawn => drawn.includes('>K</text>') && !drawn.includes('>A</text>')));
 });
 
 test('with less motion a reward is its still picture, and the marker is simply there', async () => {

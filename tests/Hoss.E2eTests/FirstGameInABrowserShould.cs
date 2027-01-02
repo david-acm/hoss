@@ -99,6 +99,36 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       .Append(PlayTheMissionAsync(3, Sizes.Single(s => s.Name == another), itsLanguage, theme: null)));
   }
 
+  /// <summary>Someone who wins the first trick with the king sees the king in the first reward, in either look and language.</summary>
+  [Theory]
+  [InlineData(null, null)]
+  [InlineData("es", "neon")]
+  public async Task RewardTheKingWhereTheKingWon(string? language, string? theme)
+  {
+    using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish);
+    await using var context = await ContextAsync(390, 844, language);
+    var page = await OpenAsync(context, "/learn", theme: theme);
+    var king = page.Locator("[data-testid=hand] [data-testid=card-KD]:not([disabled])");
+    await king.ClickAsync(new() { Timeout = 30_000 });
+    await page.Locator("[data-testid=learn-go-on]").ClickAsync(new() { Timeout = 30_000 });
+    await page.Locator("[data-testid=mission-1]").ClickAsync(new() { Timeout = 30_000 });
+    for (var taps = 1; !await page.Locator("[data-testid=learn-reward]").IsVisibleAsync(); taps++)
+    {
+      taps.Should().BeLessThan(15, "a mission is a few taps, NEXT's among them");
+      await page.Locator(Tap).First.WaitForAsync(new() { Timeout = 60_000 });
+      if (await page.Locator("[data-testid=learn-reward]").IsVisibleAsync())
+        break;
+      var step = await page.Locator("[data-testid=learn]").GetAttributeAsync("data-step");
+      await page.Locator(Tap).Last.ClickAsync();
+      await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
+    }
+
+    await page.Locator("[data-testid=learn-reward] .picture text").First.WaitForAsync(new() { Timeout = 30_000 });
+    (await page.Locator("[data-testid=learn-reward] .picture text").AllTextContentsAsync()).Should().Equal("10", "Q", "9", "K");
+    await page.Locator("[data-testid=learn-continue]").WaitForAsync(new() { Timeout = 30_000 });
+    await SaveAndCheckAsync(page, "71-mission1-reward-king", string.Join('-', new[] { language ?? "en", theme ?? "wood" }));
+  }
+
   private async Task PlayTheMissionAsync(int mission, (string Name, int Width, int Height) size, string? language, string? theme)
   {
     await using var context = await ContextAsync(size.Width, size.Height, language);
