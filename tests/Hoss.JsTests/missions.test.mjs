@@ -64,10 +64,20 @@ test('the land goes on past the path on both sides, drawn once and mirrored', as
   }
 });
 
+test('the next sign has a light behind it, and no border of its own: that is its button\'s', async () => {
+  const { roadPicture } = await fresh('hoss-missions.js');
+  for (const look of LOOKS)
+    for (let done = 0; done <= 5; done++) {
+      const road = roadPicture(look, { done }), lit = road.split(/fill="url\(#[mv]-glow\)"\/><\/g><\/g><g data-stop="/);
+      assert.equal(lit.length - 1, done < 5 ? 1 : 0, `${look}, ${done} done`);
+      if (done < 5) assert.equal(lit[1][0], `${done + 1}`, 'behind the next one, outside its sign');
+    }
+});
+
 test('the end of the road lights up with the last mission', async () => {
   const { roadPicture } = await fresh('hoss-missions.js');
   for (const look of LOOKS) {
-    const scenery = done => roadPicture(look, { done }).split('<g data-stop')[0];
+    const scenery = done => roadPicture(look, { done }).split(/<g data-(?:light|stop)/)[0];
     assert.equal(scenery(0), scenery(4));
     assert.notEqual(scenery(4), scenery(5));
   }

@@ -121,11 +121,13 @@ const ICONS = [
 ];
 
 // Made as the logo is (Components/Logo): a rim of brass, its field, a thin line in it, and rivets; one still locked is bare iron.
-const stop = (i, state) => ground(4, 33, 40, 9)
-  + (state === 'now' ? '<circle r="58" fill="url(#m-glow)"/>' : '')
+const stop = (i, state) => ground(4, 33, 36, 9)
   + `<path d="${KEYSTONE}" fill="url(#m-${state === 'later' ? 'iron' : 'plate'})" stroke="${state === 'later' ? '#2A312D' : '#6E4A18'}" stroke-width=".8"/>`
   + (state === 'later' ? `<path d="${KEYSTONE}" fill="url(#m-cast)" opacity=".4"/><path d="${KEYSTONE}" transform="scale(.86)" fill="#3C4741"/><path d="${KEYSTONE}" transform="scale(.86)" fill="url(#m-cast)" opacity=".35"/>` : `<path d="${KEYSTONE}" transform="scale(.86)" fill="${NAVY}"/>`)
   + `<path d="${KEYSTONE}" transform="scale(.77)" fill="none" stroke="${state === 'later' ? '#76827A' : '#F2D27E'}" stroke-width=".9" opacity=".8"/>${[[-20, -19], [20, -19], [-17, 21], [17, 21]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="${state === 'later' ? '#9AA39B' : 'url(#m-rivet)'}"/>`).join('')}${state === 'later' ? LOCK : ICONS[i]}`;
+
+/** The light behind the next one. */
+const glow = '<circle r="58" fill="url(#m-glow)"/>';
 
 const marker = letter => `${ground(0, 24, 12, 3)}<path d="M0 22L-7 12H7Z" fill="${BRASS}" stroke="#3A2610" stroke-width="1.5"/><circle r="17" fill="url(#m-plate)" stroke="#3A2610" stroke-width="2"/><circle r="13.5" fill="url(#m-brass)"/><path d="M-12.4 -2A12.5 12.5 0 0 1 12.4 -2" fill="none" stroke="#FFF6D6" stroke-width="1.4"/><path d="M-12.4 2.4A12.5 12.5 0 0 0 12.4 2.4" fill="none" stroke="#A57A32" stroke-width="1.6"/>${letters(letter, 0, 6, 16, WOOD)}`;
 
@@ -181,4 +183,4 @@ const rewards = [
   },
 ];
 
-export const country = { defs, scenery, stop, marker, rewards, stage: `<defs>${shared}</defs>` };   // the felt itself is the page's (MissionReward.razor.css)
+export const country = { defs, scenery, stop, glow, marker, rewards, stage: `<defs>${shared}</defs>` };   // the felt itself is the page's (MissionReward.razor.css)

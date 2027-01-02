@@ -144,7 +144,10 @@ const ICONS = [
 const COLOURS = ['#0091C7', '#C4164A', '#1C8F4E', '#B0268A', '#8A5B00'];
 
 const stop = (i, state) => `${pool(0, 33, 40, 9, state === 'later' ? '#000' : state === 'now' ? YELLOW : CYAN, .7)}`
-  + (state === 'now' ? '<circle r="54" fill="url(#v-glow)"/>' : '') + chip(32, state === 'later' ? '#4B4580' : COLOURS[i], state === 'later' ? '#8D86C4' : WHITE) + (state === 'later' ? LOCK : ICONS[i]);
+  + chip(32, state === 'later' ? '#4B4580' : COLOURS[i], state === 'later' ? '#8D86C4' : WHITE) + (state === 'later' ? LOCK : ICONS[i]);
+
+/** The light behind the next one. */
+const glow = '<circle r="54" fill="url(#v-glow)"/>';
 
 const marker = letter => `<path d="M0 23L-7 12H7Z" fill="${YELLOW}"/><circle r="21" fill="${YELLOW}" opacity=".22"/><circle r="17" fill="url(#v-gold)" stroke="${NIGHT}" stroke-width="2"/><circle r="16" fill="url(#v-round)" opacity=".7"/>${letters(letter, 1, 7, 15, NIGHT)}`;
 
@@ -215,4 +218,4 @@ const rewards = [
   },
 ];
 
-export const vegas = { defs, scenery, stop, marker, rewards, stage: `<defs>${shared}</defs>` };   // the grid itself is the page's (MissionReward.razor.css)
+export const vegas = { defs, scenery, stop, glow, marker, rewards, stage: `<defs>${shared}</defs>` };   // the grid itself is the page's (MissionReward.razor.css)

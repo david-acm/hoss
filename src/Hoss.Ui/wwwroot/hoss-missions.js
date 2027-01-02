@@ -13,7 +13,7 @@ export const LASTS = 3700, STILL = 2700;
 /** The road with `done` of its five missions finished and the marker `at` stops along. */
 export function roadPicture(name, { done = 0, at: stop = done, letter = '' } = {}) {
   const look = lookOf(name), all = done >= 5;
-  const stops = STOPS.slice(0, 5).map(([x, y], i) => `<g data-stop="${i + 1}">${at(x, y, look.stop(i, i < done ? 'done' : i === done ? 'now' : 'later'), { s: SIZES[i] })}</g>`).join('');
+  const stops = STOPS.slice(0, 5).map(([x, y], i) => `${i === done ? `<g data-light="">${at(x, y, look.glow, { s: SIZES[i] })}</g>` : ''}<g data-stop="${i + 1}">${at(x, y, look.stop(i, i < done ? 'done' : i === done ? 'now' : 'later'), { s: SIZES[i] })}</g>`).join('');
   return `<svg viewBox="0 0 390 760">${look.defs}${look.scenery(all)}${stops}<g data-marker="" transform="${placeMarker(stop)}">${look.marker(letter)}</g></svg>`;
 }
 
