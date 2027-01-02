@@ -150,6 +150,9 @@ public static class FirstGameScript
   /// <summary>The first trick on the first screen: before the learner's card, and after the last one.</summary>
   public static FirstGameTrick FirstTrick(FirstGameTake take) => Of(1, take).Tricks[0];
 
+  /// <summary>The learner's own card in it, which won it: the ace, or the king.</summary>
+  public static Card WonWith(FirstGameTake take) => FirstTrick(take).Cards[2];
+
   private static IReadOnlyList<FirstGameLook> Cards(string cards) => FirstGameLook.Cards(cards);
 
   private static IReadOnlyList<FirstGameLook> On(FirstGameSpot spot, int at = 0) => [new(spot, at)];

@@ -77,7 +77,7 @@
   private ElementReference _map;
   private ElementReference _scenery;
   private IJSObjectReference? _script;
-  private (string Look, int Done)? _drawn;
+  private (string Look, int Done, FirstGameTake First)? _drawn;
 
   private string Under(FirstGameMission mission, string state) => state switch
   {
@@ -89,13 +89,13 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    if (_drawn == (Look, Place.Done))
+    if (_drawn == (Look, Place.Done, Place.First))
       return;
-    _drawn = (Look, Place.Done);
+    _drawn = (Look, Place.Done, Place.First);
     try
     {
       _script ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-missions.js");
-      await _script.InvokeVoidAsync("drawRoad", _scenery, Look, new { done = Place.Done, at = firstRender ? From ?? Place.Done : Place.Done, letter = FirstLetter(Name) });
+      await _script.InvokeVoidAsync("drawRoad", _scenery, Look, new { done = Place.Done, at = firstRender ? From ?? Place.Done : Place.Done, letter = FirstLetter(Name), won = FirstGameScript.WonWith(Place.First).ToString() });
       if (!firstRender)
         return;
       await _script.InvokeVoidAsync("bringToStop", _map);

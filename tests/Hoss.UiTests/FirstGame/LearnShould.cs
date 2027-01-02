@@ -429,6 +429,90 @@ public sealed class LearnShould : UiTest
     Said(cut).Should().Be("You won, so you start again. Try your Ace of ♦\ufe0e.");
   }
 
+  /// <summary>The first mission's reward, and its sign on the road from then on, have the learner's own winning card in them.</summary>
+  [Theory]
+  [InlineData("KD", "wood", "country", "en")]
+  [InlineData("KD", "neon", "vegas", "es")]
+  [InlineData("KD", "neon", "vegas", "en")]
+  [InlineData("KD", "wood", "country", "es")]
+  [InlineData("AD", "wood", "country", "es")]
+  [InlineData("AD", "neon", "vegas", "en")]
+  public void ShowTheCardTheyWonWithInTheFirstReward(string card, string theme, string look, string language)
+  {
+    var words = language == "es" ? Words.Spanish : Words.English;
+    Services.GetRequiredService<Hoss.Ui.Theme.ThemeService>().Select(theme);
+    var drawing = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js");
+    drawing.Mode = JSRuntimeMode.Loose;
+    Session.Name = "Ann";
+    var cut = Opened(words);
+    NextTap(cut);
+
+    cut.Find($"[data-testid=hand] [data-testid=card-{card}]").Click();
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
+
+    drawing.Invocations["playReward"].Single().Arguments.Skip(1).Should().Equal(look, 1, words.FirstGame.SetStamp, card);
+    NextTap(cut).Click();
+    cut.WaitForAssertion(() => WonOn(drawing.Invocations["drawRoad"].Last()).Should().Be(card));
+  }
+
+  /// <summary>Played again with the other card, the reward has that one; the road keeps the one they first won with.</summary>
+  [Fact]
+  public void ShowTheOtherCardWhenTheyPlayAgainWithIt()
+  {
+    var drawing = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js");
+    drawing.Mode = JSRuntimeMode.Loose;
+    var cut = BackAt(Done(1) with { KingFirst = true });
+    WonOn(drawing.Invocations["drawRoad"].Single()).Should().Be("KD");
+
+    cut.Find("[data-testid=mission-1]").Click();
+    NextTap(cut);
+    cut.Find("[data-testid=hand] [data-testid=card-AD]").Click();
+    PlayUntil(cut, () => SceneOf(cut) == "Reward");
+
+    drawing.Invocations["playReward"].Single().Arguments[4].Should().Be("AD");
+    NextTap(cut).Click();
+    cut.WaitForAssertion(() => drawing.Invocations["drawRoad"].Should().HaveCount(2));
+    WonOn(drawing.Invocations["drawRoad"].Last()).Should().Be("KD");
+  }
+
+  /// <summary>The page is reloaded halfway through the first mission: the card they won with is in what the device keeps.</summary>
+  [Fact]
+  public void KeepTheWinningCardThroughAReload()
+  {
+    var drawing = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js");
+    drawing.Mode = JSRuntimeMode.Loose;
+    Session.Name = "Ann";
+    var cut = Opened();
+    NextTap(cut);
+    cut.Find("[data-testid=hand] [data-testid=card-KD]").Click();
+    PlayUntil(cut, () => SceneOf(cut) == "Table");
+    TapNext(cut);
+    NextTap(cut);
+    var kept = Kept();
+    kept.Should().Match<LessonPlace>(p => p.KingFirst && p.Done == 0 && p.Open != null);
+
+    var again = BackAt(kept);
+    PlayUntil(again, () => SceneOf(again) == "Reward");
+
+    drawing.Invocations["playReward"].Single().Arguments[4].Should().Be("KD");
+  }
+
+  /// <summary>Another tab's place can take over, and with it the card that tab won with: the sign follows.</summary>
+  [Fact]
+  public void DrawTheSignAnewWhenItsCardChanges()
+  {
+    var drawing = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js");
+    drawing.Mode = JSRuntimeMode.Loose;
+    var path = Render<Hoss.Ui.Components.MissionPath>(p => p.Add(c => c.Look, "country").Add(c => c.Place, new LessonPlace { KingFirst = true }));
+    WonOn(drawing.Invocations["drawRoad"].Single()).Should().Be("KD");
+
+    path.Render(p => p.Add(c => c.Place, new LessonPlace()));
+
+    path.WaitForAssertion(() => WonOn(drawing.Invocations["drawRoad"].Last()).Should().Be("AD"));
+  }
+
+  private static object? WonOn(JSRuntimeInvocation drawn) => drawn.Arguments[2]!.GetType().GetProperty("won")!.GetValue(drawn.Arguments[2]);
+
   /// <summary>Each answer to "how many can your team win?": why 3 is a good one, and 3 is what the team promises.</summary>
   [Theory]
   [InlineData(Bid.Three, "so 3 fits")]
@@ -844,7 +928,7 @@ public sealed class LearnShould : UiTest
     cut.WaitForAssertion(() => drawing.Invocations["drawRoad"].Last().Arguments[1].Should().Be("vegas"));
     cut.Find("[data-testid=mission-2]").Click();
     PlayUntil(cut, () => SceneOf(cut) == "Reward");
-    drawing.Invocations["playReward"].Single().Arguments.Skip(1).Should().Equal("vegas", 2, "SET");
+    drawing.Invocations["playReward"].Single().Arguments.Skip(1).Should().Equal("vegas", 2, "SET", "AD");
     NextTap(cut).Click();
     drawing.Invocations["walk"].Should().BeEmpty("the marker stands where it stood");
   }
