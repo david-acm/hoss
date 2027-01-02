@@ -309,7 +309,7 @@ flowchart LR
 **How can we test each choice against the hidden cards?**
 
 ### Build step 3. Test every choice on the same deals
-**Fix:** deal **40 random hidden hands**. They are not fitted to the bids; that keeps this step simple and fast. Then try all 31 choices on each deal. HardBot assumes partner hands over their **strongest card of the requested suit** (or strongest card overall if they have none of it). Partner then sits out, HardBot leads, and all 6 tricks play out with MediumBot's rules.
+**Fix:** deal **40 random hidden hands**, fitted to the bids as in Phase 1. Then try all 31 choices on each deal. HardBot assumes partner hands over their **strongest card of the requested suit** (or strongest card overall if they have none of it). Partner then sits out, HardBot leads, and all 6 tricks play out with MediumBot's rules.
 **Example:**
 
 | Choices | Deals | Pretend hands |
@@ -345,7 +345,7 @@ If partner is asked for best hearts and holds ♥9, ♥J, ♥A, partner gives **
 
 **Outputs:** `Skip`, or a partner card request plus one card to discard.
 
-**Recap — Phase 2:** Always asking for best trump is too rigid → list all 31 choices → test each on the same 40 random deals, assuming partner gives their best match (1,240 pretend hands) → pick the most sweeps, with a fixed tie order → as the giver, hand over the strongest matching card.
+**Recap — Phase 2:** Always asking for best trump is too rigid → list all 31 choices → test each on the same 40 deals fitted to the bids, assuming partner gives their best match (1,240 pretend hands) → pick the most sweeps, with a fixed tie order → as the giver, hand over the strongest matching card.
 
 ---
 
@@ -432,4 +432,4 @@ Sum each card's points over the 180 deals.
 | **The 75% `Making` bar and 0-point `Worth` floor** | Bid higher only when at least 75% sure to make it; pass when even the lowest bid averages below 0. | Keeps HardBot from getting set too often. The earlier, bolder settings (60% and −0.5) won slightly more games against MediumBot but got set on about 25% of its bids instead of about 17%. | Lower bars bid more boldly; higher bars play safer. |
 | **Sample counts 60 / 40 / 180 and 40 fit tries** | 60 deals for bidding, 40 for the swap, 180 for card play; up to 40 reshuffles to fit the bids. | Balances accuracy against speed so the bot stays fast on a small server. In tests, more deals won more games for card play only. | More samples: steadier choices, slower play. |
 | **Assuming partner honors the swap request** | Pretend hands assume partner gives their best matching card. | That's what the bots do, and it keeps the test simple. | Under the rules a human partner may give any card, so a real swap can turn out worse. |
-| **Ignoring bid history in the swap and card play** | Only bidding fits deals to the bids; swap and play deals only respect card counts and voids. | Keeps sampling simple and fast. | Using the bid clues could narrow the hidden deals further. |
+| **Ignoring bid history in card play** | Bidding and the swap fit deals to the bids; play deals only respect card counts and voids. | Keeps sampling simple and fast. | Using the bid clues could narrow the hidden deals further. |

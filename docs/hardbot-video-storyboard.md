@@ -58,15 +58,15 @@ Every number below matches the code (`HardBot.cs`, `Auction.cs`, `Playout.cs`, `
 **Script beats**
 1. (4–11 s) *"How would you build the Hoss swap? Simplest: always ask for partner's best trump. Problem: sometimes skipping, another ask, or another discard is better. How can we compare all the choices fairly?"*
 2. (11–20 s) *"List every choice: skip, or one of 5 asks (best trump, best card, or best of each of the 3 side suits, the suits that aren't trump), each with one of 6 discards. 31 choices. Problem: a list doesn't say which is best, and that depends on hidden cards. How can we test each choice?"* On screen: "1 skip + 5 × 6 = 31".
-3. (20–28 s) *"Deal 40 random hands. This time, no fitting to the bids. Problem: the deals alone say nothing yet. How do we test each choice on them?"*
+3. (20–28 s) *"Deal 40 random hands, fitted to the bids as before. Problem: the deals alone say nothing yet. How do we test each choice on them?"*
 4. (28–38 s) *"Try every choice on every deal. Assume partner gives their strongest matching card, partner sits out, and the hand plays out. 31 × 40 = 1,240 pretend hands. Problem: each hand ends with a result. What should count as success?"* On screen: "31 × 40 = 1,240".
 5. (38–48 s) *"Count sweeps, all 6 tricks won. Skip: 18. Best trump, cheapest discard: 26. Best card: 22. Pick 26. Ties go to skip first."* On screen: bar chart of sweeps per choice (Skip 18, best trump 26, best card 22), with 26 highlighted.
 6. (48–55 s) **Recap:** *"List, test, count, pick. And when HardBot gives a card as partner, it gives the strongest matching card."*
 
 **Flow graphic:**
-`Inputs: 6 cards, trump` → `31 choices` → `40 random deals` → `1,240 pretend hands (partner gives best match, sits out)` → `Count sweeps` → `Output: Skip, or ask + discard`.
+`Inputs: 6 cards, trump` → `31 choices` → `40 deals fitted to the bids` → `1,240 pretend hands (partner gives best match, sits out)` → `Count sweeps` → `Output: Skip, or ask + discard`.
 
-**Marble animation:** 40 marbles drop into a tray (no fit check, all one color). The tray is copied into 31 rows, one per choice; each marble flashes a check (sweep) or cross. Row counters tick up; row "best trump" reaches 26 and lights up.
+**Marble animation:** 40 marbles drop into a tray (each fits the bids, all one color). The tray is copied into 31 rows, one per choice; each marble flashes a check (sweep) or cross. Row counters tick up; row "best trump" reaches 26 and lights up.
 
 ---
 
@@ -80,7 +80,7 @@ Every number below matches the code (`HardBot.cs`, `Auction.cs`, `Playout.cs`, `
 3. (20–32 s) *"For each deal and each legal card, play that card and finish the hand with MediumBot's rules. Problem: tricks won aren't points. How should a hand be scored? Use net team points: your team's points from the hand minus the other team's. A made bid or a set opponent is plus; your team being set is minus. A Hoss is ±12, a Double Hoss ±24."* On screen: scoring card — number bid made: +tricks taken, set: −bid; Hoss ±12; Double Hoss ±24.
 4. (32–40 s) *"Totals: 9♣ +216, K♣ +162, A♠ +234. Play the highest, A♠. Ties go to the cheaper card."* On screen: three bars labelled 9♣ +216, K♣ +162, A♠ +234.
 5. (40–50 s) **Recap:** *"Deal what fits what's known, try each card, add up points, play the best."*
-6. (50–60 s) *"Some numbers are judgment calls, not math: the +2 Hoss bar, the 75% and 0 floors, the 60/40/180 sample counts, assuming partner gives their best card, and ignoring bids during the swap and play. Change them, and the bot plays differently."* On screen: the five settings dials light up one by one as each is named.
+6. (50–60 s) *"Some numbers are judgment calls, not math: the +2 Hoss bar, the 75% and 0 floors, the 60/40/180 sample counts, assuming partner gives their best card, and ignoring bids during play. Change them, and the bot plays differently."* On screen: the five settings dials light up one by one as each is named.
 
 **Flow graphic:**
 `Inputs: cards left, trump, bid, tricks, cards played, voids, legal cards` → `1 legal card? play it` → `180 deals (counts + voids)` → `Try each legal card, play out` → `Sum net team points` → `Output: best card (tie: cheapest)`.
