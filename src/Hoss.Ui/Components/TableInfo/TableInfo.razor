@@ -60,6 +60,10 @@
         <TrickArea Slots="View.LastTrickSlots" Trump="View.TrumpShown" Fill="true" />
       </div>
       <span class="muted winner" data-testid="panel-last-winner">@View.LastTrickWinner</span>
+      @if (Why is not null)
+      {
+        <span class="muted winner" data-testid="panel-why"><SuitText Text="@Why" /></span>
+      }
     }
     else
     {
@@ -71,6 +75,10 @@
 @code {
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
+
+  /// <summary>Guided mode's line under the last trick: why its card won, or null.</summary>
+  [Parameter]
+  public string? Why { get; set; }
 
   /// <summary>What just changed on the table (the score counts up).</summary>
   [Parameter]

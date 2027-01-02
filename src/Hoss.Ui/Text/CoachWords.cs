@@ -124,6 +124,8 @@ public sealed record CoachWords
 
   /// <summary>The other suits read out (the suit without its jack, lower case).</summary>
   public required Func<string, string> OtherSuitsLabel { get; init; }
+  /// <summary>One plain suit in a row (the first game), read out.</summary>
+  public required string RanksLabel { get; init; }
 
   // The play.
 

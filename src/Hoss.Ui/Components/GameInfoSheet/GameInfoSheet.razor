@@ -82,6 +82,10 @@
             </div>
           }
         </div>
+        @if (Why is not null)
+        {
+          <span class="muted why" data-testid="sheet-why"><SuitText Text="@Why" /></span>
+        }
       }
       else
       {
@@ -127,6 +131,10 @@
 
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
+
+  /// <summary>Guided mode's line under the last trick: why its card won, or null.</summary>
+  [Parameter]
+  public string? Why { get; set; }
 
   protected override void OnInitialized()
   {

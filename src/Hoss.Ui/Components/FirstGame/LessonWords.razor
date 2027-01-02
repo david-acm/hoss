@@ -1,0 +1,66 @@
+@namespace Hoss.Ui.Components
+@* A line of the first game (Text/LessonText says its marks): its last row big, a row before it small; red words for a red
+   suit, a team's words in its colour, a card by its name and sign on a small card, and underlined what the finger starts from (data-from,
+   hoss-first-game.js). A screen reader hears a small card by its name, and no suit twice. *@
+
+<span class="lesson-words @(Tap ? "tap" : "")" data-testid="@TestId">
+  @foreach (var (row, small) in Rows)
+  {
+    <span class="@(small ? "small" : "big")">@foreach (var part in LessonText.Parts(row))
+      {
+        var from = part.From ? "true" : null;
+        switch (part.Run)
+        {
+          case LessonRun.Card:
+            <span class="mini @(CardText.IsRed(part.Card!.Suit) ? "red-suit" : "")" role="img" aria-label="@CardText.Name(part.Card, W.Table)" data-from="@from" data-testid="mini-card" data-card="@part.Card">@CardText.NameWithSign(part.Card, W.Table)</span>
+            break;
+          case LessonRun.Suit:
+            <span class="disc @(part.Text is "♥" or "♦" ? "red-suit" : "")" aria-hidden="true">@($"{part.Text}︎")</span>
+            break;
+          case LessonRun.Named:
+            <b class="named">@part.Text</b>
+            break;
+          case LessonRun.Text when !part.From:
+            @part.Text
+            break;
+          default:
+            <span class="@ClassOf(part.Run)" data-from="@from">@part.Text</span>
+            break;
+        }
+      }</span>
+    @(" ")
+  }
+</span>
+
+@code {
+  /// <summary>The page's words: a small card's name for a screen reader.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter, EditorRequired]
+  public string Text { get; set; } = "";
+
+  /// <summary>The words ask for a tap: their underline is the tap's gold, not white.</summary>
+  [Parameter]
+  public bool Tap { get; set; }
+
+  [Parameter]
+  public string TestId { get; set; } = "lesson-words";
+
+  private IEnumerable<(string Row, bool Small)> Rows
+  {
+    get
+    {
+      var rows = Text.Split('\n');
+      return rows.Select((row, i) => (row, i < rows.Length - 1));
+    }
+  }
+
+  private static string? ClassOf(LessonRun run) => run switch
+  {
+    LessonRun.Red => "red-suit-words",
+    LessonRun.Us => "us",
+    LessonRun.Them => "them",
+    _ => null,
+  };
+}

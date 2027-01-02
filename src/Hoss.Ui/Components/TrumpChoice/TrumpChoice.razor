@@ -21,7 +21,7 @@
         <button type="button" class="suit @(selected ? "selected" : "")" data-testid="trump-suit-@suit" data-coach="@(suit == Suggested ? "focus" : null)"
                 aria-pressed="@(selected ? "true" : "false")"
                 aria-label="@View.W.TrumpSuitLabel(suit, selected)"
-                disabled="@Busy" @onclick="() => SelectedChanged.InvokeAsync(suit)">
+                disabled="@(Busy || Only is { } only && only != suit)" @onclick="() => SelectedChanged.InvokeAsync(suit)">
           <span class="tile @(CardText.IsRed(suit) ? "suit-red" : "suit-black")"><SuitIcon Suit="suit" Size="34" /></span>
           <span class="name">@View.W.SuitName(suit).ToUpperInvariant()</span>
         </button>
@@ -46,6 +46,10 @@
   /// <summary>LEARN TO PLAY's suggested trump, the hand's strongest: it glows (any suit can still be named).</summary>
   [Parameter]
   public Suit? Suggested { get; set; }
+
+  /// <summary>The first game asks for one suit (Pages/Learn): the others are there to see, grayed out.</summary>
+  [Parameter]
+  public Suit? Only { get; set; }
 
   /// <summary>"YOU WON THE BID AT 4" for the one naming trump; "BEN · BID 2" / "CY · DOUBLE HOSS" for everyone else.</summary>
   private string BidLine(BidView won)

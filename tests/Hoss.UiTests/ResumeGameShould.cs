@@ -362,6 +362,18 @@ public sealed class ResumeGameShould : UiTest
   }
 
   [Fact]
+  public void OpenTheFirstGameWithoutAskingForItTakesNoSeat()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TapAndSee] = true });
+    var cut = LandingWithAGameGoing();
+
+    cut.Find("[data-testid=learn-to-play]").Click();
+
+    Navigation.Uri.Should().EndWith("/learn");
+    cut.FindAll("[data-testid=resume-ask]").Should().BeEmpty();
+  }
+
+  [Fact]
   public void AskWithTheLeaveQuestionsLook()
   {
     var cut = LandingWithAGameGoing();

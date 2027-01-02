@@ -176,7 +176,7 @@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove && !BiddingHeld" Arrived="_staging.MoveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
                 Text="@(Session.ErrorIn(W) ?? _swap.StatusOf(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status.Line))"
-                Detail="@(BiddingHeld ? null : view.Status.Detail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
+                Detail="@(BiddingHeld ? null : view.Status.Detail ?? (view.Stage == GameStage.Playing ? TrickHintOf(view) : null))" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
                 Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_fanPeek.State"
                 Arranged="@(view.Hand.Count > 0 && !DealHeld && !HandOrder.IsAutomatic(view.Hand, view.Trump, OrderOf(view)))" OnResetOrder="ResetOrder" />
     <IdleReminder @ref="_reminder" Move="@MoveOf(view)" OnNudge="NudgeAsync" />
@@ -227,7 +227,7 @@
       }
       else if (view.IsMyBid)
       {
-        <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" Suggested="focus?.Bid" Seconds="_lesson is null ? view.AnswerSeconds : null" />
+        <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" Suggested="@(focus?.Bid ?? (HelpsWithTheBid(view) ? view.Advice?.Bid : null))" PlainHoss="Flags.IsOn(HossFeatures.TapAndSee)" Seconds="_lesson is null ? view.AnswerSeconds : null" />
       }
       else if (view.NamesTrump)
       {
@@ -265,10 +265,10 @@
       {
         <div class="coach-row" data-testid="coach-row"><CoachBubble Line="coach" OnOk="CoachOk" OnSkip="CoachSkip" /></div>
       }
-      <div class="info"><TableInfo View="view" Motion="_staging.Motion" AfterTrick="_handEnd.CountsAfterTrick" /></div>
+      <div class="info"><TableInfo View="view" Why="@TrickHintOf(view)" Motion="_staging.Motion" AfterTrick="_handEnd.CountsAfterTrick" /></div>
     </aside>
 
-    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
+    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" Why="@TrickHintOf(view)" />
     <LeaveConfirm Open="_confirmLeave && CanLeave" Busy="_busy" OnStay="StayAtTheTable" OnLeave="LeaveAsync" />
 
     @if (_handEnd is { SummaryShows: true, Summary: { } summary })
@@ -332,6 +332,10 @@
   /// <summary>A LEARN TO PLAY lesson (the landing page's link): the coach's bubbles, while the LearnMode flag is on.</summary>
   [SupplyParameterFromQuery]
   public bool Learn { get; set; }
+
+  /// <summary>The table the first game ends on (Pages/Learn, the TapAndSee flag): its first hands help with the bid.</summary>
+  [SupplyParameterFromQuery]
+  public bool First { get; set; }
 
   /// <summary>
   /// The order this player arranged their cards in (#498), of one hand: gone with the next deal and with the page. Only a
@@ -1135,11 +1139,26 @@
 
   /// <summary>A flag switched while the page is open (docs/feature-flags.md): what it shows follows at once.</summary>
   /// <summary>
-  /// Guided mode's bid hint on your bid ("≈ 3 tricks if ♠ is trump"), only with the BidHint flag on (owner decision 2);
-  /// otherwise null, and the status line is as it always was.
+  /// Guided mode's bid hint on your bid ("≈ 3 tricks if ♠ is trump"), only with the BidHint flag on (owner decision 2) or on
+  /// the first hands after the first game; otherwise null, and the status line is as it always was.
   /// </summary>
   private string? BidHintOf(TableView view) =>
-    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Advice, W) : null;
+    HelpsWithTheBid(view) ? BidHint.Beside(view)
+    : view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Advice, W) : null;
+
+  /// <summary>How many hands a player fresh from the first game gets the bid hint and the suggested bid lit.</summary>
+  private const int HandsWithBidHelp = 3;
+
+  /// <summary>
+  /// Your bid in the first hands of the real game that the first game leads to: the hint shows and the bid it comes to is lit.
+  /// Every other bid stays open. Guided mode off takes it away with the rest of the help.
+  /// </summary>
+  private bool HelpsWithTheBid(TableView view) =>
+    First && view.IsMyBid && Settings.Guided && view.Game.HandNumber <= HandsWithBidHelp && Flags.IsOn(HossFeatures.TapAndSee);
+
+  /// <summary>Guided mode's reason for the trick just taken ("9♥ won: trump beats ♠"), only with the TrickHint flag on; otherwise null.</summary>
+  private string? TrickHintOf(TableView view) =>
+    Settings.Guided && Flags.IsOn(HossFeatures.TrickHint) ? view.WhyLastTrickWon : null;
 
   private Task OnGameChangedAsync(GameResponse? pushed) => InvokeAsync(() =>
   {

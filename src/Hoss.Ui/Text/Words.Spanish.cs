@@ -155,6 +155,7 @@ public sealed partial record Words
       ChangeName = "Cambiar nombre",
       NewToHoss = "¿Primera vez?",
       LearnToPlay = "APRENDE A JUGAR",
+      KeepLearning = "SIGUE APRENDIENDO",
       DownloadInAppStore = "Descargar en el App Store",
       WhatsNew = "Novedades",
       Records = "Récords",
@@ -281,6 +282,7 @@ public sealed partial record Words
         "Solo suma o resta el equipo que apostó: las manos que ganó si cumplió la apuesta, menos la apuesta si no. La ronda termina en cuanto ya no puede cumplirla. Un Hoss vale ±12 (Doble Hoss ±24), así que termina con la primera mano que gana el otro equipo. Gana el primero en llegar a 31.",
       ],
     },
+    FirstGame = SpanishFirstGame(),
     HowToPlay = new()
     {
       PageTitle = "Cómo jugar Hoss: apuestas, trump y los bars",

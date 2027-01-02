@@ -5,10 +5,10 @@ using Hoss.Ui.Theme;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// The wooden table's textures (the walnut planks, the felt's nap, the card stock) are tiles rendered by
-/// tools/textures/render.py and served by this library from <c>/_content/Hoss.Ui/textures</c>: our own files, no other
-/// host, small, and drawn at more than one device pixel per CSS pixel so a phone's 2x/3x screen keeps them sharp. The
-/// address is from the site's root: a relative url() in a custom property resolves against the stylesheet that uses
+/// The wooden table's textures (the walnut planks, the felt's nap, the card stock) and the mission path's land (grass,
+/// leaves, a dirt road, sand, asphalt) are tiles rendered by tools/textures/render.py and served by this library from
+/// <c>/_content/Hoss.Ui/textures</c>: our own files, no other host, small, and drawn at more than one device pixel per CSS
+/// pixel so a phone's 2x/3x screen keeps them sharp. The address is from the site's root: a relative url() in a custom property resolves against the stylesheet that uses
 /// it (the scoped CSS bundle, for the felt), not the page, and the felt drew nothing.
 /// </summary>
 public sealed partial class TexturesShould
@@ -87,6 +87,22 @@ public sealed partial class TexturesShould
     }
   }
 
+  /// <summary>The mission path draws with the same tiles, and with the land's own (hoss-missions-art.js, TILES).</summary>
+  [Fact]
+  public void DrawTheMissionsTilesAtTheirOwnShapeAndSharp()
+  {
+    var table = MissionTiles().Match(File.ReadAllText(Path.Join(Wwwroot(), "hoss-missions-art.js"))).Groups["tiles"].Value;
+    var tiles = MissionTile().Matches(table);
+
+    tiles.Select(t => $"{t.Groups["file"].Value}.webp").Should().BeEquivalentTo(Directory.GetFiles(Path.Join(Wwwroot(), "textures")).Select(Path.GetFileName), "no tile is shipped that nothing draws");
+    foreach (Match tile in tiles)
+    {
+      var (pixelsWide, pixelsHigh) = WebpSize(File.ReadAllBytes(Path.Join(Wwwroot(), "textures", $"{tile.Groups["file"].Value}.webp")));
+      (pixelsWide / double.Parse(tile.Groups["w"].Value)).Should().BeApproximately(pixelsHigh / double.Parse(tile.Groups["h"].Value), 0.02, tile.Value)
+        .And.BeGreaterThanOrEqualTo(1.5, tile.Value);
+    }
+  }
+
   [Fact]
   public void ShipEveryTileWithTheScriptThatRendersIt()
   {
@@ -114,6 +130,12 @@ public sealed partial class TexturesShould
 
   [GeneratedRegex(@"url\('/_content/Hoss\.Ui/textures/(?<file>[^']+)'\)[^,/]*/\s*(?<w>[\d.]+)px\s+(?<h>[\d.]+)px")]
   private static partial Regex Tile();
+
+  [GeneratedRegex(@"export const TILES = \{(?<tiles>[^}]+)\}")]
+  private static partial Regex MissionTiles();
+
+  [GeneratedRegex(@"'?(?<file>[a-z-]+)'?: \[(?<w>\d+), (?<h>\d+)\]")]
+  private static partial Regex MissionTile();
 
   private static string Wwwroot() => Path.Join(RepositoryRoot(), "src", "Hoss.Ui", "wwwroot");
 

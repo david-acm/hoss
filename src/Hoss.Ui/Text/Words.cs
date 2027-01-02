@@ -42,6 +42,7 @@ public sealed partial record Words
   public required WaitingWords Waiting { get; init; }
   public required RulesWords Rules { get; init; }
   public required HowToPlayWords HowToPlay { get; init; }
+  public required FirstGameWords FirstGame { get; init; }
 
   public static Words For(Language language) => language == Language.Spanish ? Spanish : English;
 }
@@ -204,6 +205,8 @@ public sealed record LandingWords
 
   public required string NewToHoss { get; init; }
   public required string LearnToPlay { get; init; }
+  /// <summary>In its place once the lesson is begun, after how much of it is done.</summary>
+  public required string KeepLearning { get; init; }
   /// <summary>The App Store download button on iOS mobile web: "Download in the App Store".</summary>
   public required string DownloadInAppStore { get; init; }
   public required string WhatsNew { get; init; }

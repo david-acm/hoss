@@ -86,6 +86,9 @@ public sealed record HossPalette
   public required string SuitBlack { get; init; }
   public required string SuitRed { get; init; }
 
+  /// <summary>Words about a red suit on the panels (the first game's "hearts"): <see cref="SuitRed"/> is for the card face, and too dark there.</summary>
+  public required string SuitRedText { get; init; }
+
   /// <summary>The ring for the selected card, whose turn it is, and the winning card (box-shadow).</summary>
   public required string Ring { get; init; }
 
@@ -94,6 +97,9 @@ public sealed record HossPalette
 
   /// <summary>The ring around a live main button (box-shadow): on wood a thin dark gap first, so the ring frames the brass face instead of merging into it.</summary>
   public required string RingLive { get; init; }
+
+  /// <summary>The ring round what the first game's words are about (box-shadow): white, so it is never taken for the tap's gold.</summary>
+  public required string RingLook { get; init; }
 
   // Brass (design A, "polished brass"): metal that catches the light in a few key places (the logo, the felt's
   // frame, the live main buttons and landing tiles, the game-won crown). Wood draws it with a highlight and a shade;
