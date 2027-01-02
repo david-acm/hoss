@@ -98,6 +98,14 @@ test('every reward can be drawn at any moment, and stands still at its end', asy
     }
 });
 
+test('nothing is left in the air on a reward\'s last picture, which stays', async () => {
+  const { LASTS, rewardPicture } = await fresh('hoss-missions.js');
+  const pieces = svg => svg.match(/<[a-z]/gi).length;
+  for (const look of LOOKS)
+    for (let mission = 1; mission <= 5; mission++)
+      assert.equal(pieces(rewardPicture(look, mission, LASTS)), pieces(rewardPicture(look, mission, LASTS * 2)), `${look} ${mission}`);
+});
+
 test('the broken promise wears the word of the page\'s language', async () => {
   const { STILL, rewardPicture } = await fresh('hoss-missions.js');
   for (const look of LOOKS) assert.match(rewardPicture(look, 4, STILL, 'HUNDIDOS'), />HUNDIDOS</);

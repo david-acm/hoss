@@ -251,6 +251,14 @@
 /* A taken trick was held until NEXT (TrickArea's AlreadyHeld), so the bar fills as soon as its cards reach it. */
 .felt ::deep .trick-race { --tick-delay: calc(var(--hoss-motion-trick-collect) * .7); }
 
+/* Ada's name hangs over the felt's top edge at every size here, where the real table's does on a phone only: the cards from high
+   to low start below it. */
+.felt ::deep .ladder {
+  top: 22px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 .seats { display: contents; }
 
 .seat {
@@ -794,10 +802,6 @@
   .back-place { bottom: 0; }
   .with-next > .main.next { bottom: -11px; }
 
-  /* NEXT wholly in its place, so the arrow to the cards starts below it. */
-  .question.with-next { padding-bottom: 54px; }
-  .question.with-next > .main.next { bottom: 0; }
-
   .hand-row { min-height: calc(var(--hand-card-w) * 1.4 + 30px); }
   .hand-row ::deep .hand { padding-top: 22px; }
   .actions { padding: 6px 2px 8px; }
@@ -808,6 +812,13 @@
   .scrim.ending { padding-top: calc(12px + var(--hoss-safe-top)); }
   .ending ::deep .crown { display: none; }
   .learned { gap: 3px 8px; font-size: 15px; }
+}
+
+/* No height to spare (a short phone, an iPad mini on its side): NEXT wholly in its place, clear of the table under it, and the
+   arrow to the cards starts below it. */
+@media (max-height: 800px) {
+  .question.with-next { padding-bottom: 54px; }
+  .question.with-next > .main.next { bottom: 0; }
 }
 
 /* The logo steps aside where there is no height for it. */

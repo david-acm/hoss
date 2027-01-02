@@ -158,7 +158,7 @@ const rewards = [
     const x = mix(mix(80, 205, hop), 195, home), y = mix(mix(400, 242, hop) - Math.sin(hop * Math.PI) * 150, 285, home);
     return rays(t, 195, 270, PINK) + at(195, 285, suit('H', 0, 7, 430, '#04120B'), { s: bloom, o: .3 }) + at(195, 285, suit('H', 0, 0, 430, RED) + `<g opacity=".42">${suit('H', 0, 0, 430, 'url(#m-nap)')}</g>`, { s: bloom, o: .92 }) + at(mix(250, 330, tip), mix(270, 420, tip), card('KS', 128), { r: tip * 96, o: 1 - part(t, 1300, 1700) * .55 })
       + at(x, y, card('9H', 120, true), { s: mix(.8, 1.15, home), r: mix(-16, 0, home) }) + (cap > 0 ? at(195, mix(10, 198, out(cap)) - Math.abs(Math.sin(part(t, 1850, 2150) * Math.PI)) * 16, BIG_CROWN) : '')
-      + burst(t - 1850, 195, 220, 26, [RED, GOLD, PINK]);
+      + burst(t - 1800, 195, 220, 26, [RED, GOLD, PINK]);
   },
   t => {   // three tricks light up, and your flag climbs its pole
     const up = both(part(t, 1000, 1800));

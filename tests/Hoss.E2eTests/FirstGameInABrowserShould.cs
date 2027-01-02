@@ -18,7 +18,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   private static readonly (string Name, int Width, int Height)[] Sizes =
   [
     ("se-safari", 375, 553), ("mobile", 390, 844), ("fold", 344, 882), ("ipad", 820, 1180), ("ipad-sideways", 1180, 820),
-    ("ipad-mini-safari", 744, 1059), ("ipad-short", 820, 992),
+    ("ipad-mini-safari", 744, 1059), ("ipad-short", 820, 992), ("ipad-9-sideways", 1024, 768),
   ];
 
   private async Task<IPage> OpenAsync(IBrowserContext context, string path, string? name = "Ann", string? theme = null, string? lesson = null)
@@ -91,6 +91,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   [InlineData("mobile", "es", "neon", "ipad-sideways", null)]
   [InlineData("ipad", null, "neon", "fold", "es")]
   [InlineData("ipad-short", "es", null, "ipad-mini-safari", null)]
+  [InlineData("ipad-9-sideways", null, null, "ipad-sideways", "es")]
   public async Task PlayEveryMissionByItsOneGlowingControl(string screen, string? language, string? theme, string another, string? itsLanguage)
   {
     using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish);
@@ -132,7 +133,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish, HossFeatures.Records);
     using var api = app.Api();
     var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
-    await Task.WhenAll(Sizes.Append((Name: "ipad-9-sideways", Width: 1024, Height: 768)).Select(async size =>
+    await Task.WhenAll(Sizes.Select(async size =>
     {
       await using var context = await ContextAsync(size.Width, size.Height, "es");
       await SeatBook.RememberIn(context, $"/games/{code}/play?playerId={viewer}");
@@ -364,6 +365,11 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       if (next && said && box(said).bottom > box(next).top) found.push(`NEXT covers the words: "${said.textContent.trim()}"`);
       if (next) for (const card of document.querySelectorAll('[data-testid=hand] .playing-card'))
         if (box(card).top < box(next).bottom - 1) { found.push('NEXT covers a card in the hand'); break; }
+      const [won, strip] = [document.querySelector('.question > button'), document.querySelector('.strip')];
+      if (won && box(won).bottom > box(strip).top) found.push(`NEXT runs ${Math.round(box(won).bottom - box(strip).top)}px into the table`);
+      if (won && said && box(said).bottom > box(won).top + 1) found.push('NEXT covers the first words');
+      const [ladder, ada] = [document.querySelector('.felt .ladder'), document.querySelector('.seat-top .seat-badge')];
+      if (ladder && box(ladder).top < box(ada).bottom - 1) found.push(`the cards from high to low cover ${Math.round(box(ada).bottom - box(ladder).top)}px of Ada's name`);
       const layer = document.querySelector('[data-testid=learn-pointing]');
       if (layer?.dataset.on) {
         const [, rings, arrows, finger] = layer.children, own = box(layer), k = own.width / layer.offsetWidth;
