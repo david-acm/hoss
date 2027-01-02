@@ -305,6 +305,36 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     await AssertSteadyStateAsync(gameId, [ann, bob]);
   }
 
+  [Fact]
+  public async Task Keep_the_seat_of_a_player_who_catches_up_while_a_deploy_runs_both_servers()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var old = await Fixture.StartSecondInstanceAsync();   // the old server here: what this sets on it goes with it
+    old.Services.GetRequiredService<IConfiguration>()[AwayTime.Key] = "1";
+    var ann = Player("Ann", live: () => old);             // the ingress sends her requests to the new server; her live connection is still the old one's
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    await ann.Hub.ShowPageAsync(Seeded, 1, tokens[0], shown: true);
+    var bob = Player("Bob", live: () => old);
+    await bob.TakeSeatAsync(Seeded, 2, tokens[1]);
+    await bob.Hub.ShowPageAsync(Seeded, 2, tokens[1], shown: true);
+    var cid = Player("Cid");
+    await cid.TakeSeatAsync(Seeded, 3, tokens[2]);
+    var heard = ann.PushesReceived;
+    await TrackAsync(() => cid.BidAsync(Bid.Pass));
+    ann.PushesReceived.Should().Be(heard, "the old server never hears of the move");
+
+    await ann.RefreshAsync();                             // what the table does once a bot seems slow (BotWatch)
+
+    ann.Session.Game!.Version.Should().Be((await ReadServerAsync(Seeded)).Version);
+    await bob.Hub.DisconnectAsync();                      // Bob really leaves, after Ann's look: once his time is up, hers would be too
+    using var window = new CancellationTokenSource(ChaosHold.Patience);
+    while ((await LedgerAsync(Seeded)).Count<V1.PlayerLeft>() == 0)
+      await Task.Delay(100, window.Token);
+    await ann.RefreshAsync();
+    ann.Session.Game!.Players.Where(p => p.Left).Select(p => p.PlayerId).Should().Equal(2);
+    await AssertSteadyStateAsync(Seeded, [ann]);
+  }
+
   // --- Seat tokens across tabs, a return and a rematch (ADR 0005) ---
 
   [Fact]

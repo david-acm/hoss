@@ -37,10 +37,13 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
       await player.DisposeAsync();
   }
 
-  /// <summary>A person's circuit, reaching the current host (or <paramref name="server"/>, for a second instance).</summary>
-  protected ChaosPlayer Player(string name, ChaosBrowser? browser = null, Func<IAlbaHost>? server = null)
+  /// <summary>
+  /// A person's circuit, reaching the current host (or <paramref name="server"/>, for a second instance); <paramref name="live"/>
+  /// when their live connection is still on another host than their requests, as in the middle of a deploy.
+  /// </summary>
+  protected ChaosPlayer Player(string name, ChaosBrowser? browser = null, Func<IAlbaHost>? server = null, Func<IAlbaHost>? live = null)
   {
-    var player = new ChaosPlayer(name, server ?? fixture.Current, browser, fixture.Outage);
+    var player = new ChaosPlayer(name, server ?? fixture.Current, browser, fixture.Outage, live);
     _players.Add(player);
     return player;
   }

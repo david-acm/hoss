@@ -24,10 +24,17 @@ Cost: $0.
 - During a deploy's revision overlap, a page on the old copy can miss a push committed on the new one. It heals on its
   next read, move or reconnect: the old copy stops, the hub client reconnects to the new one (it never gives up while
   the page is open), rejoins the group and re-reads (#97); a lost circuit reloads to the same seat (`SeatMemory`).
+- **The old copy stops 30 to 45 s after the new one starts, and a player watched a bot "think" for that long** (production's
+  telemetry, December 23, 2026 to January 1, 2027: at least four games, 27 to 48 s each). So a table that waits for a bot looks
+  for itself (`Hoss.Ui/Table/BotWatch`, amended January 1, 2027): 7 s after its last change, 18 s when the bot deals the next
+  hand, then later and later up to every 30 s. Until the old copy stops, each run of bot moves shows after such a look.
+- The page doesn't start its live connection afresh to get to the new copy sooner. The old copy, not yet told to stop, would
+  take the closed connection for a player who left and give up their seat after `Hoss:AwaySeconds` ([away.md](../away.md)).
 - In that overlap the two copies run different versions on one database: `DeployOverlapShould` plays games through both
   ([deploy-overlap.md](../deploy-overlap.md)).
 - Raising `maxReplicas` above 1 needs one of the rejected options below first; `ConnectionsShould` shows what breaks.
-- No periodic re-read: an open (or forgotten) tab would read SQL forever and keep the serverless database from pausing.
+- No periodic re-read while a person is to bid, name trump, swap or play: an open (or forgotten) tab would read SQL forever. So at a table with other
+  people, a person's move can still be missed for the length of the overlap.
 
 ## Options rejected (prices approximate list prices, to be checked in the Azure calculator)
 - **Call the API and the hub in-process** from the circuit instead of through the public URL: no Azure cost, but it
