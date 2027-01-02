@@ -34,6 +34,9 @@ public static class CardText
     return w.CardName(w.Rank(card.Rank), card.Suit);
   }
 
+  /// <summary>"King of ♠": the name for someone who doesn't know "K♠" yet, with the sign to find it by.</summary>
+  public static string NameWithSign(Card card, Text.TableWords words) => words.CardNameWithSign(words.Rank(card.Rank), Symbol(card.Suit));
+
   public static bool IsRed(Suit suit) => suit is Suit.Hearts or Suit.Diamonds;
 
   /// <summary>"R" for the right bar, "L" for the left bar ("D" / "I" in Spanish), null otherwise (or before trump is named).</summary>

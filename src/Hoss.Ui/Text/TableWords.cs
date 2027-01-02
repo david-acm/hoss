@@ -252,6 +252,14 @@ public sealed record TableWords
   /// <summary>Who took the last trick (name, you, card): "Ben won with A♣".</summary>
   public required Func<string, bool, string, string> TookWith { get; init; }
 
+  // Why a card won its trick (Table/WhyItWon): (the card, the suit or the other card), "9♥", "♠".
+  public required Func<string, string, string> WonAsHighest { get; init; }
+  public required Func<string, string, string> WonAlone { get; init; }
+  public required Func<string, string, string> WonAsTrump { get; init; }
+  public required Func<string, string> WonAsHighestTrump { get; init; }
+  public required Func<string, string> WonAsRightBar { get; init; }
+  public required Func<string, string, string> WonAsLeftBar { get; init; }
+
   public required string NoneYet { get; init; }
 
   /// <summary>The PLAY button, with the selected card after it when there is one: "PLAY K♠".</summary>
@@ -273,6 +281,15 @@ public sealed record TableWords
 
   /// <summary>Guided mode's bid hint (tricks, suit symbol): "≈ 3 tricks if ♠ is trump".</summary>
   public required Func<int, string, string> BidHint { get; init; }
+
+  /// <summary>Why PASS is lit (the partner's name): "Ada has the bid, so pass".</summary>
+  public required Func<string, string> PartnerHasTheBid { get; init; }
+
+  /// <summary>Why PASS is lit (who went Hoss): "Cleo went Hoss, so pass".</summary>
+  public required Func<string, string> TheyWentHoss { get; init; }
+
+  /// <summary>Why a low bid is lit (the bid): "3 is enough to win the bid".</summary>
+  public required Func<string, string> EnoughToWinTheBid { get; init; }
 
   // The score, the side panel and the info sheet.
 
@@ -378,6 +395,9 @@ public sealed record TableWords
 
   /// <summary>"King of spades" (the rank's name, the suit).</summary>
   public required Func<string, Suit, string> CardName { get; init; }
+
+  /// <summary>"King of ♠" (the rank's name, the suit's sign): a card in the first game's words.</summary>
+  public required Func<string, string, string> CardNameWithSign { get; init; }
 
   public required string RightBar { get; init; }
   public required string LeftBar { get; init; }

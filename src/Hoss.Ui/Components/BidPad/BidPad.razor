@@ -8,8 +8,8 @@
   @foreach (var bid in Grid)
   {
     var legal = Legal.Contains(bid);
-    <button type="button" class="bid @(bid is Bid.Pass or Bid.Hoss ? "word" : "") @(bid == Bid.Hoss && legal ? "hoss" : "") @(legal ? "" : "illegal")"
-            data-testid="bid-@bid" data-coach="@(bid == Suggested ? "focus" : null)" disabled="@(!legal || Busy)" aria-label="@Label(bid)"
+    <button type="button" class="bid @(bid is Bid.Pass or Bid.Hoss ? "word" : "") @(bid == Bid.Hoss && legal && !PlainHoss ? "hoss" : "") @(legal ? "" : "illegal")"
+            data-testid="bid-@bid" data-coach="@(bid == Suggested || Choose && legal ? "focus" : null)" disabled="@(!legal || Busy)" aria-label="@Label(bid)"
             @onclick="() => OnBid.InvokeAsync(bid)">@Text(bid)</button>
   }
   @if (Legal.Contains(Bid.DoubleHoss))
@@ -48,6 +48,14 @@
   /// <summary>LEARN TO PLAY's suggested bid: it glows (any legal bid can still be made).</summary>
   [Parameter]
   public Bid? Suggested { get; set; }
+
+  /// <summary>The first game, where the learner picks for themselves: every bid that may be made glows.</summary>
+  [Parameter]
+  public bool Choose { get; set; }
+
+  /// <summary>HOSS looks like the other bids. The first game teaches that gold is the thing to tap, and HOSS seldom is.</summary>
+  [Parameter]
+  public bool PlainHoss { get; set; }
 
   private string Text(Bid bid) => W.Table.BidCard(bid);
 

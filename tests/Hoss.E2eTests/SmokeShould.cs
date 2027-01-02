@@ -19,6 +19,7 @@ public sealed class SmokeShould(HossAppFixture app)
   {
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "01-landing", "/", async page =>
     {
+      await page.ReachTheLandingAsync();
       await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
       await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeEnabledAsync();
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeEnabledAsync();
@@ -26,6 +27,7 @@ public sealed class SmokeShould(HossAppFixture app)
 
     var alice = await NewPlayerAsync();
     await alice.GotoAsync("/");
+    await alice.ReachTheLandingAsync();
     await alice.Locator("input[placeholder='Your name']").FillAsync("Alice");
     await alice.ClickAsync("[data-testid=play-friends]");   // opens the table and seats Alice on North-South
     await alice.WaitForURLAsync(new Regex(@"/games/\d+\?playerId=\d+$"));
@@ -119,6 +121,7 @@ public sealed class SmokeShould(HossAppFixture app)
   {
     var page = await NewPlayerAsync();
     await page.GotoAsync("/");
+    await page.ReachTheLandingAsync();
     await page.Locator("input[placeholder='Your name']").FillAsync(name);
     await page.Locator("#code").FillAsync(code);   // the sixth digit joins
     await page.WaitForURLAsync($"**/games/{code}");

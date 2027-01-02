@@ -12,6 +12,7 @@ public sealed record RememberedSeat(int GameId, int PlayerId, string Name, strin
 /// <summary>
 /// Remembers this browser's seat (localStorage, as <c>HossThemeProvider</c> keeps the theme), so a player who
 /// navigated away finds the way back from the landing page. Best effort: without storage nothing is remembered.
+/// A seat taken also ends being new: the lesson no longer brings them back by itself (<see cref="LessonMemory.SatDownAsync"/>).
 /// </summary>
 public sealed class SeatMemory(IJSRuntime js)
 {
@@ -28,6 +29,7 @@ public sealed class SeatMemory(IJSRuntime js)
 
     if (await TryAsync(() => js.InvokeVoidAsync("localStorage.setItem", StorageKey, JsonSerializer.Serialize(seat, JsonSerializerOptions.Web)).AsTask()))
       _written = seat;
+    await new LessonMemory(js).SatDownAsync();
   }
 
   /// <summary>The remembered seat, or null when there is none (or it can't be read).</summary>

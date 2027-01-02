@@ -146,6 +146,7 @@ public sealed partial record Words
       ChangeName = "Change name",
       NewToHoss = "New to Hoss?",
       LearnToPlay = "LEARN TO PLAY",
+      KeepLearning = "KEEP LEARNING",
       DownloadInAppStore = "Download in the App Store",
       WhatsNew = "What's new",
       Records = "Records",
@@ -271,6 +272,7 @@ public sealed partial record Words
         "Only the bidding team scores: the tricks they took if they made the bid, minus the bid if not. The hand ends as soon as they can no longer make it. Hoss is ±12 (Double Hoss ±24), so the first trick the other team takes ends it. First to 31 wins.",
       ],
     },
+    FirstGame = EnglishFirstGame(),
     HowToPlay = new()
     {
       PageTitle = "How to play Hoss: bidding, trump and the bars",

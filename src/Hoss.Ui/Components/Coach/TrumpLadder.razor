@@ -1,7 +1,8 @@
 @namespace Hoss.Ui.Components
 @* LEARN TO PLAY's trump ladder (owner, ladder A): a strip of cards laid over the felt while the step is up (the bots
    wait, Lesson's hold). First the trump suit high to low, its two jacks on top tagged RIGHT BAR and LEFT BAR; then
-   (NEXT) the other suits: the same-colour suit with a gap where its jack was, and one suit of the other colour whole. *@
+   (NEXT) the other suits: the same-colour suit with a gap where its jack was, and one suit of the other colour whole.
+   The first game (Pages/Learn) also shows one plain suit in a row, for who has never heard the order: Trump is then that suit. *@
 
 <div class="ladder" data-testid="coach-ladder" data-part="@Part" role="img" aria-label="@Label">
   <span class="ends" aria-hidden="true"><span>@W.Coach.High</span><span>@W.Coach.Low</span></span>
@@ -22,7 +23,7 @@
   }
   else
   {
-    @foreach (var suit in new[] { Trumps.SameColour(Trump), OtherColour })
+    @foreach (var suit in Part == Hoss.Ui.Table.CoachLadder.Ranks ? [Trump] : new[] { Trumps.SameColour(Trump), OtherColour })
     {
       <div class="row">
         @foreach (var (rank, i) in Ranks.Select((r, i) => (r, i)))
@@ -64,7 +65,10 @@
   /// <summary>A suit of the other colour, shown whole.</summary>
   private Suit OtherColour => Enum.GetValues<Suit>().First(s => s != Trump && s != Trumps.SameColour(Trump));
 
-  private string Label => Part == Hoss.Ui.Table.CoachLadder.Trump
-    ? W.Coach.TrumpLadderLabel(W.Table.SuitName(Trump).ToLowerInvariant())
-    : W.Coach.OtherSuitsLabel(W.Table.SuitName(Trumps.SameColour(Trump)).ToLowerInvariant());
+  private string Label => Part switch
+  {
+    Hoss.Ui.Table.CoachLadder.Trump => W.Coach.TrumpLadderLabel(W.Table.SuitName(Trump).ToLowerInvariant()),
+    Hoss.Ui.Table.CoachLadder.Ranks => W.Coach.RanksLabel,
+    _ => W.Coach.OtherSuitsLabel(W.Table.SuitName(Trumps.SameColour(Trump)).ToLowerInvariant()),
+  };
 }

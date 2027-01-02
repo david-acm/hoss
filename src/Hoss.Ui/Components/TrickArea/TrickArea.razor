@@ -121,6 +121,10 @@
   [Parameter]
   public bool Overlay { get; set; }
 
+  /// <summary>A taken trick was already held on the table for as long as the learner liked (the first game): it is gathered at once.</summary>
+  [Parameter]
+  public bool AlreadyHeld { get; set; }
+
   /// <summary>The trick on the table is shown, unless it is the taken trick already gathered to its winner.</summary>
   private bool ShowMain => !Overlay && !(Dimmed && _collectedKey is not null && _collectedKey == TakenKey);
 
@@ -142,6 +146,7 @@
     {
       _mounted = true;
       _seenTaken = taken;
+      _collectedKey = AlreadyHeld ? taken : null;
       _shown = [.. Visible()];
       return;
     }
@@ -178,7 +183,7 @@
     if (started)
     {
       // The hand's last trick (the table already on the hand's end) stays a second longer than the others.
-      _collectDelay = landed + motion.Hold + (Overlay ? CardMotion.LastTrickLinger : TimeSpan.Zero);
+      _collectDelay = AlreadyHeld ? landed : landed + motion.Hold + (Overlay ? CardMotion.LastTrickLinger : TimeSpan.Zero);
       _collectEnds = now + _collectDelay + motion.Collect;
     }
 

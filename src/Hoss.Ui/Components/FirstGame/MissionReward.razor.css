@@ -1,0 +1,78 @@
+/* A mission's reward, over the whole screen: the picture takes the height the words and the button leave. */
+.reward {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: calc(20px + var(--hoss-safe-top)) 14px calc(26px + var(--hoss-safe-bottom));
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--hoss-table);   /* on the table itself: its felt, or neon's grid */
+  color: var(--hoss-text);
+  text-align: center;
+  animation: reward-in var(--hoss-motion-enter) var(--hoss-motion-ease-out);
+}
+
+.picture {
+  flex: 1;
+  min-height: 0;
+  align-self: stretch;
+}
+
+/* What flies goes on past the drawing's edges, under the words. */
+.picture ::deep svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.said,
+.reward ::deep .main {
+  position: relative;
+  flex: none;
+  zoom: var(--hoss-screen-zoom);
+}
+
+/* The button's place, kept from the start, so the picture doesn't jump as it comes. */
+.reward:not(:has(.main)) { padding-bottom: calc(26px + 56px * var(--hoss-screen-zoom) + 18px + var(--hoss-safe-bottom)); }
+
+.kicker {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .12em;
+}
+
+.title {
+  margin: 4px 0 6px;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(27px * var(--hoss-display-scale)));
+  line-height: 1.15;
+  text-wrap: balance;
+  color: var(--hoss-primary);
+}
+
+.line {
+  margin: 0;
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+@keyframes reward-in {
+  from { opacity: 0; }
+}
+
+@media (max-height: 700px) {
+  .reward { gap: 10px; padding-bottom: calc(16px + var(--hoss-safe-bottom)); }
+  .reward:not(:has(.main)) { padding-bottom: calc(16px + 56px + 10px + var(--hoss-safe-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward { animation: none; }
+}

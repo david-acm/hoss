@@ -185,6 +185,7 @@ h2 {
 
 .last {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
@@ -211,6 +212,12 @@ h2 {
 
 .none {
   margin-left: auto;
+}
+
+/* Guided mode's reason, on its own row under the cards. */
+.why {
+  flex-basis: 100%;
+  text-align: right;
 }
 
 .rows {

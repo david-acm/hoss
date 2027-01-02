@@ -42,8 +42,10 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<GameSettings>();
     Services.AddScoped<SeatMemory>();
     Services.AddScoped<BotLevelMemory>();
+    Services.AddScoped<LessonMemory>();
     Services.AddScoped<PlayerMemory>();
     Services.AddScoped<JustStarted>();
+    Services.AddScoped<FirstVisit>();
     Services.AddScoped<NewTable>();
     Services.AddScoped<SettingsMemory>();
     Services.AddScoped<WhatsNewMemory>();

@@ -289,6 +289,12 @@ public sealed class TableView
     ? W.TookWith(NameOf(seat), IsMe(seat), CardText.Short(play.Card))
     : null;
 
+  /// <summary>Why the last trick's card won it, for Guided mode: "9♥ won: trump beats ♠"; null before the first is taken (<see cref="WhyItWon"/>).</summary>
+  public string? WhyLastTrickWon =>
+    Game.LastTrick is { WonBy: { } seat } last && TrumpShown is { } trump && last.Plays.FirstOrDefault(p => p.Seat == seat) is { } play
+      ? WhyItWon.Say([.. last.Plays.Select(p => p.Card)], play.Card, trump, W, CardText.Short, CardText.Symbol)
+      : null;
+
   /// <summary>True while the table shows the trick just taken (the new one has no card yet).</summary>
   public bool ShowingLastTrick => Stage == GameStage.Playing && Game.CurrentTrick is { Plays.Count: 0 } && Game.LastTrick is not null;
 

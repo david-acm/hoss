@@ -818,6 +818,70 @@
   }
 }
 
+/* A tablet held upright: the page is the phone's, scaled up, and with a game to go back to (or a short window) its last line, the way
+   into the lesson, comes down to the corner's links. There they end the page, as on a phone, and lie over nothing. */
+@media (min-width: 720px) and (orientation: portrait) {
+  .landing.resuming:has(.learn-link) .foot {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: max-content;   /* wider than the column, where there are many */
+    max-width: calc(100vw / var(--hoss-screen-zoom) - 24px);
+    margin-top: 2px;
+  }
+
+  .landing.resuming:has(.learn-link) .support-hoss-link {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .landing.resuming:has(.learn-link) .support-dot { display: none; }
+}
+
+/* The air round the fan gives the links their room, so an iPad mini still shows the whole page. */
+@media (min-width: 720px) and (max-height: 1160px) and (orientation: portrait) {
+  .landing.resuming:has(.learn-link) .fan { margin: 10px 0 8px; }
+}
+
+/* On its side a small tablet has less room beside the column: the corner's links stay clear of that last line with the guide left to
+   Help, as on a phone, and Support Hoss over the others. */
+@media (min-width: 720px) and (max-width: 1100px) and (orientation: landscape) {
+  .landing.resuming:has(.learn-link) .foot {
+    gap: 0;
+    left: calc(10px + var(--hoss-safe-left));
+  }
+
+  .landing.resuming:has(.learn-link) .whats-new-link,
+  .landing.resuming:has(.learn-link) .foot ::deep .legal-links a { padding: 0 5px; }
+
+  .landing.resuming:has(.learn-link) .guide-link,
+  .landing.resuming:has(.learn-link) .support-dot { display: none; }
+
+  .landing.resuming:has(.learn-link) .support-hoss-link {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+  }
+}
+
+@media (min-width: 720px) and (max-height: 1000px) and (orientation: portrait) {
+  .landing:has(.learn-link) .foot {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: max-content;   /* wider than the column, where there are many */
+    max-width: calc(100vw / var(--hoss-screen-zoom) - 24px);
+    margin-top: 2px;
+  }
+
+  .landing:has(.learn-link) .support-hoss-link {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .landing:has(.learn-link) .support-dot { display: none; }
+}
+
 /* In season the snow (and the wise men) pass behind the page. Text with no ground of its own gets a soft patch of the
    page's (--hoss-xmas-text-ground; nothing out of season), so a flake never drifts behind its letters. */
 .tagline,
@@ -1196,3 +1260,6 @@
     min-height: 34px;
   }
 }
+
+/* A new player on the way to the first game (Home.razor, the TapAndSee flag): nothing of the landing flashes by. */
+.landing.settling { visibility: hidden; }

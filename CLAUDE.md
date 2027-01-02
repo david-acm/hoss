@@ -108,7 +108,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
-                              stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
+                              stock, and the lesson's grass, leaves, dirt, sand and asphalt: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
                               TexturesShould: our own files, 150 KB at most), GameSession (scoped
                               state + HTTP calls), VisitClient (the visit's one HttpClient, which every class that calls the API sends through: it carries the
                               visit, device and seat headers), VisitUsage (the usage events a visit reports), JustStarted (the note that a game was just started, which the table takes once for the pairing reveal), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
@@ -552,7 +552,8 @@ instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers 
 shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug.
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`, from the
 server's `Advice`); with the `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump"
-(`Table/BidHint`, the advice's estimate: your side's tricks with its best trump, worded as an estimate). The coach's
+(`Table/BidHint`, the advice's estimate: your side's tricks with its best trump, worded as an estimate), and with the `TrickHint`
+flag on the line above the hand says why the trick just taken was won (`Table/WhyItWon`; who won is the server's word). The coach's
 suggested bid, trump and card are the advice too, worded from its reason code in the view's language (`Text/CoachWords`, English and Spanish); the app works
 none of them out (`ServerResultsShould` guards it). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
 quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer
@@ -568,6 +569,10 @@ anything legal still plays. `Components/Coach/CoachBubble` draws the step in its
 progress, reports each step once as a `Coach<Tip>` usage event and, while the ladder covers the felt, holds the bots
 (the lesson hold, below). SKIP is always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the
 game plays on as normal. Nothing is remembered: every LEARN TO PLAY starts the full lesson (owner decision).
+**The first game** (`TapAndSee` flag, [docs/first-game.md](docs/first-game.md)) takes its place when on: a new player starts at
+`/learn` with one trick and their name, then a path of five missions cut from four scripted hands (`FirstGame/`, data on the device; the
+place is kept in `LessonMemory`), one glowing thing to tap a step; a changed hand or step must
+still pass `FirstGameShould`, which plays it through the deciders.
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
@@ -741,7 +746,7 @@ fails when a report is missing, near-empty, or lacks an assembly from the Includ
 tests/scripts/coverage.sh` (`FAST=1` skips WebTests/Docker, `FAIL_UNDER=80` overrides; reports in `coverage-report/`).
 
 The separate **`e2e`** job in the same workflow runs `tests/Hoss.E2eTests` (`--filter Category=E2E`) in
-parallel with build/test, in five shards (each its own host, SQL Server container and Chromium), so it never
+parallel with build/test, in six shards (each its own host, SQL Server container and Chromium), so it never
 lengthens that loop. It installs Chromium with the Playwright
 package's own `playwright.ps1` (cached per Playwright version, alongside NuGet), leaves
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` unset so the fixture uses that download, and on every run uploads

@@ -9,12 +9,13 @@ public sealed class PrivacyInventoryShould
   // The only code that keeps anything in the browser: the seat (SeatMemory), the last bot level (BotLevelMemory), the
   // name and the way in this device last played under (PlayerMemory), the
   // Sound and Vibration choices (SettingsMemory), the release notes seen (WhatsNewMemory), whether the reaction fan has peeked (ReactionHintMemory), the iOS app's last feature flags (FeatureMemory), the
-  // player's record on this device (RecordMemory), the theme (HossThemeProvider), and for the tab only the feedback
+  // player's record on this device (RecordMemory), where a learner is in the lesson (LessonMemory), the theme (HossThemeProvider), and for the tab only the feedback
   // inbox's key (FeedbackInbox) and when the page last reloaded itself (ErrorCard).
   private static readonly string[] KnownStorage =
   [
     Path.Join("src", "Hoss.Ui", "SeatMemory.cs"),
     Path.Join("src", "Hoss.Ui", "BotLevelMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "LessonMemory.cs"),
     Path.Join("src", "Hoss.Ui", "PlayerMemory.cs"),
     Path.Join("src", "Hoss.Ui", "SettingsMemory.cs"),
     Path.Join("src", "Hoss.Ui", "WhatsNewMemory.cs"),

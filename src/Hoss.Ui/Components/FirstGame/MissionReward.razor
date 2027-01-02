@@ -1,0 +1,66 @@
+@namespace Hoss.Ui.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* A mission's reward (Pages/Learn): what was just learned once more, larger than life, in the table's look. hoss-missions.js draws it;
+   with less motion it shows the last picture at once. *@
+
+<section class="reward" data-testid="learn-reward" data-look="@Look" data-mission="@Mission" role="dialog" aria-modal="true" aria-label="@W.FirstGame.RewardTitles[Mission - 1]">
+  <div class="picture" aria-hidden="true" @ref="_picture"></div>
+  <div class="said">
+    <span class="kicker">@W.FirstGame.MissionOf(Mission)</span>
+    <h2 class="title" data-testid="reward-title">@W.FirstGame.RewardTitles[Mission - 1]</h2>
+    <p class="line">@W.FirstGame.RewardLines[Mission - 1]</p>
+  </div>
+  @ChildContent
+</section>
+
+@code {
+  /// <summary>The page's words (Layout/LanguageProvider).</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>The mission, 1 to 5.</summary>
+  [Parameter, EditorRequired]
+  public int Mission { get; set; } = 1;
+
+  /// <summary>What it is drawn as: "country" or "vegas" (<see cref="Hoss.Ui.FirstGame.MissionLook"/>).</summary>
+  [Parameter, EditorRequired]
+  public string Look { get; set; } = "";
+
+  /// <summary>The button under it.</summary>
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
+
+  private ElementReference _picture;
+  private IJSObjectReference? _script;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender)
+      return;
+    try
+    {
+      _script = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-missions.js");
+      await _script.InvokeVoidAsync("playReward", _picture, Look, Mission, W.FirstGame.SetStamp);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // The words say it without the picture.
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (_script is null)
+      return;
+    try
+    {
+      await _script.InvokeVoidAsync("stop", _picture);
+      await _script.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSDisconnectedException or JSException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is gone, and the script with it.
+    }
+  }
+}

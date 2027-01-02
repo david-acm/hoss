@@ -1,0 +1,129 @@
+@namespace Hoss.Ui.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@using Hoss.Ui.FirstGame
+@* The lesson's missions along a road (Pages/Learn): a country road at dusk with the wooden table, a boulevard at night with neon.
+   hoss-missions.js draws the road, its stops and the learner's marker; the buttons and their words are here, over the drawing. The
+   next mission glows, the finished ones may be played again, the later ones are locked, and a real game waits at the end. *@
+
+<section class="path" data-testid="mission-path" data-look="@Look" aria-label="@W.FirstGame.LearnHoss">
+  <div class="map" @ref="_map">
+    <div class="scenery" aria-hidden="true" @ref="_scenery"></div>
+    <header class="head">
+      <button type="button" class="leave" data-testid="leave-path" aria-label="@W.FirstGame.Leave" @onclick="OnLeave">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+      </button>
+      <h1 class="title">@W.FirstGame.LearnHoss</h1>
+      <p class="so-far" data-testid="missions-done">@W.FirstGame.MissionsDone(Place.Done)</p>
+    </header>
+    <ol class="stops">
+      @foreach (var mission in Place.Missions)
+      {
+        var number = mission.Number;
+        var state = number <= Place.Done ? "done" : number == Place.Done + 1 ? "now" : "later";
+        <li class="stop stop-@number @state">
+          <button type="button" data-testid="mission-@number" data-state="@state" data-coach="@(state == "now" ? "focus" : null)" disabled="@(state == "later")" @onclick="() => OnOpen.InvokeAsync(number)">
+            <span class="sign" data-tip></span>
+            <span class="name">@W.FirstGame.MissionNames[number - 1]</span>
+            <span class="under">@Under(mission, state)</span>
+          </button>
+        </li>
+      }
+    </ol>
+    <button type="button" class="real @(Place.AllDone ? "open" : "")" data-testid="a-real-game" disabled="@(!Place.AllDone)" @onclick="OnReal">@W.FirstGame.ARealGame</button>
+    @if (!Place.AllDone)
+    {
+      <button type="button" class="knows" data-testid="learn-skip" @onclick="OnKnowsHow">@W.FirstGame.IKnowHow</button>
+    }
+  </div>
+</section>
+
+@code {
+  /// <summary>The page's words (Layout/LanguageProvider).</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter, EditorRequired]
+  public LessonPlace Place { get; set; } = new();
+
+  /// <summary>What the road is drawn as: "country" or "vegas" (<see cref="MissionLook"/>).</summary>
+  [Parameter, EditorRequired]
+  public string Look { get; set; } = "";
+
+  /// <summary>The stop the learner has just finished, which their marker sets off from; null when it stands at the next one already.</summary>
+  [Parameter]
+  public int? From { get; set; }
+
+  /// <summary>The learner's name: its first letter is on the marker.</summary>
+  [Parameter]
+  public string Name { get; set; } = "";
+
+  [Parameter]
+  public EventCallback<int> OnOpen { get; set; }
+
+  /// <summary>The marker has walked on.</summary>
+  [Parameter]
+  public EventCallback OnArrived { get; set; }
+
+  [Parameter]
+  public EventCallback OnReal { get; set; }
+
+  [Parameter]
+  public EventCallback OnLeave { get; set; }
+
+  [Parameter]
+  public EventCallback OnKnowsHow { get; set; }
+
+  private ElementReference _map;
+  private ElementReference _scenery;
+  private IJSObjectReference? _script;
+  private (string Look, int Done)? _drawn;
+
+  private string Under(FirstGameMission mission, string state) => state switch
+  {
+    "done" => W.FirstGame.PlayAgain,
+    "later" => W.FirstGame.AfterMission(mission.Number - 1),
+    _ when mission.TapsBefore(Place.Open?.Now ?? default) is > 0 and var made => W.FirstGame.GoOn(made + 1, mission.Taps),
+    _ => W.FirstGame.Start(mission.Taps),
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (_drawn == (Look, Place.Done))
+      return;
+    _drawn = (Look, Place.Done);
+    try
+    {
+      _script ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-missions.js");
+      await _script.InvokeVoidAsync("drawRoad", _scenery, Look, new { done = Place.Done, at = firstRender ? From ?? Place.Done : Place.Done, letter = FirstLetter(Name) });
+      if (!firstRender)
+        return;
+      await _script.InvokeVoidAsync("bringToStop", _map);
+      if (From is { } from)
+        await _script.InvokeVoidAsync("walk", _scenery, from, Place.Done);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // Without the drawing the missions are on the page all the same.
+    }
+    if (firstRender && From is not null)
+      await OnArrived.InvokeAsync();
+  }
+
+  private static string FirstLetter(string name) => name.Length == 0 ? "" : System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant();
+
+  public async ValueTask DisposeAsync()
+  {
+    if (_script is null)
+      return;
+    try
+    {
+      await _script.InvokeVoidAsync("stop", _scenery);
+      await _script.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSDisconnectedException or JSException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is gone, and the script with it.
+    }
+  }
+}

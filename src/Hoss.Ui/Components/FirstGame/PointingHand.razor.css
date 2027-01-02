@@ -1,0 +1,26 @@
+/* The tip stands at the element's top left corner, whatever its place: translate moves the tip. */
+.finger {
+  position: absolute;
+  left: -20px;
+  top: -8px;
+  width: 60px;
+  height: 72px;
+  overflow: visible;
+  transform-origin: 20px 8px;
+}
+
+.edge {
+  fill: var(--hoss-surface);
+  stroke: var(--hoss-surface);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.skin { fill: var(--hoss-card-face); }
+
+.folds {
+  fill: none;
+  stroke: var(--hoss-text-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
