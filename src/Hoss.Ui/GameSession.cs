@@ -268,7 +268,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   /// A failed read's error is showing (it couldn't reach the table, or the read failed): only a read that gets through
   /// takes it away, so a push is answered with one rather than applied or skipped.
   /// </summary>
-  private bool ReadErrorShowing => Error is { } error && (error == Unreachable || error == _readError);
+  public bool ReadErrorShowing => Error is { } error && (error == Unreachable || error == _readError);
 
   /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
   private string? _readError;

@@ -338,7 +338,10 @@ whether it was applied; a read that can't get through keeps the table and shows 
 for a minute, then every 30 s, and at once when the page is back on screen or the device online; a first connect that fails too) and after
 every reconnect rejoins `game-{id}` (retrying a failed join) and re-reads. Pushes are per instance (no backplane):
 `maxReplicas: 1` is what keeps every player of a game on one hub ([ADR 0006](docs/decisions/0006-one-app-copy.md):
-one app copy, no backplane; `ConnectionsShould` proves what a second instance misses until the player's next read). Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
+one app copy, no backplane; `ConnectionsShould` proves what a second instance misses until the player's next read). In a deploy that lasted
+some 40 s, so a table that waits for a bot (or for the time to answer a Hoss) re-reads by itself (`Table/BotWatch`, clock-free: 7 s, 18 s for the next
+hand's deal; never while a person is to bid, name trump, swap or play; `SlowBotShould`). Keep both waits above the bots' own pace (`BotPatienceShould`), and
+never have the page close its live connection to catch up: the old server would take that for the player leaving (docs/away.md). Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
 the push itself is asserted against `Harness/RecordingHubContext` (no SignalR client package).
 
 ### Domain rules of thumb
