@@ -135,7 +135,7 @@ const scenery = lit => `<rect x="-1110" y="-400" width="2610" height="640" fill=
 
 const LOCK = '<rect x="-10" y="-3" width="20" height="16" rx="3" fill="#A8A2D8"/><path d="M-6 -3V-8a6 6 0 0 1 12 0V-3" fill="none" stroke="#A8A2D8" stroke-width="3.6"/><circle cy="5" r="2.6" fill="#26204A"/>';
 const ICONS = [
-  at(0, 1, [-14, -5, 4, 13].map((r, i) => at(i * 4 - 6, 0, card(['10D', 'QD', '9D', 'AD'][i], 19), { r })).join('')),
+  won => at(0, 1, [-14, -5, 4, 13].map((r, i) => at(i * 4 - 6, 0, card(['10D', 'QD', '9D', won][i], 19), { r })).join('')),
   suitTube('H', 0, 1, 30, PINK, 2.8),
   tube('M-7 15V-15L10 -9L-7 -2', US, 2.8),
   tube('M-5 16V2L-1 -2', THEM, 2.6) + tube('M4 2L13 7L9 17L-1 12Z', THEM, 2.2),
@@ -143,8 +143,8 @@ const ICONS = [
 ];
 const COLOURS = ['#0091C7', '#C4164A', '#1C8F4E', '#B0268A', '#8A5B00'];
 
-const stop = (i, state) => `${pool(0, 33, 40, 9, state === 'later' ? '#000' : state === 'now' ? YELLOW : CYAN, .7)}`
-  + chip(32, state === 'later' ? '#4B4580' : COLOURS[i], state === 'later' ? '#8D86C4' : WHITE) + (state === 'later' ? LOCK : ICONS[i]);
+const stop = (i, state, won) => `${pool(0, 33, 40, 9, state === 'later' ? '#000' : state === 'now' ? YELLOW : CYAN, .7)}`
+  + chip(32, state === 'later' ? '#4B4580' : COLOURS[i], state === 'later' ? '#8D86C4' : WHITE) + (state === 'later' ? LOCK : i ? ICONS[i] : ICONS[0](won));
 
 /** The light behind the next one. */
 const glow = '<circle r="54" fill="url(#v-glow)"/>';
@@ -167,8 +167,8 @@ const firework = (t, x, y, colour, size = 1) => t <= 0 || t > 1500 ? '' : at(x, 
 const comesOn = k => k <= 0 ? 0 : k < .35 ? k / .35 * .8 : k < .55 ? mix(.8, .25, (k - .35) / .2) : mix(.25, 1, clamp((k - .55) / .3));
 
 const rewards = [
-  t => {   // four cards land inside a sign of running lights, and the chips pile up beside them: one trick, yours
-    const all = ['10D', 'QD', '9D', 'AD'], from = [[-80, 60], [470, 80], [-80, 560], [470, 600]], lit = comesOn(part(t, 950, 1500));
+  (t, word, won) => {   // four cards land inside a sign of running lights, and the chips pile up beside them: one trick, yours
+    const all = ['10D', 'QD', '9D', won], from = [[-80, 60], [470, 80], [-80, 560], [470, 600]], lit = comesOn(part(t, 950, 1500));
     return sweep(t, CYAN) + floor()
       + at(195, 236, `${plate(box(264, 260, 20), .9 * part(t, 700, 1000))}${tube(box(244, 240, 14), US, 4, { lit })}${part(t, 700, 1000) >= 1 ? bulbs(272, 268, 22, t, lit) : ''}`)
       + at(195, 236, all.map((c, i) => { const k = out(part(t, i * 130, 520 + i * 130)); return at(mix(from[i][0] - 195, (i - 1.5) * 19, k), mix(from[i][1] - 236, 0, k), card(c, 118), { r: mix(160 * (i % 2 ? 1 : -1), (i - 1.5) * 9, k) }); }).join(''), { s: 1 + .06 * Math.sin(part(t, 1400, 1750) * Math.PI) })

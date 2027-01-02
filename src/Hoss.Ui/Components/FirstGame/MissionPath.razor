@@ -95,7 +95,7 @@
     try
     {
       _script ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-missions.js");
-      await _script.InvokeVoidAsync("drawRoad", _scenery, Look, new { done = Place.Done, at = firstRender ? From ?? Place.Done : Place.Done, letter = FirstLetter(Name) });
+      await _script.InvokeVoidAsync("drawRoad", _scenery, Look, new { done = Place.Done, at = firstRender ? From ?? Place.Done : Place.Done, letter = FirstLetter(Name), won = FirstGameScript.WonWith(Place.First).ToString() });
       if (!firstRender)
         return;
       await _script.InvokeVoidAsync("bringToStop", _map);

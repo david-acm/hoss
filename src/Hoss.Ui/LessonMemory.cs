@@ -41,8 +41,12 @@ public sealed record LessonPlace
   [JsonIgnore]
   public bool AllDone => Done == FirstGameScript.Missions.Count;
 
+  /// <summary>How the first trick went (<see cref="KingFirst"/>).</summary>
   [JsonIgnore]
-  public IReadOnlyList<FirstGameMission> Missions => FirstGameScript.MissionsAfter(KingFirst ? FirstGameTake.KingFirst : FirstGameTake.Written);
+  public FirstGameTake First => KingFirst ? FirstGameTake.KingFirst : FirstGameTake.Written;
+
+  [JsonIgnore]
+  public IReadOnlyList<FirstGameMission> Missions => FirstGameScript.MissionsAfter(First);
 
   /// <summary>The place as this version can open it: a mission that has changed since starts over, and what makes no sense is dropped.</summary>
   public LessonPlace? Known()

@@ -1,6 +1,7 @@
 @namespace Hoss.Ui.Components
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@using Hoss.Ui.FirstGame
 @* A mission's reward (Pages/Learn): what was just learned once more, larger than life, in the table's look. hoss-missions.js draws it;
    with less motion it shows the last picture at once. *@
 
@@ -23,9 +24,13 @@
   [Parameter, EditorRequired]
   public int Mission { get; set; } = 1;
 
-  /// <summary>What it is drawn as: "country" or "vegas" (<see cref="Hoss.Ui.FirstGame.MissionLook"/>).</summary>
+  /// <summary>What it is drawn as: "country" or "vegas" (<see cref="MissionLook"/>).</summary>
   [Parameter, EditorRequired]
   public string Look { get; set; } = "";
+
+  /// <summary>How the first trick was won: the first mission's reward has that card in it.</summary>
+  [Parameter]
+  public FirstGameTake First { get; set; }
 
   /// <summary>The button under it.</summary>
   [Parameter]
@@ -41,7 +46,7 @@
     try
     {
       _script = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-missions.js");
-      await _script.InvokeVoidAsync("playReward", _picture, Look, Mission, W.FirstGame.SetStamp);
+      await _script.InvokeVoidAsync("playReward", _picture, Look, Mission, W.FirstGame.SetStamp, FirstGameScript.WonWith(First).ToString());
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {

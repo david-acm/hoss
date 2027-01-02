@@ -10,17 +10,17 @@ const lookOf = name => LOOKS[name] ?? country;
 /** How long a reward moves, and the moment that stands for it where nothing may move. */
 export const LASTS = 3700, STILL = 2700;
 
-/** The road with `done` of its five missions finished and the marker `at` stops along. */
-export function roadPicture(name, { done = 0, at: stop = done, letter = '' } = {}) {
+/** The road with `done` of its five missions finished and the marker `at` stops along. `won` is the card the first trick was won with. */
+export function roadPicture(name, { done = 0, at: stop = done, letter = '', won = 'AD' } = {}) {
   const look = lookOf(name), all = done >= 5;
-  const stops = STOPS.slice(0, 5).map(([x, y], i) => `${i === done ? `<g data-light="">${at(x, y, look.glow, { s: SIZES[i] })}</g>` : ''}<g data-stop="${i + 1}">${at(x, y, look.stop(i, i < done ? 'done' : i === done ? 'now' : 'later'), { s: SIZES[i] })}</g>`).join('');
+  const stops = STOPS.slice(0, 5).map(([x, y], i) => `${i === done ? `<g data-light="">${at(x, y, look.glow, { s: SIZES[i] })}</g>` : ''}<g data-stop="${i + 1}">${at(x, y, look.stop(i, i < done ? 'done' : i === done ? 'now' : 'later', won), { s: SIZES[i] })}</g>`).join('');
   return `<svg viewBox="0 0 390 760">${look.defs}${look.scenery(all)}${stops}<g data-marker="" transform="${placeMarker(stop)}">${look.marker(letter)}</g></svg>`;
 }
 
-/** What moves in a reward, `t` milliseconds in: mission 1 to 5. `stamp` is the one word drawn in the person's language. */
-const moves = (name, mission, t, stamp) => lookOf(name).rewards[mission - 1](t, stamp);
+/** What moves in a reward, `t` milliseconds in: mission 1 to 5. `stamp` is the one word drawn in the person's language, `won` the card they won the first trick with. */
+const moves = (name, mission, t, stamp, won) => lookOf(name).rewards[mission - 1](t, stamp, won);
 /** A reward's whole picture at that moment, over the table's own felt or grid (MissionReward.razor.css). */
-export const rewardPicture = (name, mission, t, stamp = 'SET') => `<svg viewBox="0 0 390 520">${lookOf(name).stage}<g data-moves="">${moves(name, mission, t, stamp)}</g></svg>`;
+export const rewardPicture = (name, mission, t, stamp = 'SET', won = 'AD') => `<svg viewBox="0 0 390 520">${lookOf(name).stage}<g data-moves="">${moves(name, mission, t, stamp, won)}</g></svg>`;
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const runs = new WeakMap();
@@ -70,11 +70,11 @@ export async function walk(host, from, to) {
 }
 
 /** Plays a mission's reward once; its last picture stays. The textures stay put between frames, so the browser loads each once. */
-export function playReward(host, name, mission, stamp) {
+export function playReward(host, name, mission, stamp, won = 'AD') {
   if (!host) return;
   stop(host);
   const began = still() ? STILL : 0;
-  host.innerHTML = rewardPicture(name, mission, began, stamp);
+  host.innerHTML = rewardPicture(name, mission, began, stamp, won);
   const moving = host.querySelector('[data-moves]');
-  if (!began) over(host, LASTS, k => { moving.innerHTML = moves(name, mission, k * LASTS, stamp); });
+  if (!began) over(host, LASTS, k => { moving.innerHTML = moves(name, mission, k * LASTS, stamp, won); });
 }
