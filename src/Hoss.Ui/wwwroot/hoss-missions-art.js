@@ -50,13 +50,15 @@ export function tile(id, name, { scale = 1, turn = 0 } = {}) {
 /** A shape in a colour, with a texture over it: the more of it, the nearer or the rougher. `more` goes on both. */
 export const made = (shape, fill, texture, o = .5, more = '') => `<${shape} fill="${fill}" ${more}/><${shape} fill="url(#${texture})" opacity="${o}" ${more}/>`;
 
-/** What a look's cards are drawn with: the table's card (Components/PlayingCard) about its middle, on `stock` where it has one. */
-export const cardOf = ({ stock = '', light = '', shadow }) => function card(code, w = 52) {
+/** What a look's cards are drawn with: the table's card (Components/PlayingCard) about its middle, on `stock` where it has one; a
+    `trump` card has the table's band along its foot, `band` of its width high. */
+export const cardOf = ({ stock = '', light = '', shadow, band }) => function card(code, w = 52, trump = false) {
   const h = w * 1.4, kind = code.at(-1), rank = code.slice(0, -1), ink = 'HD'.includes(kind) ? RED : BLACK, ten = rank === '10', edge = w / 30, near = w > 40;
   const box = (grow, x = 0, y = 0) => `x="${n(-w / 2 - grow + x)}" y="${n(-h / 2 - grow + y)}" width="${n(w + 2 * grow)}" height="${n(h + 2 * grow)}" rx="${n(w / 7 + grow)}"`;
+  const r = w / 7 - edge / 2, x = w / 2 - edge, foot = h / 2 - edge, top = foot - w * band;
   const left = ten ? -w * .22 : -w * .29;
   return shadow.map(([y, grow, o]) => `<rect ${box(grow * w / 56, 0, y * w / 56)} fill="#000" opacity="${o}"/>`).join('')
-    + `<rect ${box(-edge / 2)} fill="${FACE}"/>${near && stock ? `<rect ${box(-edge / 2)} fill="url(#${stock})"/><rect ${box(-edge / 2)} fill="url(#${light})"/>` : ''}<rect ${box(-edge / 2)} fill="none" stroke="var(--hoss-card-edge)" stroke-width="${n(edge)}"/>`
+    + `<rect ${box(-edge / 2)} fill="${FACE}"/>${near && stock ? `<rect ${box(-edge / 2)} fill="url(#${stock})"/><rect ${box(-edge / 2)} fill="url(#${light})"/>` : ''}${trump ? `<path d="M${n(-x)} ${n(top)}H${n(x)}V${n(foot - r)}Q${n(x)} ${n(foot)} ${n(x - r)} ${n(foot)}H${n(r - x)}Q${n(-x)} ${n(foot)} ${n(-x)} ${n(foot - r)}Z" fill="var(--hoss-trump-band)"/><path d="M${n(-x)} ${n(top)}H${n(x)}" stroke="var(--hoss-trump-band-edge)" stroke-width="${n(w / 56)}"/>` : ''}<rect ${box(-edge / 2)} fill="none" stroke="var(--hoss-card-edge)" stroke-width="${n(edge)}"/>`
     + `<text x="${n(left)}" y="${n(-h * .24)}" font-family="var(--hoss-font-rank)" font-weight="var(--hoss-rank-weight)" font-size="${n(w * .34)}" fill="${ink}" text-anchor="middle"${ten ? ` textLength="${n(w * .36)}" lengthAdjust="spacingAndGlyphs"` : ''}>${rank}</text>`
     + suit(kind, left, -w * .145, w * .21) + suit(kind, 0, w * .25, w * .53);
 };

@@ -7,7 +7,7 @@ import { FACE, RED, THEM, US, along, at, both, burst, cardOf, clamp, dice, into,
 const NIGHT = '#0A0A1A', DARK = '#16123A', YELLOW = '#FFE600', PINK = '#FF2D6B', CYAN = '#00E5FF', GREEN = '#39FF88', ORANGE = '#FF9A3D', VIOLET = '#9B5CFF', WHITE = '#FFF6FF';
 
 // Flat cards with a hard shadow, as the table's are (CardShadow).
-const card = cardOf({ shadow: [[3, 0, .35]] });
+const card = cardOf({ shadow: [[3, 0, .35]], band: .08 });
 
 /** A glass tube: its glow, its colour, and the white of the gas; `lit` 1 is on, 0 is a dark tube. */
 const tube = (d, colour, width = 3, { lit = 1, more = '' } = {}) => {
@@ -177,7 +177,7 @@ const rewards = [
     const x = mix(mix(80, 205, hop), 195, home), y = mix(mix(400, 242, hop) - Math.sin(hop * Math.PI) * 150, 290, home);
     return sweep(t, PINK) + floor() + at(195, 275, suit('H', 0, 0, 390, RED), { o: lit * .35 }) + (t > 1100 ? at(0, 0, suitTube('H', 195, 275, 410, PINK, 7, lit), { o: part(t, 1100, 1450) }) : '')
       + at(mix(250, 330, tip), mix(270, 420, tip), card('KS', 128), { r: tip * 96, o: 1 - part(t, 1300, 1700) * .55 })
-      + at(x, y, card('9H', 112), { s: mix(.8, 1.15, home), r: mix(-16, 0, home) })
+      + at(x, y, card('9H', 112, true), { s: mix(.8, 1.15, home), r: mix(-16, 0, home) })
       + (cap > 0 ? at(195, mix(0, 196, out(cap)) - Math.abs(Math.sin(part(t, 1850, 2150) * Math.PI)) * 16, tube('M-42 0L-50 -48L-22 -26L0 -62L22 -26L50 -48L42 0Z', YELLOW, 5) + [[-50, -48], [0, -62], [50, -48]].map(([bx, by]) => `<circle cx="${bx}" cy="${by}" r="6" fill="#FFF3A8"/>`).join('')) : '')
       + burst(t - 1850, 195, 220, 30, [PINK, YELLOW, FACE], { piece: coins });
   },
@@ -209,7 +209,7 @@ const rewards = [
   t => {   // six winners fan out, both red jacks rise, and the big sign comes down and lights, letter by letter, under fireworks
     const hand = ['AS', 'KS', 'JH', 'JD', 'KH', 'AH'], drop = spring(part(t, 1000, 1700));
     return sweep(t, YELLOW) + firework(t - 1750, 70, 90, CYAN) + firework(t - 2050, 325, 70, PINK, 1.1) + firework(t - 2350, 195, 20, GREEN, .9) + firework(t - 1900, 340, 300, YELLOW, .7) + firework(t - 2200, 46, 290, VIOLET, .7)
-      + hand.map((c, i) => { const k = out(part(t, i * 90, 480 + i * 90)), lift = c[0] === 'J' ? out(part(t, 850, 1150)) * 46 : 0, a = (i - 2.5) * 15; return at(195, 540, at(0, mix(260, -148 - lift, k), card(c, 104)), { r: a * k }); }).join('')
+      + hand.map((c, i) => { const k = out(part(t, i * 90, 480 + i * 90)), lift = c[0] === 'J' ? out(part(t, 850, 1150)) * 46 : 0, a = (i - 2.5) * 15; return at(195, 540, at(0, mix(260, -148 - lift, k), card(c, 104, 'HD'.includes(c[1]))), { r: a * k }); }).join('')
       + (t > 1000 ? at(195, mix(-160, 180, drop), `<path d="M-90 -400V-62M90 -400V-62" stroke="#3A3466" stroke-width="5"/>${plate(box(286, 136, 20))}${tube(box(266, 116, 12), PINK, 4, { lit: comesOn(part(t, 1500, 1900)) })}${bulbs(294, 144, 21, t, comesOn(part(t, 1600, 2000)))}${hossSign(1.5, YELLOW, 4.4, i => comesOn(part(t, 1450 + i * 130, 1800 + i * 130)))}`) : '')
       + burst(t - 1750, 195, 200, 40, [YELLOW, PINK, CYAN, GREEN], { power: 420, piece: coins });
   },

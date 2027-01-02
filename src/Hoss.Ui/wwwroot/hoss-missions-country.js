@@ -40,7 +40,7 @@ const defs = `<defs>${shared}
 </defs>`;
 
 // Its shadow is soft, as the table's is (CardShadow).
-const card = cardOf({ stock: 'm-stock', light: 'm-light', shadow: [[7, 6, .035], [7, 4.5, .04], [6, 3, .045], [6, 1.5, .05], [5, 0, .06], [3, .5, .07], [1.5, .5, .14]] });
+const card = cardOf({ stock: 'm-stock', light: 'm-light', band: .12, shadow: [[7, 6, .035], [7, 4.5, .04], [6, 3, .045], [6, 1.5, .05], [5, 0, .06], [3, .5, .07], [1.5, .5, .14]] });
 
 // ---- The road ----
 
@@ -155,7 +155,7 @@ const rewards = [
     const hop = part(t, 250, 800), tip = into(part(t, 800, 1250)), home = both(part(t, 1150, 1550)), bloom = out(part(t, 1450, 2200)), cap = part(t, 1500, 1850);
     const x = mix(mix(80, 205, hop), 195, home), y = mix(mix(400, 242, hop) - Math.sin(hop * Math.PI) * 150, 285, home);
     return rays(t, 195, 270, PINK) + at(195, 285, suit('H', 0, 7, 430, '#04120B'), { s: bloom, o: .3 }) + at(195, 285, suit('H', 0, 0, 430, RED) + `<g opacity=".42">${suit('H', 0, 0, 430, 'url(#m-nap)')}</g>`, { s: bloom, o: .92 }) + at(mix(250, 330, tip), mix(270, 420, tip), card('KS', 128), { r: tip * 96, o: 1 - part(t, 1300, 1700) * .55 })
-      + at(x, y, card('9H', 120), { s: mix(.8, 1.15, home), r: mix(-16, 0, home) }) + (cap > 0 ? at(195, mix(10, 198, out(cap)) - Math.abs(Math.sin(part(t, 1850, 2150) * Math.PI)) * 16, BIG_CROWN) : '')
+      + at(x, y, card('9H', 120, true), { s: mix(.8, 1.15, home), r: mix(-16, 0, home) }) + (cap > 0 ? at(195, mix(10, 198, out(cap)) - Math.abs(Math.sin(part(t, 1850, 2150) * Math.PI)) * 16, BIG_CROWN) : '')
       + burst(t - 1850, 195, 220, 26, [RED, GOLD, PINK]);
   },
   t => {   // three tricks light up, and your flag climbs its pole
@@ -174,7 +174,7 @@ const rewards = [
   },
   t => {   // six winners fan out, both red jacks rise, and the sign slams down
     const hand = ['AS', 'KS', 'JH', 'JD', 'KH', 'AH'], slam = into(part(t, 1250, 1550)), ring = part(t, 1550, 2100), jolt = t > 1550 && t < 1850 ? Math.sin((t - 1550) / 14) * 6 * (1850 - t) / 300 : 0;
-    return rays(t, 195, 240) + at(jolt, 0, hand.map((c, i) => { const k = out(part(t, i * 90, 480 + i * 90)), lift = c[0] === 'J' ? out(part(t, 850, 1150)) * 46 : 0, a = (i - 2.5) * 15; return at(195, 540, at(0, mix(260, -148 - lift, k), card(c, 104)), { r: a * k }); }).join('')
+    return rays(t, 195, 240) + at(jolt, 0, hand.map((c, i) => { const k = out(part(t, i * 90, 480 + i * 90)), lift = c[0] === 'J' ? out(part(t, 850, 1150)) * 46 : 0, a = (i - 2.5) * 15; return at(195, 540, at(0, mix(260, -148 - lift, k), card(c, 104, 'HD'.includes(c[1]))), { r: a * k }); }).join('')
       + (ring > 0 && ring < 1 ? `<circle cx="195" cy="180" r="${n(90 + ring * 190)}" fill="none" stroke="${GOLD}" stroke-width="${n(14 * (1 - ring))}" opacity="${n(1 - ring)}"/>` : '')
       + at(195, 178, PLAQUE, { s: slam > 0 ? mix(3, 1, slam) : 0, o: clamp(slam * 3), r: mix(-12, 0, slam) }))
       + burst(t - 1550, 195, 200, 44, [BRASS, GOLD, US, PINK], { power: 420, piece: (i, colour) => suit('SHDC'[i % 4], 0, 0, 15, colour) });

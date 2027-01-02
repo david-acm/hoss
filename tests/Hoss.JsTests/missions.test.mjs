@@ -49,6 +49,12 @@ test('what the table is made of is drawn with the table\'s own textures, and the
   assert.match(await readFile(new URL('../../src/Hoss.Ui/Components/FirstGame/MissionReward.razor.css', import.meta.url), 'utf8'), /\.reward \{[^}]*background: var\(--hoss-table\);/, 'a reward lies on the table\'s felt, or its grid');
 });
 
+test('a trump card wears the band it has at the table', async () => {
+  const { rewardPicture } = await fresh('hoss-missions.js');
+  const bands = (look, mission) => rewardPicture(look, mission, 2700).split('fill="var(--hoss-trump-band)"').length - 1;
+  for (const look of LOOKS) assert.deepEqual([1, 2, 3, 4, 5].map(mission => bands(look, mission)), [0, 1, 0, 0, 4], look);   // the nine of hearts; both red jacks, the king and the ace
+});
+
 test('the land goes on past the path on both sides, drawn once and mirrored', async () => {
   const { roadPicture } = await fresh('hoss-missions.js');
   for (const look of LOOKS) {
