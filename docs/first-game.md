@@ -28,9 +28,9 @@ night that ends at a casino. Both follow the same line, so the page's buttons li
 
 | Mission | Wooden table | Neon |
 |---|---|---|
-| 1 Win a trick | four cards fly together and are tied with your team's ribbon | they land inside a sign of running bulbs, and four neon cards light up under it |
+| 1 Win a trick | four cards fly together and are tied with your team's ribbon | they land inside a sign of running bulbs, and chips pile up |
 | 2 The boss suit | the 9♥ hops on the K♠, tips it over and is crowned | the same, in front of a neon heart that comes on |
-| 3 Make a promise | three tricks light up and your flag climbs its pole | three tricks light up one after another as neon cards, and your flag over them |
+| 3 Make a promise | three tricks light up and your flag climbs its pole | a slot machine stops on three tricks and the flag on top lights up |
 | 4 Break theirs | your ace snaps the pole of their flag | your ace knocks out their sign, which goes dark and hangs by a corner |
 | 5 Go Hoss | six winners fan out, the red jacks rise, the sign slams down | the sign comes down and lights letter by letter, under fireworks |
 
