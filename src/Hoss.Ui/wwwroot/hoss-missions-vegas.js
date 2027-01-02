@@ -135,7 +135,7 @@ const scenery = lit => `<rect x="-1110" y="-400" width="2610" height="640" fill=
 
 const LOCK = '<rect x="-10" y="-3" width="20" height="16" rx="3" fill="#A8A2D8"/><path d="M-6 -3V-8a6 6 0 0 1 12 0V-3" fill="none" stroke="#A8A2D8" stroke-width="3.6"/><circle cy="5" r="2.6" fill="#26204A"/>';
 const ICONS = [
-  won => at(0, 1, [-14, -5, 4, 13].map((r, i) => at(i * 4 - 6, 0, card(['10D', 'QD', '9D', won][i], 19), { r })).join('')),
+  (won = 'AD') => at(0, 1, [-14, -5, 4, 13].map((r, i) => at(i * 4 - 6, 0, card(['10D', 'QD', '9D', won][i], 19), { r })).join('')),
   suitTube('H', 0, 1, 30, PINK, 2.8),
   tube('M-7 15V-15L10 -9L-7 -2', US, 2.8),
   tube('M-5 16V2L-1 -2', THEM, 2.6) + tube('M4 2L13 7L9 17L-1 12Z', THEM, 2.2),
@@ -167,7 +167,7 @@ const firework = (t, x, y, colour, size = 1) => t <= 0 || t > 1500 ? '' : at(x, 
 const comesOn = k => k <= 0 ? 0 : k < .35 ? k / .35 * .8 : k < .55 ? mix(.8, .25, (k - .35) / .2) : mix(.25, 1, clamp((k - .55) / .3));
 
 const rewards = [
-  (t, word, won) => {   // four cards land inside a sign of running lights, and the chips pile up beside them: one trick, yours
+  (t, word, won = 'AD') => {   // four cards land inside a sign of running lights, and the chips pile up beside them: one trick, yours
     const all = ['10D', 'QD', '9D', won], from = [[-80, 60], [470, 80], [-80, 560], [470, 600]], lit = comesOn(part(t, 950, 1500));
     return sweep(t, CYAN) + floor()
       + at(195, 236, `${plate(box(264, 260, 20), .9 * part(t, 700, 1000))}${tube(box(244, 240, 14), US, 4, { lit })}${part(t, 700, 1000) >= 1 ? bulbs(272, 268, 22, t, lit) : ''}`)

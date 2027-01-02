@@ -14,7 +14,8 @@ and one with every card face up. On Jan 1, 2027 he found it too long at 62 taps,
 4. **The missions**, a few taps each: win a trick (6), the boss suit (6), make a promise (8), break theirs (5), go Hoss (6). A mission
    ends once its point is made, not with its hand, and shows no score of the hands before it.
 5. **A reward** after each: what was just learned, once more and larger than life. The first one holds the card the learner won with,
-   and so does its sign on the road. Then the marker with the player's first letter walks on.
+   and so does its sign on the road, which keeps the first one when the mission is played again with the other. Then the marker with
+   the player's first letter walks on.
 6. **The end of the road**: the six words of the lesson with what each means, and PLAY A REAL ONE: an ordinary table of Easy bots with
    Guided on, to 31. That card says that a card and a trump suit take a second tap there (PLAY, CONFIRM). In its first three hands (`?first=true`) the bid hint shows on the player's bid ("≈ 3 tricks
    if ♠ is trump") and the suggested bid is lit; every other bid stays open. Where the estimate would argue against the lit bid the

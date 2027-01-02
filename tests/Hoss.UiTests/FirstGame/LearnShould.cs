@@ -475,6 +475,42 @@ public sealed class LearnShould : UiTest
     WonOn(drawing.Invocations["drawRoad"].Last()).Should().Be("KD");
   }
 
+  /// <summary>The page is reloaded halfway through the first mission: the card they won with is in what the device keeps.</summary>
+  [Fact]
+  public void KeepTheWinningCardThroughAReload()
+  {
+    var drawing = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js");
+    drawing.Mode = JSRuntimeMode.Loose;
+    Session.Name = "Ann";
+    var cut = Opened();
+    NextTap(cut);
+    cut.Find("[data-testid=hand] [data-testid=card-KD]").Click();
+    PlayUntil(cut, () => SceneOf(cut) == "Table");
+    TapNext(cut);
+    NextTap(cut);
+    var kept = Kept();
+    kept.Should().Match<LessonPlace>(p => p.KingFirst && p.Done == 0 && p.Open != null);
+
+    var again = BackAt(kept);
+    PlayUntil(again, () => SceneOf(again) == "Reward");
+
+    drawing.Invocations["playReward"].Single().Arguments[4].Should().Be("KD");
+  }
+
+  /// <summary>Another tab's place can take over, and with it the card that tab won with: the sign follows.</summary>
+  [Fact]
+  public void DrawTheSignAnewWhenItsCardChanges()
+  {
+    var drawing = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-missions.js");
+    drawing.Mode = JSRuntimeMode.Loose;
+    var path = Render<Hoss.Ui.Components.MissionPath>(p => p.Add(c => c.Look, "country").Add(c => c.Place, new LessonPlace { KingFirst = true }));
+    WonOn(drawing.Invocations["drawRoad"].Single()).Should().Be("KD");
+
+    path.Render(p => p.Add(c => c.Place, new LessonPlace()));
+
+    path.WaitForAssertion(() => WonOn(drawing.Invocations["drawRoad"].Last()).Should().Be("AD"));
+  }
+
   private static object? WonOn(JSRuntimeInvocation drawn) => drawn.Arguments[2]!.GetType().GetProperty("won")!.GetValue(drawn.Arguments[2]);
 
   /// <summary>Each answer to "how many can your team win?": why 3 is a good one, and 3 is what the team promises.</summary>

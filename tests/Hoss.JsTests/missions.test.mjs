@@ -115,6 +115,10 @@ test('the first trick is shown with the card it was won with, in its reward and 
       for (const done of [0, 1]) assert.deepEqual(ranks(roadPicture(look, { done, won })).slice(0, 4), ['10', 'Q', '9', rank], `${look}: the sign with ${won}, ${done} done`);
     }
     assert.equal(rewardPicture(look, 1, LASTS), rewardPicture(look, 1, LASTS, 'SET', 'AD'), 'the ace where nobody says');
+    // While a deploy is under way an older hoss-missions.js, which says no card, may come with these drawings.
+    const drawings = (await fresh(`hoss-missions-${look}.js`))[look];
+    assert.deepEqual(ranks(drawings.rewards[0](LASTS, 'SET')), ['10', 'Q', '9', 'A'], look);
+    assert.deepEqual(ranks(drawings.stop(0, 'done')), ['10', 'Q', '9', 'A'], look);
   }
 });
 
