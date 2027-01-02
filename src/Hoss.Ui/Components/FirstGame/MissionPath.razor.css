@@ -168,11 +168,38 @@
   color: var(--hoss-text-muted);
 }
 
-.now > button { border: 0; }
+/* The lit edge goes round the words' plate alone. The button reaches over the sign too, which is as good to tap, so the
+   lesson's own mark (Pages/Learn) leaves it out, and the plate stands a little further from the sign to give the edge room. */
+.stop.now > button {
+  padding: 0 calc(6 * var(--u)) 0 calc((2 * var(--side) + 10) * var(--u));
+}
 
-.now > button::after {
+.stop.now:nth-child(even) > button { padding: 0 calc((2 * var(--side) + 10) * var(--u)) 0 calc(6 * var(--u)); }
+
+.stop.now > button::after {
+  inset: calc(4 * var(--u)) 0 calc(4 * var(--u)) calc((2 * var(--side) + 1) * var(--u));
   border-color: var(--hoss-brass-edge);
   background: var(--hoss-brass-face);
+  outline-width: 4px;
+  outline-style: solid;
+  outline-color: var(--hoss-primary);
+  outline-offset: 2px;
+  box-shadow: var(--hoss-ring-live);
+  animation: plate-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out 3;
+}
+
+.stop.now:nth-child(even) > button::after { inset: calc(4 * var(--u)) calc((2 * var(--side) + 1) * var(--u)) calc(4 * var(--u)) 0; }
+
+/* The keyboard's focus is on the plate as well. */
+.stop.now > button:focus-visible { outline-style: none; }
+.stop.now > button:focus-visible::after { outline-color: var(--hoss-text); }
+
+@keyframes plate-pulse {
+  50% { outline-offset: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop.now > button::after { animation: none; }
 }
 
 .now .name,

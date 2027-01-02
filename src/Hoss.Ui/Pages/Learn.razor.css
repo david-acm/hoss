@@ -502,8 +502,9 @@
 .hand-row ::deep .state-locked { opacity: .55; }
 .hand-row ::deep .lock { display: none; }
 
-/* A glowing border that pulses three times (under five seconds) and then stays lit. */
-.learn ::deep [data-coach="focus"] {
+/* A glowing border that pulses three times (under five seconds) and then stays lit. A mission's is round its words alone
+   (Components/FirstGame/MissionPath). */
+.learn ::deep [data-coach="focus"]:where(:not(.stop > button)) {
   position: relative;
   outline-width: 4px;
   outline-style: solid;

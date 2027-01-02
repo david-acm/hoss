@@ -176,6 +176,12 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
         await SaveAndCheckAsync(page, "75-path-two-done", what);
         (await page.Locator("[data-testid=mission-path] button:disabled").CountAsync()).Should().Be(3, "two missions and the real game");
       }
+      await using (var context = await ContextAsync(size.Width, size.Height, language, size.Name == "fold" ? ReducedMotion.Reduce : ReducedMotion.NoPreference))
+      {
+        var page = await OpenAsync(context, "/learn", theme: theme, lesson: """{"done":["trick"]}""");
+        await page.Locator("[data-testid=mission-path] svg [data-marker]").WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15_000 });
+        await SaveAndCheckAsync(page, "75-path-one-done", what);   // on the road's other side
+      }
       await using (var context = await ContextAsync(size.Width, size.Height, language))
       {
         var page = await OpenAsync(context, "/learn", theme: theme, lesson: """{"done":["trick","trump","bid","set","hoss"]}""");
@@ -421,6 +427,18 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
           const [f, g] = [box(flag), box(ring)];
           if (f.top < g.top && f.bottom > g.top - 6 && f.left < g.right + 6 && f.right > g.left - 6 && !ring.style.clipPath) found.push('the border cuts through the bid on its flag');
         }
+      // The next mission's lit edge: round its words' plate, clear of the sign (but for a neon sign's soft glow).
+      const mission = document.querySelector('.stop.now > button');
+      if (mission) {
+        const [whole, plate] = [getComputedStyle(mission), getComputedStyle(mission, '::after')], m = box(mission), zoom = m.width / mission.offsetWidth;
+        if (whole.outlineStyle !== 'none' || whole.boxShadow !== 'none' || whole.animationName !== 'none') found.push('the lit edge goes round the sign too');
+        if (plate.outlineStyle !== 'solid' || plate.boxShadow === 'none') found.push("the mission's plate has no lit edge");
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (still !== (plate.animationName === 'none')) found.push(still ? 'the edge moves with reduced motion' : 'the edge does not pulse');
+        const even = [...mission.closest('ol').children].indexOf(mission.parentElement) % 2, reach = parseFloat(plate.outlineWidth) + parseFloat(plate.outlineOffset);
+        const [near, sign] = [(parseFloat(even ? plate.right : plate.left) - reach) * zoom, box(document.querySelector(`[data-stop="${mission.dataset.testid.slice(-1)}"]`))];
+        if (even ? m.right - near > sign.left + 6 : m.left + near < sign.right - 6) found.push(`the lit edge lies over the sign: ${Math.round(even ? m.right - near - sign.left : sign.right - m.left - near)}px`);
+      }
       const words = document.querySelectorAll('.now .name, .now .under'), finger = document.querySelector('.pointing .skin');
       if (words.length && finger) {
         const f = box(finger);
