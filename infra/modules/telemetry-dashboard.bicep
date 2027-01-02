@@ -36,6 +36,7 @@ var panels = [
   { title: 'Visits and devices per day (30 days)', query: loadTextContent('../../docs/telemetry/visits-per-day.kql'), type: 'table', x: 0, y: 89, w: 24, h: 8 }
   { title: 'Play with your family: tables opened, joined, played (30 days)', query: loadTextContent('../../docs/telemetry/family-invite.kql'), type: 'table', x: 0, y: 97, w: 24, h: 8 }
   { title: 'Launch scorecard: the day-90 numbers by launch week (UTC, from the 1.0 release)', query: loadTextContent('../../docs/telemetry/launch-scorecard.kql'), type: 'table', x: 0, y: 105, w: 24, h: 10 }
+  { title: 'Bots against people: how often a side with a person beats two bots (from the 1.0 release)', query: loadTextContent('../../docs/telemetry/bots-against-people.kql'), type: 'table', x: 0, y: 115, w: 24, h: 8 }
 ]
 
 var datasource = { type: 'grafana-azure-monitor-datasource', uid: '\${ds}' }
