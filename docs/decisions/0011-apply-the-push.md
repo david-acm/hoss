@@ -38,4 +38,4 @@ rematch chain's query has no index.
 - A field `GetGame` adds outside the stored game must be added to the push too, or the page must re-read where it shows.
 - The load tool (`tools/Hoss.Load`) follows the target's flag (`GET /api/features`), so a load run measures what the
   target's players would do.
-- No timed re-read is added (ADR 0006).
+- No timed re-read is added, except at a table that has waited too long for a bot (ADR 0006).
