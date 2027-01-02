@@ -48,6 +48,7 @@
   align-items: center;
   justify-content: center;
   align-self: stretch;
+  flex: none;   /* in a shorter window the logo gives way, not the words */
   min-height: 86px;
 }
 
@@ -353,8 +354,6 @@
 .line.past { opacity: .5; }
 
 /* NEXT stands on the box's lower edge, clear of the words above it and of the cards' raised tops below. */
-.question.with-next { padding-bottom: 32px; }
-
 .with-next > .main.next {
   position: absolute;
   left: 50%;
@@ -366,6 +365,10 @@
   font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
   animation: words-in var(--hoss-motion-quick) var(--hoss-motion-ease-out), tap-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out 3;
 }
+
+/* After the first trick NEXT is wholly in its place, clear of the table under it, and the arrow to the cards starts below it. */
+.question.with-next { padding-bottom: 54px; }
+.question.with-next > .main.next { bottom: 0; }
 
 /* BACK, beside NEXT and quieter: in the same corner at every step, under the words. It answers a little over and under what is drawn. */
 .back-place {
@@ -814,13 +817,6 @@
   .learned { gap: 3px 8px; font-size: 15px; }
 }
 
-/* No height to spare (a short phone, an iPad mini on its side): NEXT wholly in its place, clear of the table under it, and the
-   arrow to the cards starts below it. */
-@media (max-height: 800px) {
-  .question.with-next { padding-bottom: 54px; }
-  .question.with-next > .main.next { bottom: 0; }
-}
-
 /* The logo steps aside where there is no height for it. */
 @media (max-height: 560px) {
   .logo { min-height: 0; flex-basis: 70px; }
@@ -865,7 +861,6 @@
 
   .strip { --card-w: min(120px, calc((100vw - 160px) / 5)); padding: 48px 8px 20px; }
   .who { font-size: 21px; }
-  .question { flex: none; }   /* in a shorter window the logo gives way, not the words */
   .question ::deep .big { font-size: 40px; }
   .logo { flex-basis: 250px; }
   .coach { min-height: 156px; padding-bottom: 55px; }
