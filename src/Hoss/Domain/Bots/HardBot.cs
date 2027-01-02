@@ -23,7 +23,9 @@ namespace Hoss.Domain.Bots;
 /// </summary>
 public static class HardBot
 {
-  private const int PlaySamples = 40;
+  // A card's guesses are cheap (none has to fit the auction), and more of them win more games (docs/decisions/0003-bots.md);
+  // more for a bid or the exchange did not.
+  private const int PlaySamples = 180;
   private const int BidSamples = 60;
   private const int ExchangeSamples = 40;
 
