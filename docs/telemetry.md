@@ -807,12 +807,18 @@ at least one person played a side of two bots, one row per version of the bots, 
 - **The person's partner is usually a bot of the same level**, so `Hard + Hard` against a `Hard` partner compares one person
   with one Hard bot in the same seat: 50% means the person plays as well as the bot.
 - **Read `Low` and `High` before the percentage.** They are its 95% range (Wilson). When two rows' ranges overlap, the
-  difference may be chance; with 80 games the range is about 10 points either way. It also takes every game as independent,
+  difference may be chance; with 80 games the range is about 11 points either way. It also takes every game as independent,
   while a few regulars play most of them, so one person's games can move a row.
-- **Before and after a change to the bots:** add a line to `botVersions` with the moment the new version went live (UTC), in
-  a later PR than the change. Games first dealt from then on get rows of their own.
-- **Not counted:** unfinished games (the deploys' smoke games among them), games in which a bot played on for someone who
-  left, and games with a person on both sides. The owner's own games are counted: telemetry holds no names.
+- **Before and after a change to the bots:** once the change is live, add a line to `botVersions` with that moment (UTC, a
+  minute or two after the roll, when the old server is gone). Games first dealt from then on get rows of their own. A change
+  to a `.kql` file alone starts no deploy, so the dashboard gets the line with the next infrastructure deploy, at the latest
+  the weekly one (Monday 05:17 UTC); a manual **CD - Deploy** run with `full: true` brings it sooner, but rolls the server.
+  A line splits every level's rows; add up the rows of a level that didn't change.
+- **The `1.0 release` row is not one unchanged bot:** it spans the Double Hoss rule of Dec 26, 2026 (#482), which changed when a
+  bot answers a Hoss.
+- **Not counted:** unfinished games (the deploys' smoke games among them; if people quit more often when they are behind,
+  their rate reads too high), games in which a bot played on for someone who left, and games with a person on both sides. The
+  owner's own games are counted: telemetry holds no names.
 - **No lost bids.** `HandScored` has the team and the points, not who won the bid (#578).
 - **The history** is the 90 days `AppEvents` keeps ([launch scorecard](#launch-scorecard)), so a version's count falls once its
   oldest games pass that.
@@ -822,9 +828,11 @@ at least one person played a side of two bots, one row per version of the bots, 
 // row per version of the bots, level of the two bots, and who the person's partner was. Low and High are the 95% range of
 // the percentage: when two rows' ranges overlap, the difference may be chance. A game in which a bot played on for
 // someone who left is not counted. When a change to how the bots play goes live, add a line to botVersions with that
-// moment. How to read it: docs/telemetry.md#bots-against-people.
+// moment, rounded up past the roll. How to read it, and how a new line reaches the dashboard:
+// docs/telemetry.md#bots-against-people.
 let botVersions = datatable(Since: datetime, Bots: string) [
-  datetime(2026-12-23T01:09:00Z), "As launched (1.0)"
+  datetime(2026-12-23T01:09:00Z), "1.0 release",
+  datetime(2027-01-02T17:25:00Z), "Hard guesses more before a card"   // #588, live at 17:23 UTC
 ];
 let ev = materialize(customEvents
   | where timestamp >= toscalar(botVersions | summarize min(Since)) and name startswith "Hoss."

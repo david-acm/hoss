@@ -2,9 +2,11 @@
 // row per version of the bots, level of the two bots, and who the person's partner was. Low and High are the 95% range of
 // the percentage: when two rows' ranges overlap, the difference may be chance. A game in which a bot played on for
 // someone who left is not counted. When a change to how the bots play goes live, add a line to botVersions with that
-// moment. How to read it: docs/telemetry.md#bots-against-people.
+// moment, rounded up past the roll. How to read it, and how a new line reaches the dashboard:
+// docs/telemetry.md#bots-against-people.
 let botVersions = datatable(Since: datetime, Bots: string) [
-  datetime(2026-12-23T01:09:00Z), "As launched (1.0)"
+  datetime(2026-12-23T01:09:00Z), "1.0 release",
+  datetime(2027-01-02T17:25:00Z), "Hard guesses more before a card"   // #588, live at 17:23 UTC
 ];
 let ev = materialize(customEvents
   | where timestamp >= toscalar(botVersions | summarize min(Since)) and name startswith "Hoss."
