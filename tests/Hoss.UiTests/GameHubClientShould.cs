@@ -52,6 +52,17 @@ public class GameHubClientShould
   }
 
   [Fact]
+  public async Task Renew_nothing_without_a_live_connection()
+  {
+    var log = new ListLog();
+    await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), log);
+
+    await hub.RenewAsync();
+
+    log.Entries.Should().BeEmpty("a page that is not connected has nothing to end");
+  }
+
+  [Fact]
   public async Task Dismiss_no_hand_summary_without_a_live_connection()
   {
     await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog());

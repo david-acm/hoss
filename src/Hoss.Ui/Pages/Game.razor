@@ -469,6 +469,49 @@
     }, TaskScheduler.Default);
   }
 
+  /// <summary>Notices a bot that should have moved by now: this page may have missed it.</summary>
+  private readonly BotWatch _botWatch = new();
+
+  private CancellationTokenSource? _botWait;
+
+  private void WatchForTheBot()
+  {
+    if (_botWatch.Follow(View) is { } check)
+      _ = LookAfterAsync(check);
+  }
+
+  /// <summary>
+  /// Reads the table again if it still waits for the same bot once <paramref name="check"/>'s time is up. A table that had moved
+  /// on never reached this page, so its live connection is started afresh as well: it would miss the next move too.
+  /// </summary>
+  private async Task LookAfterAsync(BotCheck check)
+  {
+    _botWait?.Cancel();
+    var wait = _botWait = new CancellationTokenSource();
+    try
+    {
+      await Task.Delay(check.For, Clock, wait.Token);
+      await InvokeAsync(async () =>
+      {
+        if (!_botWatch.StillDue(check))
+          return;
+        await Session.RefreshAsync();
+        if (_botWatch.Again(check) is { } next)
+          _ = LookAfterAsync(next);
+        else if (Session.Game is { } now && now.GameId == check.GameId && now.Version > check.Version)
+          await Hub.RenewAsync();
+      });
+    }
+    catch (OperationCanceledException)
+    {
+      // The table changed, or the player left.
+    }
+    catch (ObjectDisposedException)
+    {
+      // The player left the table meanwhile.
+    }
+  }
+
   private static string? Waits(TimeSpan wait) => wait > TimeSpan.Zero ? $"--enter-delay: {(long)wait.TotalMilliseconds}ms" : null;
 
   /// <summary>What the last change sounds and feels like, until it is on screen (OnAfterRenderAsync).</summary>
@@ -1023,6 +1066,7 @@
     TrackMotion();
     FollowTheHandEnd();
     FollowTheTableForPeek();
+    WatchForTheBot();
     StateHasChanged();
   });
 
@@ -1109,6 +1153,8 @@
     _lesson?.End();
     _fanPeek.Leave();
     _biddingWait?.Cancel();
+    _botWatch.Follow(null);
+    _botWait?.Cancel();
     Session.Changed -= OnSessionChanged;
     Settings.Changed -= OnSessionChanged;
     Flags.Changed -= OnSessionChanged;

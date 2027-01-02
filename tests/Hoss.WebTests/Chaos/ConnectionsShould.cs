@@ -305,6 +305,31 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     await AssertSteadyStateAsync(gameId, [ann, bob]);
   }
 
+  [Fact]
+  public async Task Hear_the_new_server_again_once_the_page_renews_a_connection_that_a_deploy_left_behind()
+  {
+    var current = Fixture.Host;
+    var ann = Player("Ann", server: () => current);
+    var gameId = 0;
+    await TrackAsync(async () =>
+    {
+      gameId = await ann.CreateGameAsync();
+      await ann.SitDownAsync(Team.NorthSouth);
+    });
+    var second = await Fixture.StartSecondInstanceAsync();
+    current = second;                               // the deploy sends new requests to the new server; Ann's live connection stays on the old one
+    var heard = ann.PushesReceived;
+    await second.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => ann.AddBotAsync(Team.EastWest, BotLevel.Easy));
+    ann.PushesReceived.Should().Be(heard, "the old server never hears of the move");
+
+    await ann.Hub.RenewAsync();                     // what the table does once a bot seems slow (BotWatch)
+
+    await ann.WaitForPushesAsync(heard + 1);        // the catch-up after the rejoin
+    await second.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => ann.AddBotAsync(Team.EastWest, BotLevel.Easy));
+    await ann.WaitForPushesAsync(heard + 2);        // and the next move reaches her live
+    await AssertSteadyStateAsync(gameId, [ann]);
+  }
+
   // --- Seat tokens across tabs, a return and a rematch (ADR 0005) ---
 
   [Fact]
