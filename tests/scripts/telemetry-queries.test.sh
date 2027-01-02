@@ -78,7 +78,7 @@ every_doc_block_is_a_query_file() {
 
 the_owners_panels_are_there() {
   local q ok=0
-  for q in game-funnel where-games-stop note-to-game game-to-notes learn-funnel rejections launch-scorecard; do
+  for q in game-funnel where-games-stop note-to-game game-to-notes learn-funnel rejections launch-scorecard bots-against-people; do
     [ -f "$QUERIES/$q.kql" ] || { echo "missing docs/telemetry/$q.kql"; ok=1; }
   done
   return $ok
